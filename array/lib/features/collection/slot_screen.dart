@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
-import '../../core/data/mock_data.dart';
 import '../../core/data/models.dart';
+import '../../core/data/slots.dart';
 import '../../core/format/format_utils.dart';
+import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/data_loader.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/photo_box.dart';
 import '../../core/widgets/status_chip.dart';
 import '../listing/item_details_screen.dart';
-import 'slot_tile.dart';
 
 class SlotScreen extends StatefulWidget {
   const SlotScreen({super.key, required this.slot});
@@ -27,16 +29,15 @@ class _SlotScreenState extends State<SlotScreen> {
   String? _condition;
   int _visible = _page_size;
 
-  List<Listing> _items() {
-    final all = MockData.listings_for_slot(widget.slot).where((l) {
-      if (_rare_only && !l.is_rare) return false;
-      if (_condition != null && l.condition != _condition) return false;
-      return true;
-    }).toList();
-    all.sort(
-      (a, b) => _highest_first ? b.price.compareTo(a.price) : a.price.compareTo(b.price),
+  Future<List<Listing>> _load() async {
+    final state = AppScope.read(context);
+    final items = await state.listings.market(
+      exclude_seller: state.user_id,
+      slot: widget.slot.index,
+      rare_only: _rare_only,
+      condition: _condition,
     );
-    return all;
+    return items;
   }
 
   void _open_filters() {
@@ -65,13 +66,16 @@ class _SlotScreenState extends State<SlotScreen> {
                     },
                   ),
                   const SizedBox(height: 8),
-                  const Text('Condition', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const Text(
+                    'Condition',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final option in [null, ...MockData.conditions])
+                      for (final option in <String?>[null, ...Slots.conditions])
                         ChoiceChip(
                           label: Text(option ?? 'Any'),
                           selected: _condition == option,
@@ -102,8 +106,6 @@ class _SlotScreenState extends State<SlotScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color = AppColors.for_denomination(widget.slot.label);
-    final items = _items();
-    final shown = items.take(_visible).toList();
     return Scaffold(
       appBar: AppBar(
         title: Text('Slot [${widget.slot.index}]'),
@@ -115,82 +117,95 @@ class _SlotScreenState extends State<SlotScreen> {
           const SizedBox(width: 6),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.page_padding,
-          4,
-          AppTheme.page_padding,
-          28,
-        ),
-        children: [
-          AppCard(
-            color: scheme.primaryContainer,
-            border_color: scheme.primary.withAlpha(90),
-            child: Row(
-              children: [
-                PhotoBox(color: color, width: 56, height: 56, radius: 12),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        slot_title(widget.slot),
-                        style: Theme.of(context).textTheme.titleLarge,
+      body: DataLoader<List<Listing>>(
+        load: _load,
+        reload_key: (_rare_only, _condition),
+        builder: (context, loaded) {
+          final items = [...loaded];
+          items.sort(
+            (a, b) => _highest_first
+                ? b.price.compareTo(a.price)
+                : a.price.compareTo(b.price),
+          );
+          final shown = items.take(_visible).toList();
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.page_padding,
+              4,
+              AppTheme.page_padding,
+              28,
+            ),
+            children: [
+              AppCard(
+                color: scheme.primaryContainer,
+                border_color: scheme.primary.withAlpha(90),
+                child: Row(
+                  children: [
+                    PhotoBox(color: color, width: 56, height: 56, radius: 12),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.slot.title,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${items.length} ${items.length == 1 ? 'listing' : 'listings'} in this slot',
+                            style: TextStyle(color: scheme.onSurfaceVariant),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${items.length} listings in this slot',
-                        style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _highest_first
+                          ? 'Sorted: price, highest to lowest'
+                          : 'Sorted: price, lowest to highest',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
                       ),
-                    ],
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () =>
+                        setState(() => _highest_first = !_highest_first),
+                    icon: const Icon(Icons.swap_vert_rounded, size: 18),
+                    label: const Text('Sort'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              if (shown.isEmpty)
+                const EmptyState(
+                  icon: Icons.inbox_outlined,
+                  title: 'No listings here',
+                  message: 'Nothing is for sale in this slot right now.',
+                )
+              else
+                for (final listing in shown) ...[
+                  _listing_row(listing, color),
+                  const SizedBox(height: 12),
+                ],
+              if (items.length > _visible)
+                Center(
+                  child: TextButton(
+                    onPressed: () => setState(() => _visible += _page_size),
+                    child: const Text('Load more...'),
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _highest_first
-                      ? 'Sorted: price, highest to lowest'
-                      : 'Sorted: price, lowest to highest',
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () => setState(() => _highest_first = !_highest_first),
-                icon: const Icon(Icons.swap_vert_rounded, size: 18),
-                label: const Text('Sort'),
-              ),
             ],
-          ),
-          const SizedBox(height: 6),
-          if (shown.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 40),
-              child: Center(
-                child: Text(
-                  'No listings in this slot yet.',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                ),
-              ),
-            )
-          else
-            for (final listing in shown) ...[
-              _listing_row(listing, color),
-              const SizedBox(height: 12),
-            ],
-          if (items.length > _visible)
-            Center(
-              child: TextButton(
-                onPressed: () => setState(() => _visible += _page_size),
-                child: const Text('Load more...'),
-              ),
-            ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -200,23 +215,36 @@ class _SlotScreenState extends State<SlotScreen> {
     return AppCard(
       padding: const EdgeInsets.all(12),
       on_tap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ItemDetailsScreen(listing: listing)),
+        MaterialPageRoute(
+          builder: (_) => ItemDetailsScreen(listing_id: listing.id),
+        ),
       ),
       child: Row(
         children: [
-          PhotoBox(color: color, width: 64, height: 64, radius: 12),
+          PhotoBox(
+            color: color,
+            width: 64,
+            height: 64,
+            radius: 12,
+            photo: listing.front_photo,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  listing.title,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                  '${listing.title} - ${listing.condition}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Seller: ${listing.seller_name}',
+                  'Seller: ${short_name(listing.seller_name)}',
                   style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 4),

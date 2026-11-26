@@ -1,15 +1,25 @@
 import 'package:flutter/material.dart';
 
-import '../../core/data/mock_data.dart';
 import '../../core/data/models.dart';
 import '../../core/format/format_utils.dart';
+import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/data_loader.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/photo_box.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/status_chip.dart';
 import '../listing/item_details_screen.dart';
+import '../profile/wishlist_screen.dart';
+
+class _HomeData {
+  const _HomeData(this.featured, this.latest);
+
+  final List<Listing> featured;
+  final List<Listing> latest;
+}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,54 +29,57 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const List<String> _filters = ['All', 'Bills', 'Coins', 'Rare', 'Old series'];
+  static const List<String> _filters = [
+    'All',
+    'Bills',
+    'Coins',
+    'Rare',
+    'Old series',
+  ];
   int _filter_index = 0;
   String _query = '';
 
-  List<Listing> _featured() => [
-        MockData.featured_one(),
-        MockData.featured_two(),
-      ];
-
-  bool _matches(Listing listing) {
-    final needle = _query.trim().toLowerCase();
-    if (needle.isNotEmpty) {
-      final haystack =
-          '${listing.denomination} ${listing.year} ${listing.series} ${listing.title}'
-              .toLowerCase();
-      if (!haystack.contains(needle)) return false;
-    }
-    switch (_filters[_filter_index]) {
-      case 'Bills':
-        return !listing.denomination.contains('coin');
-      case 'Coins':
-        return listing.denomination.contains('coin');
-      case 'Rare':
-        return listing.is_rare;
-      case 'Old series':
-        return listing.year < 2000;
-      default:
-        return true;
-    }
+  Future<_HomeData> _load() async {
+    final state = AppScope.read(context);
+    final filter = _filters[_filter_index];
+    final featured = await state.listings.market(
+      exclude_seller: state.user_id,
+      query: _query,
+      filter: filter,
+      rare_only: true,
+      limit: 10,
+    );
+    final latest = await state.listings.market(
+      exclude_seller: state.user_id,
+      query: _query,
+      filter: filter,
+      limit: 40,
+    );
+    return _HomeData(featured, latest);
   }
 
   void _open(Listing listing) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ItemDetailsScreen(listing: listing)),
+      MaterialPageRoute(
+        builder: (_) => ItemDetailsScreen(listing_id: listing.id),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final featured = _featured().where(_matches).toList();
-    final latest = MockData.latest_listings().where(_matches).toList();
     return Scaffold(
       appBar: AppBar(
         title: const Text('Home'),
         actions: [
-          IconButton(onPressed: () {}, icon: const Icon(Icons.favorite_border_rounded)),
-          IconButton(onPressed: () {}, icon: const Icon(Icons.shopping_cart_outlined)),
+          IconButton(
+            tooltip: 'Wishlist',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const WishlistScreen()),
+            ),
+            icon: const Icon(Icons.favorite_border_rounded),
+          ),
           const SizedBox(width: 6),
         ],
       ),
@@ -125,43 +138,50 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          const SectionHeader(title: 'Featured / Rare'),
-          const SizedBox(height: 10),
-          if (featured.isEmpty)
-            _empty_note('No featured items match.')
-          else
-            Row(
-              children: [
-                for (var i = 0; i < featured.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 12),
-                  Expanded(child: _featured_card(featured[i])),
+          DataLoader<_HomeData>(
+            load: _load,
+            reload_key: (_query, _filter_index),
+            builder: (context, data) {
+              if (data.latest.isEmpty) {
+                return EmptyState(
+                  icon: Icons.search_off_rounded,
+                  title: _query.isEmpty && _filter_index == 0
+                      ? 'No listings yet'
+                      : 'No matches',
+                  message: _query.isEmpty && _filter_index == 0
+                      ? 'Items posted by sellers appear here. Switch to seller in your profile to post one.'
+                      : 'Try another search or filter.',
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (data.featured.isNotEmpty) ...[
+                    const SectionHeader(title: 'Featured / Rare'),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 198,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: data.featured.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 12),
+                        itemBuilder: (context, i) =>
+                            _featured_card(data.featured[i]),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                  ],
+                  const SectionHeader(title: 'Latest listings'),
+                  const SizedBox(height: 10),
+                  for (final listing in data.latest) ...[
+                    _latest_row(listing),
+                    const SizedBox(height: 12),
+                  ],
                 ],
-                if (featured.length == 1) const Spacer(),
-              ],
-            ),
-          const SizedBox(height: 22),
-          const SectionHeader(title: 'Latest listings'),
-          const SizedBox(height: 10),
-          if (latest.isEmpty)
-            _empty_note('No listings match.')
-          else
-            for (final listing in latest) ...[
-              _latest_row(listing),
-              const SizedBox(height: 12),
-            ],
+              );
+            },
+          ),
         ],
-      ),
-    );
-  }
-
-  Widget _empty_note(String message) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 20),
-      child: Center(
-        child: Text(
-          message,
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-        ),
       ),
     );
   }
@@ -169,43 +189,49 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _featured_card(Listing listing) {
     final scheme = Theme.of(context).colorScheme;
     final color = AppColors.for_denomination(listing.denomination);
-    return AppCard(
-      padding: const EdgeInsets.all(10),
-      on_tap: () => _open(listing),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              PhotoBox(
-                color: color,
-                height: 96,
-                width: double.infinity,
-                radius: 12,
-                glyph_size: 40,
-              ),
-              const Positioned(
-                top: 8,
-                left: 8,
-                child: StatusChip(label: 'Rare', tone: ChipTone.accent),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            '${listing.denomination} - ${listing.year}',
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            format_php(listing.price),
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 16,
-              color: scheme.primary,
+    return SizedBox(
+      width: 168,
+      child: AppCard(
+        padding: const EdgeInsets.all(10),
+        on_tap: () => _open(listing),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                PhotoBox(
+                  color: color,
+                  height: 96,
+                  width: double.infinity,
+                  radius: 12,
+                  glyph_size: 40,
+                  photo: listing.front_photo,
+                ),
+                const Positioned(
+                  top: 8,
+                  left: 8,
+                  child: StatusChip(label: 'Rare', tone: ChipTone.accent),
+                ),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 10),
+            Text(
+              '${listing.denomination} - ${listing.year}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              format_php(listing.price),
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+                color: scheme.primary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -218,19 +244,32 @@ class _HomeScreenState extends State<HomeScreen> {
       on_tap: () => _open(listing),
       child: Row(
         children: [
-          PhotoBox(color: color, width: 72, height: 72, radius: 12),
+          PhotoBox(
+            color: color,
+            width: 72,
+            height: 72,
+            radius: 12,
+            photo: listing.front_photo,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${listing.denomination} - ${listing.title}',
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                  listing.headline,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '${listing.condition} - Seller: ${listing.seller_name}',
+                  '${listing.condition} - Seller: ${short_name(listing.seller_name)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 4),

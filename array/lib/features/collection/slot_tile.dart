@@ -1,14 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../core/data/models.dart';
+import '../../core/data/slots.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/dashed_border.dart';
 import '../../core/widgets/photo_box.dart';
-
-String slot_title(CollectionSlot slot) {
-  final is_bill = slot.label.startsWith('PHP');
-  return is_bill ? '${slot.label} bill' : slot.label;
-}
 
 class SlotTile extends StatelessWidget {
   const SlotTile({
@@ -82,7 +77,7 @@ class SlotTile extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    slot_title(slot),
+                    slot.title,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -98,7 +93,10 @@ class SlotTile extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     subtitle,
-                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),

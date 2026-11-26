@@ -1,21 +1,31 @@
 import 'package:flutter/material.dart';
 
-import '../../core/data/mock_data.dart';
 import '../../core/data/models.dart';
+import '../../core/errors/app_exception.dart';
 import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/data_loader.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/photo_box.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../chat/chat_screen.dart';
+import 'my_listing_screen.dart';
+
+class _ItemData {
+  const _ItemData(this.listing, this.saved);
+
+  final Listing? listing;
+  final bool saved;
+}
 
 class ItemDetailsScreen extends StatefulWidget {
-  const ItemDetailsScreen({super.key, required this.listing});
+  const ItemDetailsScreen({super.key, required this.listing_id});
 
-  final Listing listing;
+  final int listing_id;
 
   @override
   State<ItemDetailsScreen> createState() => _ItemDetailsScreenState();
@@ -23,32 +33,57 @@ class ItemDetailsScreen extends StatefulWidget {
 
 class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
   bool _show_back = false;
+  bool _counted = false;
+  bool _busy = false;
 
-  void _chat_seller() {
-    final listing = widget.listing;
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ChatScreen(
-          person_name: listing.seller_name,
-          person_role: 'Seller',
-          item_label: '${listing.denomination} - ${listing.year} NDS',
-          item_price: listing.price,
-          seller_view: false,
-          messages: MockData.buyer_conversation,
-        ),
-      ),
-    );
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_counted) {
+      _counted = true;
+      final state = AppScope.read(context);
+      state.listings.add_view(widget.listing_id, state.user_id);
+    }
   }
 
-  Future<void> _buy_now() async {
-    final listing = widget.listing;
+  Future<_ItemData> _load() async {
+    final state = AppScope.read(context);
+    final listing = await state.listings.get(widget.listing_id);
+    final saved = await state.listings.is_saved(
+      state.user_id,
+      widget.listing_id,
+    );
+    return _ItemData(listing, saved);
+  }
+
+  Future<void> _chat_seller() async {
+    final state = AppScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    setState(() => _busy = true);
+    try {
+      final thread_id = await state.chats.ensure_thread(
+        listing_id: widget.listing_id,
+        buyer_id: state.user_id,
+      );
+      await navigator.push(
+        MaterialPageRoute(builder: (_) => ChatScreen(thread_id: thread_id)),
+      );
+    } on AppException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _buy_now(Listing listing) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog_context) => AlertDialog(
         title: const Text('Avail this item?'),
         content: Text(
           '${listing.denomination} - ${listing.year} for ${format_php(listing.price)}. '
-          'The seller will be notified and you can arrange payment in chat.',
+          'The seller is notified and you arrange payment in chat.',
         ),
         actions: [
           TextButton(
@@ -64,129 +99,165 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Availed. ${listing.seller_name} has been notified.')),
-    );
-    _chat_seller();
+    final state = AppScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    setState(() => _busy = true);
+    try {
+      final thread_id = await state.chats.avail(
+        listing_id: listing.id,
+        buyer_id: state.user_id,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Availed. ${short_name(listing.seller_name)} is notified.'),
+        ),
+      );
+      await navigator.push(
+        MaterialPageRoute(builder: (_) => ChatScreen(thread_id: thread_id)),
+      );
+    } on AppException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final state = AppScope.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final listing = widget.listing;
-    final saved = state.is_saved(listing.id);
-    final color = AppColors.for_denomination(listing.denomination);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Item details'),
-        actions: [
-          IconButton(
-            onPressed: () => state.toggle_saved(listing.id),
-            icon: Icon(
-              saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-              color: saved ? AppColors.accent : null,
+    return DataLoader<_ItemData>(
+      load: _load,
+      builder: (context, data) {
+        final listing = data.listing;
+        if (listing == null) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Item details')),
+            body: const Center(
+              child: EmptyState(
+                icon: Icons.inventory_2_outlined,
+                title: 'Listing not available',
+                message: 'The seller removed this item.',
+              ),
             ),
-          ),
-          const SizedBox(width: 6),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.page_padding,
-          4,
-          AppTheme.page_padding,
-          28,
-        ),
-        children: [
-          PhotoBox(
-            color: color,
-            width: double.infinity,
-            height: 200,
-            radius: 18,
-            glyph_size: 72,
-            label: _show_back ? 'Back' : 'Front',
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ChoiceChip(
-                label: const Text('Front'),
-                selected: !_show_back,
-                showCheckmark: false,
-                onSelected: (_) => setState(() => _show_back = false),
-              ),
-              const SizedBox(width: 8),
-              ChoiceChip(
-                label: const Text('Back'),
-                selected: _show_back,
-                showCheckmark: false,
-                onSelected: (_) => setState(() => _show_back = true),
-              ),
+          );
+        }
+        final state = AppScope.read(context);
+        final own = listing.seller_id == state.user_id;
+        final available = listing.status == ListingStatus.active;
+        final color = AppColors.for_denomination(listing.denomination);
+        final photo = _show_back ? listing.back_photo : listing.front_photo;
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Item details'),
+            actions: [
+              if (!own)
+                IconButton(
+                  tooltip: data.saved ? 'Remove from wishlist' : 'Save',
+                  onPressed: () =>
+                      state.listings.toggle_saved(state.user_id, listing.id),
+                  icon: Icon(
+                    data.saved
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                    color: data.saved ? AppColors.accent : null,
+                  ),
+                ),
+              const SizedBox(width: 6),
             ],
           ),
-          const SizedBox(height: 14),
-          Text(
-            '${listing.denomination} - ${listing.year} ${listing.series}',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            format_php(listing.price),
-            style: TextStyle(
-              fontSize: 30,
-              fontWeight: FontWeight.w900,
-              color: scheme.primary,
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.page_padding,
+              4,
+              AppTheme.page_padding,
+              28,
             ),
-          ),
-          if (listing.is_rare) ...[
-            const SizedBox(height: 10),
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: StatusChip(label: 'Rare / Unique', tone: ChipTone.accent),
-            ),
-          ],
-          const SizedBox(height: 16),
-          _details_table(listing),
-          if (listing.notes.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Text(
-              'Seller notes: ${listing.notes}',
-              style: TextStyle(
-                color: scheme.onSurfaceVariant,
-                height: 1.4,
+            children: [
+              PhotoBox(
+                color: color,
+                width: double.infinity,
+                height: 200,
+                radius: 18,
+                glyph_size: 72,
+                label: photo == null ? (_show_back ? 'No back photo' : 'No photo') : null,
+                photo: photo,
               ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          AppCard(
-            child: Row(
-              children: [
-                UserAvatar(name: listing.seller_name, size: 46),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        listing.seller_name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Front'),
+                    selected: !_show_back,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _show_back = false),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: const Text('Back'),
+                    selected: _show_back,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _show_back = true),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                listing.headline,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                format_php(listing.price),
+                style: TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w900,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (listing.is_rare)
+                    const StatusChip(
+                      label: 'Rare / Unique',
+                      tone: ChipTone.accent,
+                    ),
+                  if (listing.status == ListingStatus.sold)
+                    const StatusChip(label: 'Sold', tone: ChipTone.info),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _details_table(listing),
+              if (listing.notes.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(
+                  'Seller notes: ${listing.notes}',
+                  style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),
+                ),
+              ],
+              const SizedBox(height: 14),
+              AppCard(
+                child: Row(
+                  children: [
+                    UserAvatar(name: listing.seller_name, size: 46),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.verified_rounded,
-                            size: 16,
-                            color: AppColors.success,
-                          ),
-                          const SizedBox(width: 4),
                           Text(
-                            'Verified seller - ${listing.seller_sales} sales',
+                            short_name(listing.seller_name),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${listing.seller_sales} ${listing.seller_sales == 1 ? 'sale' : 'sales'}',
                             style: TextStyle(
                               fontSize: 13,
                               color: scheme.onSurfaceVariant,
@@ -194,34 +265,47 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                           ),
                         ],
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              if (own)
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => MyListingScreen(listing_id: listing.id),
+                    ),
                   ),
+                  icon: const Icon(Icons.storefront_outlined),
+                  label: const Text('This is your listing - manage'),
+                )
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _busy ? null : _chat_seller,
+                        icon: const Icon(Icons.chat_bubble_outline_rounded),
+                        label: const Text('Chat seller'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: (_busy || !available)
+                            ? null
+                            : () => _buy_now(listing),
+                        icon: const Icon(Icons.shopping_cart_outlined),
+                        label: Text(available ? 'Buy now' : 'Sold'),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _chat_seller,
-                  icon: const Icon(Icons.chat_bubble_outline_rounded),
-                  label: const Text('Chat seller'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: _buy_now,
-                  icon: const Icon(Icons.shopping_cart_outlined),
-                  label: const Text('Buy now'),
-                ),
-              ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
