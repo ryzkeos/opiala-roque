@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../../core/data/mock_data.dart';
 import '../../core/data/models.dart';
+import '../../core/data/slots.dart';
 import '../../core/state/app_state.dart';
+import '../../core/storage/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/dashed_border.dart';
 import '../../core/widgets/photo_box.dart';
+import '../../core/widgets/photo_source_sheet.dart';
 
 class PostItemScreen extends StatefulWidget {
-  const PostItemScreen({super.key, this.initial_slot});
+  const PostItemScreen({super.key, this.initial_slot, this.listing});
 
   final int? initial_slot;
+  final Listing? listing;
 
   @override
   State<PostItemScreen> createState() => _PostItemScreenState();
@@ -19,22 +22,47 @@ class PostItemScreen extends StatefulWidget {
 
 class _PostItemScreenState extends State<PostItemScreen> {
   final GlobalKey<FormState> _form_key = GlobalKey<FormState>();
-  final TextEditingController _year = TextEditingController();
-  final TextEditingController _series = TextEditingController();
-  final TextEditingController _price = TextEditingController();
-  final TextEditingController _details = TextEditingController();
+  late final TextEditingController _year;
+  late final TextEditingController _series;
+  late final TextEditingController _price;
+  late final TextEditingController _serial;
+  late final TextEditingController _details;
   late String _denomination;
-  late int _slot;
-  String _condition = MockData.conditions.first;
-  bool _rare = false;
-  bool _front_added = false;
-  bool _back_added = false;
+  late String _condition;
+  late bool _rare;
+  String? _front;
+  String? _back;
+  final List<String> _new_files = [];
+  final List<String> _replaced = [];
+  bool _saved = false;
+  bool _busy = false;
+
+  bool get _editing => widget.listing != null;
+
+  int get _slot => Slots.index_of(_denomination);
 
   @override
   void initState() {
     super.initState();
-    _slot = widget.initial_slot ?? 1;
-    _denomination = MockData.denominations[_slot];
+    final listing = widget.listing;
+    _year = TextEditingController(
+      text: listing == null ? '' : '${listing.year}',
+    );
+    _series = TextEditingController(text: listing?.series ?? '');
+    _price = TextEditingController(
+      text: listing == null ? '' : '${listing.price}',
+    );
+    _serial = TextEditingController(text: listing?.serial ?? '');
+    _details = TextEditingController(text: listing?.notes ?? '');
+    final start_slot = widget.initial_slot ?? 1;
+    _denomination =
+        listing?.denomination ??
+        Slots.all[start_slot < 0 || start_slot >= Slots.all.length ? 1 : start_slot]
+            .label;
+    _condition = listing?.condition ?? Slots.conditions.first;
+    _rare = listing?.is_rare ?? false;
+    _front = listing?.front_photo;
+    _back = listing?.back_photo;
   }
 
   @override
@@ -42,7 +70,13 @@ class _PostItemScreenState extends State<PostItemScreen> {
     _year.dispose();
     _series.dispose();
     _price.dispose();
+    _serial.dispose();
     _details.dispose();
+    if (!_saved) {
+      for (final name in _new_files) {
+        PhotoStore.delete(name);
+      }
+    }
     super.dispose();
   }
 
@@ -53,54 +87,109 @@ class _PostItemScreenState extends State<PostItemScreen> {
 
   String? _year_rule(String? value) {
     final year = int.tryParse(value ?? '');
-    if (year == null || year < 1900 || year > 2100) return 'Enter a valid year';
+    if (year == null || year < 1900 || year > DateTime.now().year) {
+      return 'Enter a valid year';
+    }
     return null;
   }
 
   String? _price_rule(String? value) {
-    final price = int.tryParse((value ?? '').replaceAll(',', ''));
+    final price = int.tryParse((value ?? '').replaceAll(',', '').trim());
     if (price == null || price <= 0) return 'Enter a price';
     return null;
   }
 
-  void _submit({required bool as_draft}) {
-    if (!as_draft && !_form_key.currentState!.validate()) return;
-    if (!as_draft && !_front_added) {
+  Future<void> _pick(bool front) async {
+    final name = await pick_photo(context);
+    if (name == null || !mounted) return;
+    _new_files.add(name);
+    setState(() {
+      final old = front ? _front : _back;
+      if (old != null && !_new_files.contains(old)) _replaced.add(old);
+      if (front) {
+        _front = name;
+      } else {
+        _back = name;
+      }
+    });
+  }
+
+  void _remove(bool front) {
+    setState(() {
+      final old = front ? _front : _back;
+      if (old != null && !_new_files.contains(old)) _replaced.add(old);
+      if (front) {
+        _front = null;
+      } else {
+        _back = null;
+      }
+    });
+  }
+
+  Future<void> _submit({required bool as_draft}) async {
+    if (!_form_key.currentState!.validate()) return;
+    if (!as_draft && _front == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Add at least the front photo.')),
       );
       return;
     }
-    final price = int.tryParse(_price.text.replaceAll(',', '')) ?? 0;
-    final year = int.tryParse(_year.text) ?? 0;
-    final series = _series.text.trim().isEmpty ? 'Unspecified' : _series.text.trim();
-    final listing = Listing(
-      id: 'u${DateTime.now().millisecondsSinceEpoch}',
-      title: year == 0 ? series : '$year $series',
-      denomination: _denomination,
-      series: series,
-      year: year,
-      condition: _condition,
-      price: price,
-      seller_name: 'Juan Dela Cruz',
-      slot_index: _slot,
-      is_rare: _rare,
-      status: as_draft ? ListingStatus.draft : ListingStatus.active,
-      notes: _details.text.trim(),
-    );
-    AppScope.of(context).add_listing(listing);
+    final state = AppScope.read(context);
     final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
-    messenger.showSnackBar(
-      SnackBar(content: Text(as_draft ? 'Saved as draft.' : 'Item posted.')),
+    final navigator = Navigator.of(context);
+    final existing = widget.listing;
+    ListingStatus status;
+    if (existing != null && existing.status != ListingStatus.draft) {
+      status = existing.status;
+    } else {
+      status = as_draft ? ListingStatus.draft : ListingStatus.active;
+    }
+    final input = ListingInput(
+      denomination: _denomination,
+      slot_index: _slot,
+      year: int.parse(_year.text.trim()),
+      series: _series.text.trim(),
+      condition: _condition,
+      price: int.parse(_price.text.replaceAll(',', '').trim()),
+      serial: _serial.text.trim(),
+      notes: _details.text.trim(),
+      is_rare: _rare,
+      status: status,
+      front_photo: _front,
+      back_photo: _back,
     );
+    setState(() => _busy = true);
+    try {
+      if (existing == null) {
+        await state.listings.add(state.user_id, input);
+      } else {
+        await state.listings.update(existing.id, input);
+      }
+      _saved = true;
+      for (final name in _replaced) {
+        await PhotoStore.delete(name);
+      }
+      final message = existing != null && status != ListingStatus.draft
+          ? 'Changes saved.'
+          : (status == ListingStatus.draft ? 'Saved as draft.' : 'Item posted.');
+      navigator.pop();
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    } catch (error) {
+      if (mounted) {
+        setState(() => _busy = false);
+        messenger.showSnackBar(SnackBar(content: Text('Could not save: $error')));
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final existing = widget.listing;
+    final is_draft_edit = existing != null && existing.status == ListingStatus.draft;
+    final plain_edit = existing != null && existing.status != ListingStatus.draft;
     return Scaffold(
-      appBar: AppBar(title: const Text('Post an item')),
+      appBar: AppBar(title: Text(_editing ? 'Edit listing' : 'Post an item')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -119,16 +208,18 @@ class _PostItemScreenState extends State<PostItemScreen> {
                     Expanded(
                       child: _photo_slot(
                         label: 'Front',
-                        added: _front_added,
-                        on_tap: () => setState(() => _front_added = !_front_added),
+                        name: _front,
+                        on_pick: () => _pick(true),
+                        on_remove: () => _remove(true),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: _photo_slot(
                         label: 'Back',
-                        added: _back_added,
-                        on_tap: () => setState(() => _back_added = !_back_added),
+                        name: _back,
+                        on_pick: () => _pick(false),
+                        on_remove: () => _remove(false),
                       ),
                     ),
                   ],
@@ -145,15 +236,13 @@ class _PostItemScreenState extends State<PostItemScreen> {
                           value: _denomination,
                           isExpanded: true,
                           items: [
-                            for (final d in MockData.denominations)
-                              DropdownMenuItem(value: d, child: Text(d)),
+                            for (final label in Slots.labels)
+                              DropdownMenuItem(value: label, child: Text(label)),
                           ],
                           onChanged: (value) {
-                            if (value == null) return;
-                            setState(() {
-                              _denomination = value;
-                              _slot = MockData.denominations.indexOf(value);
-                            });
+                            if (value != null) {
+                              setState(() => _denomination = value);
+                            }
                           },
                         ),
                       ),
@@ -178,21 +267,25 @@ class _PostItemScreenState extends State<PostItemScreen> {
                   TextFormField(
                     controller: _series,
                     validator: _required,
-                    decoration: const InputDecoration(hintText: 'New Design Series'),
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      hintText: 'New Design Series',
+                    ),
                   ),
                 ),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
+                      flex: 5,
                       child: _labeled(
                         'Condition',
                         DropdownButtonFormField<String>(
                           value: _condition,
                           isExpanded: true,
                           items: [
-                            for (final c in MockData.conditions)
-                              DropdownMenuItem(value: c, child: Text(c)),
+                            for (final value in Slots.conditions)
+                              DropdownMenuItem(value: value, child: Text(value)),
                           ],
                           onChanged: (value) {
                             if (value != null) setState(() => _condition = value);
@@ -202,18 +295,24 @@ class _PostItemScreenState extends State<PostItemScreen> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
+                      flex: 4,
                       child: _labeled(
                         'Array slot',
-                        DropdownButtonFormField<int>(
-                          value: _slot,
-                          isExpanded: true,
-                          items: [
-                            for (final s in MockData.slots)
-                              DropdownMenuItem(value: s.index, child: Text('[${s.index}]')),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) setState(() => _slot = value);
-                          },
+                        Container(
+                          height: 56,
+                          alignment: Alignment.centerLeft,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(
+                              AppTheme.radius_control,
+                            ),
+                            border: Border.all(color: scheme.outline),
+                          ),
+                          child: Text(
+                            '[$_slot]',
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
                         ),
                       ),
                     ),
@@ -226,9 +325,17 @@ class _PostItemScreenState extends State<PostItemScreen> {
                     keyboardType: TextInputType.number,
                     validator: _price_rule,
                     decoration: const InputDecoration(
-                      hintText: '4,500',
+                      hintText: '4500',
                       prefixText: 'PHP ',
                     ),
+                  ),
+                ),
+                _labeled(
+                  'Serial number (optional)',
+                  TextFormField(
+                    controller: _serial,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(hintText: 'AB 123456'),
                   ),
                 ),
                 _labeled(
@@ -238,7 +345,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
                     minLines: 3,
                     maxLines: 5,
                     decoration: const InputDecoration(
-                      hintText: 'Serial number, flaws, why it is rare...',
+                      hintText: 'Flaws, why it is rare...',
                     ),
                   ),
                 ),
@@ -252,15 +359,19 @@ class _PostItemScreenState extends State<PostItemScreen> {
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(
-                  onPressed: () => _submit(as_draft: false),
-                  icon: const Icon(Icons.upload_rounded),
-                  label: const Text('Post item'),
+                  onPressed: _busy ? null : () => _submit(as_draft: false),
+                  icon: Icon(
+                    plain_edit ? Icons.check_rounded : Icons.upload_rounded,
+                  ),
+                  label: Text(plain_edit ? 'Save changes' : 'Post item'),
                 ),
-                const SizedBox(height: 10),
-                TextButton(
-                  onPressed: () => _submit(as_draft: true),
-                  child: const Text('Save as draft'),
-                ),
+                if (!plain_edit) ...[
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: _busy ? null : () => _submit(as_draft: true),
+                    child: Text(is_draft_edit ? 'Save draft' : 'Save as draft'),
+                  ),
+                ],
               ],
             ),
           ),
@@ -294,55 +405,95 @@ class _PostItemScreenState extends State<PostItemScreen> {
 
   Widget _photo_slot({
     required String label,
-    required bool added,
-    required VoidCallback on_tap,
+    required String? name,
+    required VoidCallback on_pick,
+    required VoidCallback on_remove,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final color = AppColors.for_denomination(_denomination);
-    final box = SizedBox(
-      height: 130,
-      child: added
-          ? Stack(
-              children: [
-                PhotoBox(
-                  color: color,
-                  width: double.infinity,
-                  height: 130,
-                  radius: 16,
-                  glyph_size: 44,
-                  label: label,
-                ),
-                const Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Icon(Icons.check_circle_rounded, color: Colors.white),
-                ),
-              ],
-            )
-          : Material(
-              color: scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(16),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.add_a_photo_outlined, color: scheme.primary),
-                    const SizedBox(height: 8),
-                    Text(
-                      '+ Upload $label',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+    if (name != null) {
+      return SizedBox(
+        height: 130,
+        child: Stack(
+          children: [
+            GestureDetector(
+              onTap: on_pick,
+              child: PhotoBox(
+                color: AppColors.for_denomination(_denomination),
+                width: double.infinity,
+                height: 130,
+                radius: 16,
+                photo: name,
+              ),
+            ),
+            Positioned(
+              top: 6,
+              right: 6,
+              child: Material(
+                color: Colors.black54,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: on_remove,
+                  child: const Padding(
+                    padding: EdgeInsets.all(6),
+                    child: Icon(Icons.close_rounded, size: 18, color: Colors.white),
+                  ),
                 ),
               ),
             ),
+            Positioned(
+              left: 8,
+              bottom: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return DashedBorder(
+      color: scheme.primary.withAlpha(150),
+      child: Material(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: on_pick,
+          child: SizedBox(
+            height: 130,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.add_a_photo_outlined, color: scheme.primary),
+                  const SizedBox(height: 8),
+                  Text(
+                    '+ Add $label',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
-    final tappable = GestureDetector(onTap: on_tap, child: box);
-    if (added) return tappable;
-    return DashedBorder(color: scheme.primary.withAlpha(150), child: tappable);
   }
 }

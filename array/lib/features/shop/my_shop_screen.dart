@@ -6,141 +6,162 @@ import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/data_loader.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/photo_box.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/stat_tile.dart';
 import '../../core/widgets/status_chip.dart';
 import '../collection/my_slot_screen.dart';
-import '../listing/item_buyers_screen.dart';
 import '../listing/my_listing_screen.dart';
 import '../listing/post_item_screen.dart';
+import 'pending_orders_screen.dart';
+
+class _ShopData {
+  const _ShopData(this.stats, this.listings);
+
+  final ShopStats stats;
+  final List<Listing> listings;
+}
 
 class MyShopScreen extends StatelessWidget {
   const MyShopScreen({super.key});
 
+  Future<_ShopData> _load(BuildContext context) async {
+    final state = AppScope.read(context);
+    final stats = await state.listings.shop_stats(state.user_id);
+    final listings = await state.listings.by_seller(state.user_id);
+    return _ShopData(stats, listings);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final state = AppScope.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final listings = state.shop;
-    final preview = listings.take(4).toList();
-    final with_buyers = listings.where((l) => l.buyer_count > 0).toList();
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Shop'),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.notifications_none_rounded),
-          ),
-          const SizedBox(width: 6),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.page_padding,
-          4,
-          AppTheme.page_padding,
-          100,
-        ),
-        children: [
-          Row(
+      appBar: AppBar(title: const Text('My Shop')),
+      body: DataLoader<_ShopData>(
+        load: () => _load(context),
+        builder: (context, data) {
+          final stats = data.stats;
+          final preview = data.listings.take(4).toList();
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.page_padding,
+              4,
+              AppTheme.page_padding,
+              100,
+            ),
             children: [
-              Expanded(
-                child: StatTile(
-                  value: '${state.active_count}',
-                  label: 'Active listings',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: StatTile(
-                  value: '${state.buyer_total}',
-                  label: 'Buyers',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: StatTile(
-                  value: format_compact_php(state.sales_total),
-                  label: 'Sales',
-                  highlight: true,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          if (with_buyers.isNotEmpty)
-            AppCard(
-              color: scheme.secondaryContainer,
-              border_color: AppColors.accent.withAlpha(140),
-              on_tap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ItemBuyersScreen(listing: with_buyers.first),
-                ),
-              ),
-              child: Row(
+              Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.accent,
-                    ),
-                    child: const Icon(
-                      Icons.notifications_active_rounded,
-                      color: AppColors.ink,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${state.buyer_total} new buyers availed your items',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Confirm payment and chat to arrange',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+                    child: StatTile(
+                      value: '${stats.active}',
+                      label: 'Active listings',
                     ),
                   ),
-                  Text(
-                    'View >',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: scheme.primary,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: StatTile(
+                      value: '${stats.interested}',
+                      label: 'Buyers',
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: StatTile(
+                      value: format_compact_php(stats.sales_total),
+                      label: 'Sales',
+                      highlight: true,
                     ),
                   ),
                 ],
               ),
-            ),
-          const SizedBox(height: 20),
-          SectionHeader(
-            title: 'My listings',
-            action_label: 'See all',
-            on_action: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AllListingsScreen()),
-            ),
-          ),
-          const SizedBox(height: 8),
-          for (final listing in preview) ...[
-            ListingRow(listing: listing),
-            const SizedBox(height: 12),
-          ],
-        ],
+              const SizedBox(height: 14),
+              if (stats.pending_orders > 0)
+                AppCard(
+                  color: scheme.secondaryContainer,
+                  border_color: AppColors.accent.withAlpha(140),
+                  on_tap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const PendingOrdersScreen(),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.accent,
+                        ),
+                        child: const Icon(
+                          Icons.notifications_active_rounded,
+                          color: AppColors.ink,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${stats.pending_orders} new ${stats.pending_orders == 1 ? 'buyer' : 'buyers'} availed your items',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Confirm payment and chat to arrange',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        'View >',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 20),
+              SectionHeader(
+                title: 'My listings',
+                action_label: data.listings.length > 4 ? 'See all' : null,
+                on_action: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AllListingsScreen()),
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (preview.isEmpty)
+                EmptyState(
+                  icon: Icons.storefront_outlined,
+                  title: 'No listings yet',
+                  message: 'Post your first peso bill or coin to start selling.',
+                  action_label: 'Post item',
+                  on_action: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PostItemScreen()),
+                  ),
+                )
+              else
+                for (final listing in preview) ...[
+                  ListingRow(listing: listing),
+                  const SizedBox(height: 12),
+                ],
+            ],
+          );
+        },
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).push(
@@ -158,22 +179,29 @@ class AllListingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppScope.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('My listings')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.page_padding,
-          4,
-          AppTheme.page_padding,
-          28,
-        ),
-        children: [
-          for (final listing in state.shop) ...[
-            ListingRow(listing: listing),
-            const SizedBox(height: 12),
-          ],
-        ],
+      body: DataLoader<List<Listing>>(
+        load: () {
+          final state = AppScope.read(context);
+          return state.listings.by_seller(state.user_id);
+        },
+        builder: (context, items) {
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.page_padding,
+              4,
+              AppTheme.page_padding,
+              28,
+            ),
+            children: [
+              for (final listing in items) ...[
+                ListingRow(listing: listing),
+                const SizedBox(height: 12),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -188,27 +216,35 @@ class ListingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color = AppColors.for_denomination(listing.denomination);
-    final sub = listing.status == ListingStatus.sold
-        ? 'Completed'
-        : listing.status == ListingStatus.draft
-            ? 'Not posted'
-            : '${listing.buyer_count} ${listing.buyer_count == 1 ? 'buyer' : 'buyers'}';
     return AppCard(
       padding: const EdgeInsets.all(12),
       on_tap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => MyListingScreen(listing_id: listing.id)),
+        MaterialPageRoute(
+          builder: (_) => MyListingScreen(listing_id: listing.id),
+        ),
       ),
       child: Row(
         children: [
-          PhotoBox(color: color, width: 64, height: 64, radius: 12),
+          PhotoBox(
+            color: color,
+            width: 64,
+            height: 64,
+            radius: 12,
+            photo: listing.front_photo,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${listing.denomination} - ${listing.title}',
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                  listing.headline,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -221,7 +257,7 @@ class ListingRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  sub,
+                  listing_sub_label(listing),
                   style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),
               ],
