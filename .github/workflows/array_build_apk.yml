@@ -1,0 +1,55 @@
+name: build array apk
+
+on:
+  push:
+    branches: [array]
+    paths:
+      - "array/**"
+      - ".github/workflows/array_build_apk.yml"
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: array
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: set up java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: set up flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.27.4"
+          channel: stable
+          cache: true
+          cache-dependency-path: array/pubspec.yaml
+
+      - name: generate android project
+        run: |
+          flutter create --platforms=android --org com.ryzkeos --project-name peso_collector .
+          sed -i 's/android:label="[^"]*"/android:label="Peso Collectors"/' android/app/src/main/AndroidManifest.xml
+
+      - name: install dependencies
+        run: flutter pub get
+
+      - name: analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: build release apk
+        run: flutter build apk --release
+
+      - name: upload apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: peso-collector-apk
+          path: array/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
