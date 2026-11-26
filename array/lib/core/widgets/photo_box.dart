@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../storage/photo_store.dart';
+
 class PhotoBox extends StatelessWidget {
   const PhotoBox({
     super.key,
@@ -10,6 +12,7 @@ class PhotoBox extends StatelessWidget {
     this.label,
     this.glyph_size = 28,
     this.show_glyph = true,
+    this.photo,
   });
 
   final Color color;
@@ -19,9 +22,30 @@ class PhotoBox extends StatelessWidget {
   final String? label;
   final double glyph_size;
   final bool show_glyph;
+  final String? photo;
 
   @override
   Widget build(BuildContext context) {
+    final file = PhotoStore.file_for(photo);
+    if (file == null) return _placeholder();
+    final w = width;
+    final cache = (w != null && w.isFinite) ? (w * 2).round() : 900;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: Image.file(
+          file,
+          fit: BoxFit.cover,
+          cacheWidth: cache,
+          errorBuilder: (_, __, ___) => _placeholder(),
+        ),
+      ),
+    );
+  }
+
+  Widget _placeholder() {
     final lighter = Color.lerp(color, Colors.white, 0.35)!;
     final darker = Color.lerp(color, Colors.black, 0.25)!;
     return Container(
