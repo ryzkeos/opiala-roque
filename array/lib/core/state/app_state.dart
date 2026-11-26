@@ -1,98 +1,132 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import '../data/mock_data.dart';
+import '../data/chat_repository.dart';
+import '../data/listing_repository.dart';
 import '../data/models.dart';
+import '../data/user_repository.dart';
+import '../db/app_database.dart';
+import '../storage/photo_store.dart';
 
 class AppState extends ChangeNotifier {
-  AppState() : _shop = MockData.shop_listings();
+  static const String _session_key = 'session_user_id';
+  static const String _theme_key = 'theme_mode';
 
-  bool _signed_in = false;
-  UserRole _role = UserRole.buyer;
-  final List<Listing> _shop;
-  final Set<String> _wishlist = {};
+  late UserRepository users;
+  late ListingRepository listings;
+  late ChatRepository chats;
+  SharedPreferences? _prefs;
 
-  bool get signed_in => _signed_in;
-  UserRole get role => _role;
-  bool get is_seller => _role == UserRole.seller;
-  List<Listing> get shop => List.unmodifiable(_shop);
-  int get active_count =>
-      _shop.where((l) => l.status == ListingStatus.active).length;
-  int get sold_count =>
-      _shop.where((l) => l.status == ListingStatus.sold).length;
-  int get buyer_total => _shop.fold(0, (sum, l) => sum + l.buyer_count);
-  int get sales_total => _shop
-      .where((l) => l.status == ListingStatus.sold)
-      .fold(0, (sum, l) => sum + l.price);
-  int get wishlist_count => _wishlist.length;
+  bool ready = false;
+  Object? init_error;
+  AppUser? user;
+  int revision = 0;
+  ThemeMode theme_mode = ThemeMode.system;
 
-  void sign_in() {
-    _signed_in = true;
-    notifyListeners();
-  }
+  bool get signed_in => user != null;
+  bool get needs_role => user != null && user!.role == null;
+  bool get is_seller => user?.role == UserRole.seller;
+  int get user_id => user!.id;
 
-  void sign_out() {
-    _signed_in = false;
-    _role = UserRole.buyer;
-    notifyListeners();
-  }
-
-  void set_role(UserRole value) {
-    if (_role == value) return;
-    _role = value;
-    notifyListeners();
-  }
-
-  bool is_saved(String id) => _wishlist.contains(id);
-
-  void toggle_saved(String id) {
-    if (!_wishlist.remove(id)) _wishlist.add(id);
-    notifyListeners();
-  }
-
-  void add_listing(Listing listing) {
-    _shop.insert(0, listing);
-    notifyListeners();
-  }
-
-  void mark_sold(String id) {
-    for (final l in _shop) {
-      if (l.id == id) l.status = ListingStatus.sold;
+  Future<void> init() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _prefs = prefs;
+      await PhotoStore.init();
+      final database = await AppDatabase.open();
+      users = UserRepository(database.db);
+      listings = ListingRepository(database.db, _changed);
+      chats = ChatRepository(database.db, _changed);
+      final saved_theme = prefs.getString(_theme_key);
+      theme_mode = ThemeMode.values.firstWhere(
+        (mode) => mode.name == saved_theme,
+        orElse: () => ThemeMode.system,
+      );
+      final session_id = prefs.getInt(_session_key);
+      if (session_id != null) {
+        user = await users.by_id(session_id);
+      }
+    } catch (error) {
+      init_error = error;
     }
+    ready = true;
     notifyListeners();
   }
 
-  void update_price(String id, int price) {
-    for (final l in _shop) {
-      if (l.id == id) l.price = price;
-    }
+  Future<void> sign_up({
+    required String full_name,
+    required String email,
+    required String mobile,
+    required String password,
+  }) async {
+    final created = await users.create(
+      full_name: full_name,
+      email: email,
+      mobile: mobile,
+      password: password,
+    );
+    user = created;
+    await _prefs?.setInt(_session_key, created.id);
+    _changed();
+  }
+
+  Future<void> sign_in(String email, String password) async {
+    final found = await users.sign_in(email, password);
+    user = found;
+    await _prefs?.setInt(_session_key, found.id);
+    _changed();
+  }
+
+  Future<void> sign_out() async {
+    user = null;
+    await _prefs?.remove(_session_key);
+    _changed();
+  }
+
+  Future<void> set_role(UserRole role) async {
+    final current = user;
+    if (current == null) return;
+    await users.set_role(current.id, role);
+    user = current.copy_with(role: role);
+    _changed();
+  }
+
+  Future<void> update_profile({
+    required String full_name,
+    required String mobile,
+  }) async {
+    final current = user;
+    if (current == null) return;
+    await users.update_profile(
+      current.id,
+      full_name: full_name,
+      mobile: mobile,
+    );
+    user = current.copy_with(full_name: full_name.trim(), mobile: mobile.trim());
+    _changed();
+  }
+
+  Future<void> set_theme_mode(ThemeMode mode) async {
+    theme_mode = mode;
+    await _prefs?.setString(_theme_key, mode.name);
     notifyListeners();
   }
 
-  Listing? find_listing(String id) {
-    for (final l in _shop) {
-      if (l.id == id) return l;
-    }
-    return null;
-  }
-
-  void remove_listing(String id) {
-    _shop.removeWhere((l) => l.id == id);
+  void _changed() {
+    revision++;
     notifyListeners();
   }
-
-  int count_in_slot(int slot_index) =>
-      _shop.where((l) => l.slot_index == slot_index).length;
-
-  List<Listing> shop_in_slot(int slot_index) =>
-      _shop.where((l) => l.slot_index == slot_index).toList();
 }
 
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child})
-      : super(notifier: state);
+    : super(notifier: state);
 
   static AppState of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
-    return scope!.notifier!;
+    return context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+  }
+
+  static AppState read(BuildContext context) {
+    return context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
   }
 }

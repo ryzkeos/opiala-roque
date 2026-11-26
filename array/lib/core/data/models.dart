@@ -2,124 +2,294 @@ enum UserRole { buyer, seller }
 
 enum ListingStatus { active, sold, draft }
 
-enum ChatTag { inquiry, paid, sold }
+enum OrderStatus { pending, paid, completed, cancelled }
 
-enum BuyerStatus { paid, pending, chatting }
+enum ChatTag { inquiry, availed, paid, sold }
 
-enum PurchaseStatus { to_pay, shipped, completed }
+int as_int(Object? value) => (value as num?)?.toInt() ?? 0;
 
-class CollectionSlot {
-  const CollectionSlot({
-    required this.index,
-    required this.label,
-    required this.market_count,
-    required this.my_count,
+String as_text(Object? value) => (value as String?) ?? '';
+
+OrderStatus? as_order_status(Object? value) {
+  if (value == null) return null;
+  return OrderStatus.values.byName(value as String);
+}
+
+class AppUser {
+  const AppUser({
+    required this.id,
+    required this.full_name,
+    required this.email,
+    required this.mobile,
+    required this.role,
   });
 
-  final int index;
-  final String label;
-  final int market_count;
-  final int my_count;
+  final int id;
+  final String full_name;
+  final String email;
+  final String mobile;
+  final UserRole? role;
 
-  bool get is_coin => label.contains('coin');
+  factory AppUser.fromMap(Map<String, Object?> map) {
+    final role = map['role'] as String?;
+    return AppUser(
+      id: as_int(map['id']),
+      full_name: as_text(map['full_name']),
+      email: as_text(map['email']),
+      mobile: as_text(map['mobile']),
+      role: role == null ? null : UserRole.values.byName(role),
+    );
+  }
+
+  AppUser copy_with({String? full_name, String? mobile, UserRole? role}) {
+    return AppUser(
+      id: id,
+      full_name: full_name ?? this.full_name,
+      email: email,
+      mobile: mobile ?? this.mobile,
+      role: role ?? this.role,
+    );
+  }
+}
+
+class ListingInput {
+  const ListingInput({
+    required this.denomination,
+    required this.slot_index,
+    required this.year,
+    required this.series,
+    required this.condition,
+    required this.price,
+    required this.serial,
+    required this.notes,
+    required this.is_rare,
+    required this.status,
+    required this.front_photo,
+    required this.back_photo,
+  });
+
+  final String denomination;
+  final int slot_index;
+  final int year;
+  final String series;
+  final String condition;
+  final int price;
+  final String serial;
+  final String notes;
+  final bool is_rare;
+  final ListingStatus status;
+  final String? front_photo;
+  final String? back_photo;
 }
 
 class Listing {
-  Listing({
+  const Listing({
     required this.id,
-    required this.title,
+    required this.seller_id,
+    required this.seller_name,
+    required this.seller_sales,
     required this.denomination,
-    required this.series,
+    required this.slot_index,
     required this.year,
+    required this.series,
     required this.condition,
     required this.price,
-    required this.seller_name,
-    required this.slot_index,
-    this.is_rare = false,
-    this.status = ListingStatus.active,
-    this.buyer_count = 0,
-    this.views = 0,
-    this.saved = 0,
-    this.serial = '',
-    this.notes = '',
-    this.verified_seller = true,
-    this.seller_sales = 0,
+    required this.serial,
+    required this.notes,
+    required this.is_rare,
+    required this.status,
+    required this.views,
+    required this.saved_count,
+    required this.buyer_count,
+    required this.front_photo,
+    required this.back_photo,
   });
 
-  final String id;
-  final String title;
-  final String denomination;
-  final String series;
-  final int year;
-  final String condition;
+  final int id;
+  final int seller_id;
   final String seller_name;
+  final int seller_sales;
+  final String denomination;
   final int slot_index;
-  final bool is_rare;
-  final int views;
-  final int saved;
+  final int year;
+  final String series;
+  final String condition;
+  final int price;
   final String serial;
   final String notes;
-  final bool verified_seller;
-  final int seller_sales;
-  ListingStatus status;
-  int buyer_count;
-  int price;
+  final bool is_rare;
+  final ListingStatus status;
+  final int views;
+  final int saved_count;
+  final int buyer_count;
+  final String? front_photo;
+  final String? back_photo;
 
-  String get headline => '$denomination - $title';
+  String get title => '$year $series';
+
+  String get headline => '$denomination - $year $series';
+
+  factory Listing.fromMap(Map<String, Object?> map) {
+    return Listing(
+      id: as_int(map['id']),
+      seller_id: as_int(map['seller_id']),
+      seller_name: as_text(map['seller_name']),
+      seller_sales: as_int(map['seller_sales']),
+      denomination: as_text(map['denomination']),
+      slot_index: as_int(map['slot_index']),
+      year: as_int(map['year']),
+      series: as_text(map['series']),
+      condition: as_text(map['item_condition']),
+      price: as_int(map['price']),
+      serial: as_text(map['serial']),
+      notes: as_text(map['notes']),
+      is_rare: as_int(map['is_rare']) == 1,
+      status: ListingStatus.values.byName(as_text(map['status'])),
+      views: as_int(map['views']),
+      saved_count: as_int(map['saved_count']),
+      buyer_count: as_int(map['buyer_count']),
+      front_photo: map['front_photo'] as String?,
+      back_photo: map['back_photo'] as String?,
+    );
+  }
+}
+
+class ShopStats {
+  const ShopStats({
+    required this.active,
+    required this.sold,
+    required this.interested,
+    required this.sales_total,
+    required this.pending_orders,
+  });
+
+  final int active;
+  final int sold;
+  final int interested;
+  final int sales_total;
+  final int pending_orders;
 }
 
 class ChatThread {
   const ChatThread({
     required this.id,
-    required this.person_name,
-    required this.item_label,
+    required this.listing_id,
+    required this.other_name,
+    required this.label,
+    required this.denomination,
+    required this.photo,
     required this.last_message,
-    required this.time_label,
+    required this.last_at,
+    required this.unread,
     required this.tag,
-    this.unread = false,
   });
 
-  final String id;
-  final String person_name;
-  final String item_label;
+  final int id;
+  final int listing_id;
+  final String other_name;
+  final String label;
+  final String denomination;
+  final String? photo;
   final String last_message;
-  final String time_label;
-  final ChatTag tag;
+  final int last_at;
   final bool unread;
+  final ChatTag tag;
 }
 
 class ChatMessage {
   const ChatMessage({
-    required this.text,
-    required this.from_me,
-    this.is_photo = false,
+    required this.id,
+    required this.sender_id,
+    required this.body,
+    required this.photo,
+    required this.created_at,
   });
 
-  final String text;
-  final bool from_me;
-  final bool is_photo;
+  final int id;
+  final int sender_id;
+  final String body;
+  final String? photo;
+  final int created_at;
+
+  factory ChatMessage.fromMap(Map<String, Object?> map) {
+    return ChatMessage(
+      id: as_int(map['id']),
+      sender_id: as_int(map['sender_id']),
+      body: as_text(map['body']),
+      photo: map['photo'] as String?,
+      created_at: as_int(map['created_at']),
+    );
+  }
+}
+
+class ThreadInfo {
+  const ThreadInfo({
+    required this.id,
+    required this.listing_id,
+    required this.buyer_id,
+    required this.seller_id,
+    required this.buyer_name,
+    required this.seller_name,
+    required this.label,
+    required this.denomination,
+    required this.price,
+    required this.photo,
+    required this.listing_status,
+    required this.order_status,
+  });
+
+  final int id;
+  final int listing_id;
+  final int buyer_id;
+  final int seller_id;
+  final String buyer_name;
+  final String seller_name;
+  final String label;
+  final String denomination;
+  final int price;
+  final String? photo;
+  final ListingStatus listing_status;
+  final OrderStatus? order_status;
 }
 
 class BuyerEntry {
   const BuyerEntry({
+    required this.thread_id,
+    required this.buyer_id,
     required this.name,
-    required this.date_label,
-    required this.status,
+    required this.created_at,
+    required this.order_status,
   });
 
+  final int thread_id;
+  final int buyer_id;
   final String name;
-  final String date_label;
-  final BuyerStatus status;
+  final int created_at;
+  final OrderStatus? order_status;
 }
 
-class PurchaseEntry {
-  const PurchaseEntry({
+class OrderEntry {
+  const OrderEntry({
+    required this.order_id,
+    required this.listing_id,
+    required this.thread_id,
     required this.label,
+    required this.denomination,
     required this.price,
+    required this.photo,
     required this.status,
+    required this.person_name,
+    required this.created_at,
   });
 
+  final int order_id;
+  final int listing_id;
+  final int? thread_id;
   final String label;
+  final String denomination;
   final int price;
-  final PurchaseStatus status;
+  final String? photo;
+  final OrderStatus status;
+  final String person_name;
+  final int created_at;
 }
