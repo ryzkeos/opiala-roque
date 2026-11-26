@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../core/data/mock_data.dart';
 import '../../core/data/models.dart';
+import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/data_loader.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/user_avatar.dart';
-import '../listing/item_details_screen.dart';
 import 'chat_screen.dart';
 
 class ChatsScreen extends StatefulWidget {
@@ -22,59 +23,22 @@ class _ChatsScreenState extends State<ChatsScreen> {
   int _filter_index = 0;
   String _query = '';
 
-  int _price_for(String label) {
-    if (label.contains('PHP 500')) return 4500;
-    if (label.contains('PHP 100')) return 950;
-    if (label.contains('PHP 20')) return 300;
-    return 0;
-  }
-
-  Listing _listing_for(String label) {
-    if (label.contains('PHP 100')) return MockData.latest_listings()[0];
-    if (label.contains('PHP 20')) return MockData.latest_listings()[1];
-    return MockData.featured_one();
-  }
-
-  List<ChatThread> _visible(bool seller) {
-    final source = seller ? MockData.seller_chats : MockData.buyer_chats;
-    return source.where((thread) {
+  List<ChatThread> _visible(List<ChatThread> threads, bool seller) {
+    return threads.where((thread) {
       if (seller) {
         final filter = _filters[_filter_index];
-        if (filter == 'Inquiries' && thread.tag != ChatTag.inquiry) return false;
-        if (filter == 'Paid' && thread.tag != ChatTag.paid) return false;
+        if (filter == 'Inquiries') {
+          return thread.tag == ChatTag.inquiry || thread.tag == ChatTag.availed;
+        }
+        if (filter == 'Paid') return thread.tag == ChatTag.paid;
         return true;
       }
       final needle = _query.trim().toLowerCase();
       if (needle.isEmpty) return true;
-      return thread.person_name.toLowerCase().contains(needle) ||
-          thread.item_label.toLowerCase().contains(needle) ||
+      return thread.other_name.toLowerCase().contains(needle) ||
+          thread.label.toLowerCase().contains(needle) ||
           thread.last_message.toLowerCase().contains(needle);
     }).toList();
-  }
-
-  void _open(ChatThread thread, bool seller) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ChatScreen(
-          person_name: thread.person_name,
-          person_role: seller ? 'Buyer' : 'Seller',
-          item_label: thread.item_label,
-          item_price: _price_for(thread.item_label),
-          seller_view: seller,
-          messages: seller
-              ? MockData.seller_conversation
-              : MockData.buyer_conversation,
-          on_view_item: seller
-              ? null
-              : () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          ItemDetailsScreen(listing: _listing_for(thread.item_label)),
-                    ),
-                  ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -82,18 +46,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
     final state = AppScope.of(context);
     final scheme = Theme.of(context).colorScheme;
     final seller = state.is_seller;
-    final threads = _visible(seller);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Chats'),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: Icon(seller ? Icons.groups_2_outlined : Icons.add_rounded),
-          ),
-          const SizedBox(width: 6),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Chats')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppTheme.page_padding,
@@ -150,21 +104,34 @@ class _ChatsScreenState extends State<ChatsScreen> {
               ),
             ),
           const SizedBox(height: 14),
-          if (threads.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 48),
-              child: Center(
-                child: Text(
-                  'No conversations found.',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                ),
-              ),
-            )
-          else
-            for (final thread in threads) ...[
-              _thread_row(thread, seller),
-              const SizedBox(height: 12),
-            ],
+          DataLoader<List<ChatThread>>(
+            load: () => state.chats.threads_for(state.user_id, seller),
+            reload_key: seller,
+            builder: (context, threads) {
+              final visible = _visible(threads, seller);
+              if (visible.isEmpty) {
+                return EmptyState(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  title: threads.isEmpty
+                      ? 'No conversations yet'
+                      : 'No conversations found',
+                  message: threads.isEmpty
+                      ? (seller
+                            ? 'When a buyer chats or avails one of your items, it shows up here.'
+                            : 'Open an item and tap Chat seller to start a conversation.')
+                      : 'Try another filter or search.',
+                );
+              }
+              return Column(
+                children: [
+                  for (final thread in visible) ...[
+                    _thread_row(thread, seller),
+                    const SizedBox(height: 12),
+                  ],
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
@@ -174,33 +141,42 @@ class _ChatsScreenState extends State<ChatsScreen> {
     final scheme = Theme.of(context).colorScheme;
     return AppCard(
       padding: const EdgeInsets.all(12),
-      on_tap: () => _open(thread, seller),
+      on_tap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => ChatScreen(thread_id: thread.id)),
+      ),
       child: Row(
         children: [
-          UserAvatar(name: thread.person_name, size: 48),
+          UserAvatar(name: thread.other_name, size: 48),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  thread.person_name,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                  short_name(thread.other_name),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
                 ),
                 const SizedBox(height: 1),
                 Text(
-                  thread.item_label,
+                  thread.label,
                   style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  thread.last_message,
+                  thread.last_message.isEmpty
+                      ? 'No messages yet'
+                      : thread.last_message,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: thread.unread ? FontWeight.w800 : FontWeight.w400,
-                    color: thread.unread ? scheme.onSurface : scheme.onSurfaceVariant,
+                    color: thread.unread
+                        ? scheme.onSurface
+                        : scheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -211,7 +187,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                thread.time_label,
+                time_label(thread.last_at),
                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 6),
@@ -226,6 +202,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
                     color: scheme.primary,
                   ),
                 )
+              else if (thread.tag == ChatTag.sold)
+                const StatusChip(label: 'Sold')
               else
                 const SizedBox(height: 12),
             ],
@@ -239,6 +217,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
     switch (tag) {
       case ChatTag.inquiry:
         return 'Inquiry';
+      case ChatTag.availed:
+        return 'Availed';
       case ChatTag.paid:
         return 'Paid';
       case ChatTag.sold:
@@ -250,6 +230,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
     switch (tag) {
       case ChatTag.inquiry:
         return ChipTone.info;
+      case ChatTag.availed:
+        return ChipTone.warning;
       case ChatTag.paid:
         return ChipTone.success;
       case ChatTag.sold:

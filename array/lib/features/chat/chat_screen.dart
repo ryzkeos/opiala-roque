@@ -1,33 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../../core/data/models.dart';
+import '../../core/errors/app_exception.dart';
 import '../../core/format/format_utils.dart';
+import '../../core/state/app_state.dart';
+import '../../core/storage/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/photo_box.dart';
+import '../../core/widgets/photo_source_sheet.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/user_avatar.dart';
+import '../listing/item_details_screen.dart';
+import '../listing/my_listing_screen.dart';
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({
-    super.key,
-    required this.person_name,
-    required this.person_role,
-    required this.item_label,
-    required this.item_price,
-    required this.seller_view,
-    required this.messages,
-    this.on_view_item,
-  });
+  const ChatScreen({super.key, required this.thread_id});
 
-  final String person_name;
-  final String person_role;
-  final String item_label;
-  final int item_price;
-  final bool seller_view;
-  final List<ChatMessage> messages;
-  final VoidCallback? on_view_item;
+  final int thread_id;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -36,14 +27,19 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
-  late List<ChatMessage> _messages;
-  bool _paid = false;
-  bool _sold = false;
+  ThreadInfo? _info;
+  List<ChatMessage> _messages = const [];
+  bool _loaded = false;
+  bool _started = false;
+  bool _busy = false;
 
   @override
-  void initState() {
-    super.initState();
-    _messages = List.of(widget.messages);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      _load();
+    }
   }
 
   @override
@@ -51,6 +47,20 @@ class _ChatScreenState extends State<ChatScreen> {
     _input.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  Future<void> _load() async {
+    final state = AppScope.read(context);
+    final info = await state.chats.thread_info(widget.thread_id);
+    final messages = await state.chats.messages(widget.thread_id);
+    if (!mounted) return;
+    setState(() {
+      _info = info;
+      _messages = messages;
+      _loaded = true;
+    });
+    _scroll_to_end();
+    await state.chats.mark_read(widget.thread_id, state.user_id);
   }
 
   void _scroll_to_end() {
@@ -64,31 +74,37 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
-  void _send() {
-    final value = _input.text.trim();
-    if (value.isEmpty) return;
-    setState(() {
-      _messages.add(ChatMessage(text: value, from_me: true));
-      _input.clear();
-    });
-    _scroll_to_end();
+  Future<void> _send({String? photo}) async {
+    final state = AppScope.read(context);
+    final text = _input.text;
+    if (text.trim().isEmpty && photo == null) return;
+    _input.clear();
+    await state.chats.send(
+      widget.thread_id,
+      state.user_id,
+      body: photo == null ? text : '',
+      photo: photo,
+    );
+    await _load();
   }
 
-  void _attach() {
-    setState(() {
-      _messages.add(const ChatMessage(text: '', from_me: true, is_photo: true));
-    });
-    _scroll_to_end();
+  Future<void> _attach() async {
+    final name = await pick_photo(context);
+    if (name == null || !mounted) return;
+    await _send(photo: name);
   }
 
-  void _mark_paid() {
-    setState(() {
-      _paid = true;
-      _messages.add(
-        const ChatMessage(text: 'Payment confirmed.', from_me: true),
-      );
-    });
-    _scroll_to_end();
+  Future<void> _run(Future<void> Function() action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await action();
+      await _load();
+    } on AppException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _mark_sold() async {
@@ -96,7 +112,9 @@ class _ChatScreenState extends State<ChatScreen> {
       context: context,
       builder: (dialog_context) => AlertDialog(
         title: const Text('Mark as sold?'),
-        content: Text('Close ${widget.item_label} for ${widget.person_name}.'),
+        content: const Text(
+          'This closes the listing for this buyer and cancels other open offers.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialog_context).pop(false),
@@ -111,51 +129,87 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    setState(() => _sold = true);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Marked as sold.')),
+    final state = AppScope.read(context);
+    await _run(() => state.chats.mark_sold(widget.thread_id));
+  }
+
+  void _open_photo(String name) {
+    final file = PhotoStore.file_for(name);
+    if (file == null) return;
+    showDialog<void>(
+      context: context,
+      builder: (dialog_context) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(12),
+        child: Stack(
+          children: [
+            InteractiveViewer(child: Image.file(file, fit: BoxFit.contain)),
+            Positioned(
+              top: 4,
+              right: 4,
+              child: IconButton(
+                onPressed: () => Navigator.of(dialog_context).pop(),
+                icon: const Icon(Icons.close_rounded, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final info = _info;
+    if (!_loaded) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (info == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: Text('This conversation is no longer available.')),
+      );
+    }
     final scheme = Theme.of(context).colorScheme;
+    final me_seller = info.seller_id == state.user_id;
+    final other_name = me_seller ? info.buyer_name : info.seller_name;
+    final order = info.order_status;
+    final show_actions =
+        me_seller && order != null && order != OrderStatus.cancelled;
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
         title: Row(
           children: [
-            UserAvatar(name: widget.person_name, size: 40),
+            UserAvatar(name: other_name, size: 40),
             const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.person_name,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                ),
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.success,
-                      ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    short_name(other_name),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${widget.person_role} - online',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: scheme.onSurfaceVariant,
-                      ),
+                  ),
+                  Text(
+                    me_seller ? 'Buyer' : 'Seller',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: scheme.onSurfaceVariant,
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -172,26 +226,52 @@ class _ChatScreenState extends State<ChatScreen> {
                 12,
               ),
               children: [
-                _item_card(context),
+                _item_card(info, me_seller),
                 const SizedBox(height: 14),
-                for (final message in _messages) _bubble(context, message),
-                if (widget.seller_view) ...[
+                if (_messages.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: Text(
+                        'Say hi to start the conversation.',
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                  ),
+                for (final message in _messages)
+                  _bubble(message, message.sender_id == state.user_id),
+                if (show_actions) ...[
                   const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _paid ? null : _mark_paid,
+                          onPressed: (_busy || order != OrderStatus.pending)
+                              ? null
+                              : () => _run(
+                                  () => state.chats.mark_paid(widget.thread_id),
+                                ),
                           icon: const Icon(Icons.check_circle_outline_rounded),
-                          label: Text(_paid ? 'Paid' : 'Mark as paid'),
+                          label: Text(
+                            order == OrderStatus.pending
+                                ? 'Mark as paid'
+                                : 'Paid',
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _sold ? null : _mark_sold,
+                          onPressed:
+                              (_busy || info.listing_status == ListingStatus.sold)
+                              ? null
+                              : _mark_sold,
                           icon: const Icon(Icons.verified_outlined),
-                          label: Text(_sold ? 'Sold' : 'Mark as sold'),
+                          label: Text(
+                            info.listing_status == ListingStatus.sold
+                                ? 'Sold'
+                                : 'Mark as sold',
+                          ),
                         ),
                       ),
                     ],
@@ -200,72 +280,82 @@ class _ChatScreenState extends State<ChatScreen> {
               ],
             ),
           ),
-          _composer(context),
+          _composer(),
         ],
       ),
     );
   }
 
-  Widget _item_card(BuildContext context) {
+  Widget _item_card(ThreadInfo info, bool me_seller) {
     final scheme = Theme.of(context).colorScheme;
-    final denomination = widget.item_label.split(' - ').first;
-    final color = AppColors.for_denomination(denomination);
     return AppCard(
       color: scheme.surfaceContainerHighest,
       padding: const EdgeInsets.all(10),
+      on_tap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => me_seller
+              ? MyListingScreen(listing_id: info.listing_id)
+              : ItemDetailsScreen(listing_id: info.listing_id),
+        ),
+      ),
       child: Row(
         children: [
-          PhotoBox(color: color, width: 48, height: 48, radius: 10, glyph_size: 20),
+          PhotoBox(
+            color: AppColors.for_denomination(info.denomination),
+            width: 48,
+            height: 48,
+            radius: 10,
+            glyph_size: 20,
+            photo: info.photo,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  widget.item_label,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                  info.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  widget.seller_view
-                      ? '${format_php(widget.item_price)} - Availed by ${widget.person_name.split(' ').first}'
-                      : format_php(widget.item_price),
+                  me_seller && info.order_status != null
+                      ? '${format_php(info.price)} - Availed by ${short_name(info.buyer_name).split(' ').first}'
+                      : format_php(info.price),
                   style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),
               ],
             ),
           ),
-          if (!widget.seller_view && widget.on_view_item != null)
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(64, 36),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-              ),
-              onPressed: widget.on_view_item,
-              child: const Text('View'),
-            ),
-          if (_sold) const StatusChip(label: 'Sold', tone: ChipTone.info),
+          if (info.listing_status == ListingStatus.sold)
+            const StatusChip(label: 'Sold', tone: ChipTone.info),
         ],
       ),
     );
   }
 
-  Widget _bubble(BuildContext context, ChatMessage message) {
+  Widget _bubble(ChatMessage message, bool mine) {
     final scheme = Theme.of(context).colorScheme;
-    final mine = message.from_me;
     final align = mine ? Alignment.centerRight : Alignment.centerLeft;
-    if (message.is_photo) {
+    if (message.photo != null) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Align(
           alignment: align,
-          child: PhotoBox(
-            color: AppColors.primary,
-            width: 200,
-            height: 130,
-            radius: 16,
-            glyph_size: 44,
-            label: 'Photo',
+          child: GestureDetector(
+            onTap: () => _open_photo(message.photo!),
+            child: PhotoBox(
+              color: AppColors.primary,
+              width: 200,
+              height: 150,
+              radius: 16,
+              photo: message.photo,
+            ),
           ),
         ),
       );
@@ -289,13 +379,28 @@ class _ChatScreenState extends State<ChatScreen> {
                 bottomRight: Radius.circular(mine ? 4 : 18),
               ),
             ),
-            child: Text(
-              message.text,
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.3,
-                color: mine ? scheme.onPrimary : scheme.onSurface,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  message.body,
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.3,
+                    color: mine ? scheme.onPrimary : scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  time_label(message.created_at),
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: (mine ? scheme.onPrimary : scheme.onSurface)
+                        .withAlpha(170),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -303,7 +408,7 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _composer(BuildContext context) {
+  Widget _composer() {
     final scheme = Theme.of(context).colorScheme;
     return Material(
       color: scheme.surface,
@@ -324,6 +429,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   controller: _input,
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => _send(),
+                  textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
                     hintText: 'Type a message...',
                     contentPadding: const EdgeInsets.symmetric(
@@ -351,7 +457,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   minimumSize: const Size(88, 46),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                 ),
-                onPressed: _send,
+                onPressed: () => _send(),
                 icon: const Icon(Icons.send_rounded, size: 18),
                 label: const Text('Send'),
               ),
