@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/errors/app_exception.dart';
+import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
-import 'role_select_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -17,6 +18,8 @@ class _SignupScreenState extends State<SignupScreen> {
   final TextEditingController _mobile = TextEditingController();
   final TextEditingController _password = TextEditingController();
   final TextEditingController _confirm = TextEditingController();
+  bool _busy = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -34,9 +37,16 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   String? _email_rule(String? value) {
-    if (value == null || !value.contains('@') || !value.contains('.')) {
+    final text = value?.trim() ?? '';
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
       return 'Enter a valid email';
     }
+    return null;
+  }
+
+  String? _mobile_rule(String? value) {
+    final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 10) return 'Enter a valid mobile number';
     return null;
   }
 
@@ -50,11 +60,27 @@ class _SignupScreenState extends State<SignupScreen> {
     return null;
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_form_key.currentState!.validate()) return;
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const RoleSelectScreen()),
-    );
+    final state = AppScope.read(context);
+    final navigator = Navigator.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await state.sign_up(
+        full_name: _name.text,
+        email: _email.text,
+        mobile: _mobile.text,
+        password: _password.text,
+      );
+      navigator.popUntil((route) => route.isFirst);
+    } on AppException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -97,7 +123,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   'Mobile number',
                   _mobile,
                   '09XX XXX XXXX',
-                  _required,
+                  _mobile_rule,
                   type: TextInputType.phone,
                 ),
                 _field(
@@ -114,10 +140,25 @@ class _SignupScreenState extends State<SignupScreen> {
                   _confirm_rule,
                   obscure: true,
                 ),
-                const SizedBox(height: 8),
+                if (_error != null) ...[
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: scheme.error,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 FilledButton.icon(
-                  onPressed: _submit,
-                  icon: const Icon(Icons.person_add_alt_1_rounded),
+                  onPressed: _busy ? null : _submit,
+                  icon: _busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.person_add_alt_1_rounded),
                   label: const Text('Sign up'),
                 ),
                 const SizedBox(height: 16),

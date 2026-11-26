@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/errors/app_exception.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -16,6 +17,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
   bool _hide_password = true;
+  bool _busy = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -24,8 +27,23 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _log_in() {
-    AppScope.of(context).sign_in();
+  Future<void> _log_in() async {
+    if (_email.text.trim().isEmpty || _password.text.isEmpty) {
+      setState(() => _error = 'Enter your email and password.');
+      return;
+    }
+    final state = AppScope.read(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await state.sign_in(_email.text, _password.text);
+    } on AppException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -42,7 +60,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 vertical: 24,
               ),
               child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight - 48),
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 48,
+                ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,22 +84,27 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 32),
-                    _label(context, 'Email'),
+                    _label('Email'),
                     TextField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(hintText: 'you@email.com'),
+                      autocorrect: false,
+                      decoration: const InputDecoration(
+                        hintText: 'you@email.com',
+                      ),
                     ),
                     const SizedBox(height: 16),
-                    _label(context, 'Password'),
+                    _label('Password'),
                     TextField(
                       controller: _password,
                       obscureText: _hide_password,
+                      onSubmitted: (_) => _log_in(),
                       decoration: InputDecoration(
                         hintText: 'Enter your password',
                         suffixIcon: IconButton(
-                          onPressed: () =>
-                              setState(() => _hide_password = !_hide_password),
+                          onPressed: () => setState(
+                            () => _hide_password = !_hide_password,
+                          ),
                           icon: Icon(
                             _hide_password
                                 ? Icons.visibility_outlined
@@ -88,38 +113,27 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () {},
-                        child: const Text('Forgot password?'),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    FilledButton.icon(
-                      onPressed: _log_in,
-                      icon: const Icon(Icons.login_rounded),
-                      label: const Text('Log in'),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        const Expanded(child: Divider()),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            'or',
-                            style: TextStyle(color: scheme.onSurfaceVariant),
-                          ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _error!,
+                        style: TextStyle(
+                          color: scheme.error,
+                          fontWeight: FontWeight.w600,
                         ),
-                        const Expanded(child: Divider()),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    OutlinedButton.icon(
-                      onPressed: _log_in,
-                      icon: const Icon(Icons.public_rounded),
-                      label: const Text('Continue with Google'),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: _busy ? null : _log_in,
+                      icon: _busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.login_rounded),
+                      label: const Text('Log in'),
                     ),
                     const SizedBox(height: 20),
                     Row(
@@ -181,7 +195,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _label(BuildContext context, String value) {
+  Widget _label(String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(

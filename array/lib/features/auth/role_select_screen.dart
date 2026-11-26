@@ -16,11 +16,13 @@ class RoleSelectScreen extends StatefulWidget {
 class _RoleSelectScreenState extends State<RoleSelectScreen> {
   UserRole _selected = UserRole.buyer;
 
-  void _continue() {
-    final state = AppScope.of(context);
-    state.set_role(_selected);
-    state.sign_in();
-    Navigator.of(context).popUntil((route) => route.isFirst);
+  bool _busy = false;
+
+  Future<void> _continue() async {
+    final state = AppScope.read(context);
+    setState(() => _busy = true);
+    await state.set_role(_selected);
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -59,7 +61,7 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
               ),
               const SizedBox(height: 24),
               FilledButton.icon(
-                onPressed: _continue,
+                onPressed: _busy ? null : _continue,
                 icon: const Icon(Icons.arrow_forward_rounded),
                 label: const Text('Continue'),
               ),

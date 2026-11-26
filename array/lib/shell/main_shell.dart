@@ -25,12 +25,12 @@ class _MainShellState extends State<MainShell> {
     final pages = <Widget>[
       seller ? const MyShopScreen() : const HomeScreen(),
       seller ? const MyCollectionScreen() : const CollectionScreen(),
-      ChatsScreen(key: ValueKey('chats_${state.role.name}')),
+      const ChatsScreen(),
       const ProfileScreen(),
     ];
     return Scaffold(
       body: IndexedStack(
-        key: ValueKey('stack_${state.role.name}'),
+        key: ValueKey('stack_${seller ? 'seller' : 'buyer'}_${state.user_id}'),
         index: _index,
         children: pages,
       ),
