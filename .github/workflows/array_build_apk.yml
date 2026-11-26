@@ -37,12 +37,16 @@ jobs:
         run: |
           flutter create --platforms=android --org com.ryzkeos --project-name peso_collector .
           sed -i 's/android:label="[^"]*"/android:label="Peso Collectors"/' android/app/src/main/AndroidManifest.xml
+          rm -f test/widget_test.dart
 
       - name: install dependencies
         run: flutter pub get
 
       - name: analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: test
+        run: flutter test
 
       - name: build release apk
         run: flutter build apk --release
