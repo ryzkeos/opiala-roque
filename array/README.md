@@ -4,73 +4,34 @@ Buy and sell Philippine peso bills and coins.
 
 ## About
 
-Peso Collector is a marketplace app for collectors of Philippine peso bills and coins. Buyers browse a slotted collection, open item details, chat with sellers and avail items. Sellers post items with real photos, track interested buyers per item and confirm payment from chat.
+Peso Collector is a marketplace app for collectors of Philippine peso bills and coins. Buyers browse a slotted collection, open item details, chat with sellers and avail items. Sellers post items with real photos, track the interested buyers per item and confirm the payment from the chat.
 
-The app is built with Flutter and targets Android. It runs fully on the device: accounts, listings, photos and chats are stored locally, with no server and no mock data. Every account on the same phone shares one marketplace, so you can sign up as a seller, post items, log out, then sign up as a buyer and avail them.
+The app is built with Flutter and targets Android. It runs fully on the device: the accounts, the listings, the photos and the chats are stored locally, with no server and no mock data. Every account on the same phone shares one marketplace, so a seller can sign up, post items, sign out, and a buyer can then sign up and avail them.
 
-Features:
+The roles are buyer and seller and they can be switched at any time from the profile. The seller side has the shop dashboard, the collection grid, the post, the edit, the publish of drafts, the mark sold, the delete and the buyers per item. The buyer side has the search and the filters, the featured and the rare items, the collection grid by slot, the item details with the front and back photos, the wishlist, the buy now and the purchases with the payment status. The photos come from the camera or the gallery and are stored in the app storage.
 
-- sign up and log in with a local account, salted and hashed password, session kept between launches
-- role select (buyer or seller), switchable anytime from the profile
-- seller: shop dashboard, my collection grid, post, edit, publish drafts, mark sold, delete, buyers per item
-- buyer: search and filters, featured and rare items, collection grid by slot, item details with front and back photos, wishlist, buy now, purchases with payment status
-- photos from camera or gallery, stored in app storage
-- chat per item between buyer and seller, photo messages, unread dots, mark as paid and mark as sold
-- payment is manual (gcash or bank transfer arranged in chat), the seller confirms it
-- forgot password (email and mobile match) and change password, all stored locally
-- light and dark theme, deep green and gold palette
+The chat is per item and runs between the buyer and the seller, with photo messages, unread dots, the mark as paid and the mark as sold. The payment is manual, a gcash or a bank transfer arranged in the chat, and the seller confirms it. The forgot password and the change password match the email and the mobile and are stored locally. The light and the dark theme use a deep green and gold palette.
 
-## Installation
-
-Requirements: Flutter 3.27 or newer, Android SDK, Java 17.
-
-```
-git clone https://github.com/ryzkeos/opiala-roque.git
-cd opiala-roque/array
-bash scripts/setup_android.sh
-flutter pub get
-flutter build apk --release
-```
-
-The apk is written to `build/app/outputs/flutter-apk/app-release.apk`. The setup script creates the android project and sets the installed app name to Peso Collector, so always run it instead of calling `flutter create` by hand.
-
-The github actions workflow `build array apk` runs the same steps on every push to the `array` branch and uploads the apk as the `PesoCollector-apk` artifact (`PesoCollector.apk`). The workflow file lives at `.github/workflows/` in the repo root because github only reads workflows from there.
-
-## Usage
-
-- sign up, pick buyer or seller, switch roles anytime from the profile screen
-- seller: post an item from the shop or collection tab, open a listing to edit, publish a draft, view buyers or mark it sold
-- buyer: open a slot from the collection tab or search on home, then chat with the seller or buy now
-- seller chat: after a buyer avails, tap mark as paid when the payment arrives, then mark as sold
-- tap the stat tiles on the shop and profile screens to jump to listings, sold items, purchases, wishlist or chats
-- tap the seller card on an item to see all of that seller's listings
-- settings (gear icon on profile): system, light or dark theme
-
-## Structure
-
-```
-lib/
-  core/
-    data/      models, slots, user, listing and chat repositories (sqlite)
-    db/        database schema
-    security/  password hashing
-    storage/   photo storage
-    state/     app state and scope
-    theme/     colors and theme
-    widgets/   shared widgets
-  features/    auth, home, collection, listing, chat, profile, shop
-  shell/       bottom navigation
-test/          unit tests
-scripts/       android project setup
-```
+The code is split into the core with the data models, the repositories, the database schema, the password hashing, the photo storage, the app state, the theme and the shared widgets, the features with the auth, the home, the collection, the listing, the chat, the profile and the shop, and the shell with the bottom navigation. The unit tests sit in the test folder and the Android setup script in the scripts folder. The setup script creates the Android project and sets the installed app name to Peso Collector, so it runs instead of calling flutter create by hand. The GitHub Actions workflow builds the apk on every push and uploads it as the PesoCollector.apk artifact.
 
 ## Credits
 
-Author: ryzkeos
-Published: 2026-11-27
+- Author: ryzkeos
+- Published: November 27, 2026
+- Built with: Flutter, Dart, Android, SQLite
 
 ## Version history
 
-- v0.2.1: app name fixed to Peso Collector, forgot and change password, tappable stat tiles, seller listings screen
-- v0.2: real local app with sqlite storage, accounts, photos, chat and payment flow, no mock data
-- v0.1: ui prototype from the mid fidelity wireframes, mock data, apk build workflow
+### v0.1 (2026-11-27)
+
+- Added the user interface prototype from the mid fidelity wireframes with the mock data and the apk build workflow.
+
+### v0.2 (2026-11-27)
+
+- Replaced the mock data with the local SQLite data layer, the accounts, the photos, the chat and the payment flow.
+
+### v0.2.1 (2026-11-27)
+
+- Fixed the app name to Peso Collector.
+- Added the forgot password and the change password.
+- Made the stat tiles and the seller card tappable and added the seller listings screen.
