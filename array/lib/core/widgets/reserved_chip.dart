@@ -16,7 +16,7 @@ class ReservedChip extends StatelessWidget {
     }
     final mine = listing.reserved_by == AppScope.of(context).user_id;
     return StatusChip(
-      label: mine ? 'Your order' : 'Reserved',
+      label: mine ? 'Your Order' : 'Reserved',
       tone: mine ? ChipTone.success : ChipTone.warning,
     );
   }

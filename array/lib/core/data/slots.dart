@@ -1,3 +1,5 @@
+import '../format/format_utils.dart';
+
 class CollectionSlot {
   const CollectionSlot(this.index, this.label);
 
@@ -6,7 +8,10 @@ class CollectionSlot {
 
   bool get is_coin => label.contains('coin');
 
-  String get title => label.startsWith('PHP') ? '$label bill' : label;
+  String get title =>
+      title_case(label.startsWith('PHP') ? '$label bill' : label);
+
+  String get display_label => title_case(label);
 }
 
 class Slots {
