@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/marquee_text.dart';
 import '../../core/data/models.dart';
+import '../../core/widgets/label_text.dart';
 import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
@@ -19,7 +21,7 @@ class PendingOrdersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('New buyers')),
+      appBar: AppBar(title: const Text('New Buyers')),
       body: DataLoader<List<OrderEntry>>(
         load: () {
           final state = AppScope.read(context);
@@ -30,7 +32,7 @@ class PendingOrdersScreen extends StatelessWidget {
             return const Center(
               child: EmptyState(
                 icon: Icons.done_all_rounded,
-                title: 'All caught up',
+                title: 'All Caught Up',
                 message: 'No buyers are waiting for you to confirm payment.',
               ),
             );
@@ -54,7 +56,7 @@ class PendingOrdersScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            MarqueeText(
                               short_name(order.person_name),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
@@ -76,10 +78,8 @@ class PendingOrdersScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 6),
                                 Expanded(
-                                  child: Text(
-                                    '${order.denomination} - ${format_php(order.price)}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                  child: MarqueeText(
+                                    '${title_case(order.denomination)} - ${format_php(order.price)}',
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: scheme.onSurfaceVariant,
@@ -89,7 +89,7 @@ class PendingOrdersScreen extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            LabelText(
                               'Availed ${date_label(order.created_at)}',
                               style: TextStyle(
                                 fontSize: 12,
@@ -116,7 +116,7 @@ class PendingOrdersScreen extends StatelessWidget {
                           Icons.chat_bubble_outline_rounded,
                           size: 18,
                         ),
-                        label: const Text('Chat'),
+                        label: const LabelText('Chat'),
                       ),
                     ],
                   ),

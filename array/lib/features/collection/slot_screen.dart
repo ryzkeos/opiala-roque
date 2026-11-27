@@ -7,6 +7,9 @@ import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/chip_row.dart';
+import '../../core/widgets/label_text.dart';
+import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/data_loader.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/photo_box.dart';
@@ -59,7 +62,7 @@ class _SlotScreenState extends State<SlotScreen> {
                   const SizedBox(height: 14),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Rare / unique only'),
+                    title: const Text('Rare / Unique Only'),
                     value: _rare_only,
                     onChanged: (value) {
                       set_sheet(() => _rare_only = value);
@@ -72,13 +75,11 @@ class _SlotScreenState extends State<SlotScreen> {
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  ChipRow(
                     children: [
                       for (final option in <String?>[null, ...Slots.conditions])
                         ChoiceChip(
-                          label: Text(option ?? 'Any'),
+                          label: Text(option == null ? 'Any' : title_case(option)),
                           selected: _condition == option,
                           showCheckmark: false,
                           selectedColor: scheme.primaryContainer,
@@ -148,13 +149,13 @@ class _SlotScreenState extends State<SlotScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          MarqueeText(
                             widget.slot.title,
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            '${items.length} ${items.length == 1 ? 'listing' : 'listings'} in this slot',
+                          LabelText(
+                            '${items.length} ${items.length == 1 ? 'Listing' : 'Listings'} in This Slot',
                             style: TextStyle(color: scheme.onSurfaceVariant),
                           ),
                         ],
@@ -167,10 +168,10 @@ class _SlotScreenState extends State<SlotScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
+                    child: LabelText(
                       _highest_first
-                          ? 'Sorted: price, highest to lowest'
-                          : 'Sorted: price, lowest to highest',
+                          ? 'Price: High to Low'
+                          : 'Price: Low to High',
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
@@ -181,7 +182,7 @@ class _SlotScreenState extends State<SlotScreen> {
                     onPressed: () =>
                         setState(() => _highest_first = !_highest_first),
                     icon: const Icon(Icons.swap_vert_rounded, size: 18),
-                    label: const Text('Sort'),
+                    label: const LabelText('Sort'),
                   ),
                 ],
               ),
@@ -189,7 +190,7 @@ class _SlotScreenState extends State<SlotScreen> {
               if (shown.isEmpty)
                 const EmptyState(
                   icon: Icons.inbox_outlined,
-                  title: 'No listings here',
+                  title: 'No Listings Here',
                   message: 'Nothing is for sale in this slot right now.',
                 )
               else
@@ -201,7 +202,7 @@ class _SlotScreenState extends State<SlotScreen> {
                 Center(
                   child: TextButton(
                     onPressed: () => setState(() => _visible += _page_size),
-                    child: const Text('Load more...'),
+                    child: const LabelText('Load More'),
                   ),
                 ),
             ],
@@ -234,22 +235,20 @@ class _SlotScreenState extends State<SlotScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${listing.title} - ${listing.condition}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                MarqueeText(
+                  '${listing.title} - ${title_case(listing.condition)}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                LabelText(
                   'Seller: ${short_name(listing.seller_name)}',
                   style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                MarqueeText(
                   format_php(listing.price),
                   style: TextStyle(
                     fontWeight: FontWeight.w800,

@@ -14,6 +14,10 @@ The collection is an array. Every seller owns a fixed array of twelve slots and 
 
 The chat is per item and runs between the buyer and the seller, with photo messages, unread dots, the mark as paid and the mark as sold. The payment is manual, a gcash or a bank transfer arranged in the chat, and the seller confirms it. The forgot password and the change password match the email and the mobile and are stored locally. The light and the dark theme use a deep green and gold palette.
 
+Text rules: labels are title case, titles stay on one line and slide back and forth when too long, long descriptions and chat messages stop at three lines with an ellipsis, button and filter rows fill the parent width and scroll sideways when too narrow.
+
+The settings screen holds edit profile, wishlist, manage purchases, appearance and log out. The shop sales tile shows the total in pesos, labelled Sales (PHP).
+
 The code is split into the core with the data models, the repositories, the database schema, the password hashing, the photo storage, the app state, the theme and the shared widgets, the features with the auth, the home, the collection, the listing, the chat, the profile and the shop, and the shell with the bottom navigation. The unit tests sit in the test folder and the Android setup script in the scripts folder. The setup script creates the Android project and sets the installed app name to Peso Collector, so it runs instead of calling flutter create by hand. The GitHub Actions workflow builds the apk on every push and uploads it as the PesoCollector.apk artifact.
 
 ## Credits
@@ -44,3 +48,10 @@ The code is split into the core with the data models, the repositories, the data
 - Added the reserve lock on buy now, with the cancel order flow that releases the item.
 - Added the reserved state on the slot tile and the listing labels.
 - Added the google sign-in button with the not connected toast.
+
+### v0.3.1 (2026-11-27)
+
+- Added the settings screen with edit profile, wishlist, manage purchases, appearance and log out.
+- Added the one-line marquee titles, the three-line limits and the title case labels.
+- Added the full-width button and filter rows.
+- Added the sales tile showing the total in pesos (Sales PHP).

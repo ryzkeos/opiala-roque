@@ -67,3 +67,49 @@ String time_label(int millis) {
   if (days < 7) return _weekdays[then.weekday - 1];
   return date_label(millis);
 }
+
+const Set<String> _minor_words = {
+  'a',
+  'an',
+  'and',
+  'as',
+  'at',
+  'by',
+  'for',
+  'from',
+  'in',
+  'of',
+  'on',
+  'or',
+  'the',
+  'to',
+  'with',
+};
+
+String title_case(String value) {
+  final words = value.split(' ');
+  for (var i = 0; i < words.length; i++) {
+    final word = words[i];
+    if (word.isEmpty) continue;
+    final lower = word.toLowerCase();
+    if (i > 0 && i < words.length - 1 && _minor_words.contains(lower)) {
+      words[i] = lower;
+    } else if (word == word.toUpperCase() && word.length > 1) {
+      words[i] = word;
+    } else {
+      words[i] = word[0].toUpperCase() + word.substring(1);
+    }
+  }
+  return words.join(' ');
+}
+
+String format_compact_amount(int amount) {
+  if (amount >= 1000) {
+    final value = amount / 1000;
+    final text = value == value.roundToDouble()
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(1);
+    return '${text}k';
+  }
+  return '$amount';
+}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/marquee_text.dart';
 import '../../core/data/models.dart';
 import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
@@ -27,7 +28,9 @@ class SellerListingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text("${short_name(seller_name)}'s listings")),
+      appBar: AppBar(
+        title: MarqueeText("${short_name(seller_name)}'s Listings"),
+      ),
       body: DataLoader<List<Listing>>(
         load: () => AppScope.read(context).listings.active_by_seller(seller_id),
         builder: (context, items) {
@@ -35,7 +38,7 @@ class SellerListingsScreen extends StatelessWidget {
             return const Center(
               child: EmptyState(
                 icon: Icons.storefront_outlined,
-                title: 'No active listings',
+                title: 'No Active Listings',
                 message: 'This seller has nothing for sale right now.',
               ),
             );
@@ -70,17 +73,15 @@ class SellerListingsScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            MarqueeText(
                               listing.headline,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            MarqueeText(
                               format_php(listing.price),
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,

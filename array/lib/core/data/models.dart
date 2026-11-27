@@ -1,3 +1,5 @@
+import '../format/format_utils.dart';
+
 enum UserRole { buyer, seller }
 
 enum ListingStatus { active, sold, draft }
@@ -134,7 +136,7 @@ class Listing {
 
   String get title => '$year $series';
 
-  String get headline => '$denomination - $year $series';
+  String get headline => '${title_case(denomination)} - $year $series';
 
   factory Listing.fromMap(Map<String, Object?> map) {
     return Listing(

@@ -13,12 +13,12 @@ Future<String?> pick_photo(BuildContext context) async {
         children: [
           ListTile(
             leading: const Icon(Icons.photo_camera_outlined),
-            title: const Text('Take a photo'),
+            title: const Text('Take a Photo'),
             onTap: () => Navigator.of(sheet_context).pop(ImageSource.camera),
           ),
           ListTile(
             leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Choose from gallery'),
+            title: const Text('Choose from Gallery'),
             onTap: () => Navigator.of(sheet_context).pop(ImageSource.gallery),
           ),
           const SizedBox(height: 8),

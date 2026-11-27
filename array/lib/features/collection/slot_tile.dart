@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/data/slots.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/dashed_border.dart';
+import '../../core/widgets/label_text.dart';
+import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/photo_box.dart';
 
 class SlotTile extends StatelessWidget {
@@ -43,7 +45,7 @@ class SlotTile extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text(
+                  LabelText(
                     '[${slot.index}]',
                     style: TextStyle(
                       fontSize: 12,
@@ -53,14 +55,17 @@ class SlotTile extends StatelessWidget {
                           : scheme.onSurfaceVariant,
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 6),
                   if (badge != null)
-                    Text(
-                      badge!,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: scheme.primary,
+                    Expanded(
+                      child: LabelText(
+                        badge!,
+                        text_align: TextAlign.end,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: scheme.primary,
+                        ),
                       ),
                     ),
                 ],
@@ -94,30 +99,22 @@ class SlotTile extends StatelessWidget {
               const SizedBox(height: 6),
               SizedBox(
                 width: double.infinity,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    slot.title,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurface,
-                    ),
+                child: MarqueeText(
+                  slot.title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
                   ),
                 ),
               ),
               SizedBox(
                 width: double.infinity,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurfaceVariant,
-                    ),
+                child: MarqueeText(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ),

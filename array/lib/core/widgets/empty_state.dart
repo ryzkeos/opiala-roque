@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'label_text.dart';
+import 'marquee_text.dart';
+
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -34,15 +37,17 @@ class EmptyState extends StatelessWidget {
             child: Icon(icon, size: 34, color: scheme.primary),
           ),
           const SizedBox(height: 16),
-          Text(
+          MarqueeText(
             title,
-            textAlign: TextAlign.center,
+            text_align: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 6),
           Text(
             message,
             textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),
           ),
           if (action_label != null) ...[
@@ -53,7 +58,7 @@ class EmptyState extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 22),
               ),
               onPressed: on_action,
-              child: Text(action_label!),
+              child: LabelText(action_label!),
             ),
           ],
         ],

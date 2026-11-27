@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/marquee_text.dart';
+import '../../core/widgets/label_text.dart';
 import '../../core/data/models.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
@@ -37,16 +39,18 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 24),
-              Text('How will you use the app?', style: text.headlineMedium),
+              MarqueeText('How Will You Use the App?', style: text.headlineMedium),
               const SizedBox(height: 8),
               Text(
-                'You can switch roles later in your profile.',
+                'Pick the role for this account.',
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
                 style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 24),
               _role_card(
                 role: UserRole.buyer,
-                title: 'I am a Buyer',
+                title: 'I Am a Buyer',
                 body: 'Browse the collection, view item details, chat with sellers and buy.',
                 color: AppColors.info,
                 icon: Icons.shopping_bag_rounded,
@@ -54,7 +58,7 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
               const SizedBox(height: 16),
               _role_card(
                 role: UserRole.seller,
-                title: 'I am a Seller',
+                title: 'I Am a Seller',
                 body: 'Post money items with photos and details, see who availed them.',
                 color: AppColors.primary,
                 icon: Icons.storefront_rounded,
@@ -63,7 +67,7 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
               FilledButton.icon(
                 onPressed: _busy ? null : _continue,
                 icon: const Icon(Icons.arrow_forward_rounded),
-                label: const Text('Continue'),
+                label: const LabelText('Continue'),
               ),
             ],
           ),
@@ -106,9 +110,11 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
                   color: selected ? scheme.primary : scheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleLarge,
+                Expanded(
+                  child: MarqueeText(
+                    title,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
               ],
             ),
@@ -138,6 +144,8 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
             const SizedBox(height: 12),
             Text(
               body,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 15,
                 height: 1.35,

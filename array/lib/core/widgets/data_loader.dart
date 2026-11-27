@@ -63,7 +63,13 @@ class _DataLoaderState<T> extends State<DataLoader<T>> {
     if (_error != null) {
       return Padding(
         padding: const EdgeInsets.all(24),
-        child: Center(child: Text('Something went wrong.\n$_error')),
+        child: Center(
+          child: Text(
+            'Something went wrong. $_error',
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       );
     }
     return const Padding(
