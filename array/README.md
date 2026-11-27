@@ -1,10 +1,10 @@
-# Peso Collectors
+# Peso Collector
 
 Buy and sell Philippine peso bills and coins.
 
 ## About
 
-Peso Collectors is a marketplace app for collectors of Philippine peso bills and coins. Buyers browse a slotted collection, open item details, chat with sellers and avail items. Sellers post items with real photos, track interested buyers per item and confirm payment from chat.
+Peso Collector is a marketplace app for collectors of Philippine peso bills and coins. Buyers browse a slotted collection, open item details, chat with sellers and avail items. Sellers post items with real photos, track interested buyers per item and confirm payment from chat.
 
 The app is built with Flutter and targets Android. It runs fully on the device: accounts, listings, photos and chats are stored locally, with no server and no mock data. Every account on the same phone shares one marketplace, so you can sign up as a seller, post items, log out, then sign up as a buyer and avail them.
 
@@ -17,6 +17,7 @@ Features:
 - photos from camera or gallery, stored in app storage
 - chat per item between buyer and seller, photo messages, unread dots, mark as paid and mark as sold
 - payment is manual (gcash or bank transfer arranged in chat), the seller confirms it
+- forgot password (email and mobile match) and change password, all stored locally
 - light and dark theme, deep green and gold palette
 
 ## Installation
@@ -26,14 +27,14 @@ Requirements: Flutter 3.27 or newer, Android SDK, Java 17.
 ```
 git clone https://github.com/ryzkeos/opiala-roque.git
 cd opiala-roque/array
-flutter create --platforms=android --org com.ryzkeos --project-name peso_collector .
+bash scripts/setup_android.sh
 flutter pub get
 flutter build apk --release
 ```
 
-The apk is written to `build/app/outputs/flutter-apk/app-release.apk`.
+The apk is written to `build/app/outputs/flutter-apk/app-release.apk`. The setup script creates the android project and sets the installed app name to Peso Collector, so always run it instead of calling `flutter create` by hand.
 
-The github actions workflow `build array apk` runs the same steps on every push to the `array` branch and uploads the apk as the `peso-collector-apk` artifact.
+The github actions workflow `build array apk` runs the same steps on every push to the `array` branch and uploads the apk as the `PesoCollector-apk` artifact (`PesoCollector.apk`). The workflow file lives at `.github/workflows/` in the repo root because github only reads workflows from there.
 
 ## Usage
 
@@ -41,6 +42,8 @@ The github actions workflow `build array apk` runs the same steps on every push 
 - seller: post an item from the shop or collection tab, open a listing to edit, publish a draft, view buyers or mark it sold
 - buyer: open a slot from the collection tab or search on home, then chat with the seller or buy now
 - seller chat: after a buyer avails, tap mark as paid when the payment arrives, then mark as sold
+- tap the stat tiles on the shop and profile screens to jump to listings, sold items, purchases, wishlist or chats
+- tap the seller card on an item to see all of that seller's listings
 - settings (gear icon on profile): system, light or dark theme
 
 ## Structure
@@ -58,6 +61,7 @@ lib/
   features/    auth, home, collection, listing, chat, profile, shop
   shell/       bottom navigation
 test/          unit tests
+scripts/       android project setup
 ```
 
 ## Credits
@@ -67,5 +71,6 @@ Published: 2026-11-27
 
 ## Version history
 
+- v0.2.1: app name fixed to Peso Collector, forgot and change password, tappable stat tiles, seller listings screen
 - v0.2: real local app with sqlite storage, accounts, photos, chat and payment flow, no mock data
 - v0.1: ui prototype from the mid fidelity wireframes, mock data, apk build workflow

@@ -36,7 +36,7 @@ class _PesoCollectorAppState extends State<PesoCollectorApp> {
         builder: (context) {
           final state = AppScope.of(context);
           return MaterialApp(
-            title: 'Peso Collectors',
+            title: 'Peso Collector',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),

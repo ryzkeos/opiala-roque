@@ -34,10 +34,7 @@ jobs:
           cache-dependency-path: array/pubspec.yaml
 
       - name: generate android project
-        run: |
-          flutter create --platforms=android --org com.ryzkeos --project-name peso_collector .
-          sed -i 's/android:label="[^"]*"/android:label="Peso Collectors"/' android/app/src/main/AndroidManifest.xml
-          rm -f test/widget_test.dart
+        run: bash scripts/setup_android.sh
 
       - name: install dependencies
         run: flutter pub get
@@ -51,9 +48,12 @@ jobs:
       - name: build release apk
         run: flutter build apk --release
 
+      - name: name apk
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/PesoCollector.apk
+
       - name: upload apk
         uses: actions/upload-artifact@v4
         with:
-          name: peso-collector-apk
-          path: array/build/app/outputs/flutter-apk/app-release.apk
+          name: PesoCollector-apk
+          path: array/build/PesoCollector.apk
           if-no-files-found: error
