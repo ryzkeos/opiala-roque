@@ -4,6 +4,7 @@ import '../../core/errors/app_exception.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import 'forgot_password_screen.dart';
 import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -71,7 +72,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Center(child: _brand_mark(scheme)),
                     const SizedBox(height: 20),
                     Text(
-                      'Peso Collectors',
+                      'Peso Collector',
                       textAlign: TextAlign.center,
                       style: text.headlineMedium,
                     ),
@@ -113,8 +114,20 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                ForgotPasswordScreen(email: _email.text.trim()),
+                          ),
+                        ),
+                        child: const Text('Forgot password?'),
+                      ),
+                    ),
                     if (_error != null) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 4),
                       Text(
                         _error!,
                         style: TextStyle(
@@ -123,7 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 8),
                     FilledButton.icon(
                       onPressed: _busy ? null : _log_in,
                       icon: _busy

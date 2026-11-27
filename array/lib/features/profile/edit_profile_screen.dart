@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
+import 'change_password_screen.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -105,6 +106,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   onPressed: _busy ? null : _save,
                   icon: const Icon(Icons.check_rounded),
                   label: const Text('Save changes'),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const ChangePasswordScreen(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.lock_outline_rounded),
+                  label: const Text('Change password'),
                 ),
               ],
             ),
