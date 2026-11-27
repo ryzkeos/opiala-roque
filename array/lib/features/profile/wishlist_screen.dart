@@ -9,6 +9,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/data_loader.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/photo_box.dart';
+import '../../core/widgets/reserved_chip.dart';
 import '../../core/widgets/status_chip.dart';
 import '../listing/item_details_screen.dart';
 
@@ -96,6 +97,7 @@ class WishlistScreen extends StatelessWidget {
                       ),
                       if (listing.status == ListingStatus.sold)
                         const StatusChip(label: 'Sold', tone: ChipTone.info),
+                      ReservedChip(listing: listing),
                       IconButton(
                         tooltip: 'Remove',
                         onPressed: () {

@@ -101,7 +101,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                   Text(
-                    'Peso Collector 0.2.1. All data stays on this phone.',
+                    'Peso Collector 0.3.0. All data stays on this phone.',
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),

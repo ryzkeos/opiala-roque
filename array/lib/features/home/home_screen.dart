@@ -9,6 +9,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/data_loader.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/photo_box.dart';
+import '../../core/widgets/reserved_chip.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/status_chip.dart';
 import '../listing/item_details_screen.dart';
@@ -212,6 +213,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   left: 8,
                   child: StatusChip(label: 'Rare', tone: ChipTone.accent),
                 ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: ReservedChip(listing: listing),
+                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -284,6 +290,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
+          ReservedChip(listing: listing),
         ],
       ),
     );

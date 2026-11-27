@@ -35,6 +35,7 @@ class ChatRepository {
       limit: 1,
     );
     if (existing.isNotEmpty) return as_int(existing.first['id']);
+    await _assert_not_reserved_by_other(listing_id, buyer_id);
     final now = DateTime.now().millisecondsSinceEpoch;
     final id = await _db.insert('threads', {
       'listing_id': listing_id,
@@ -50,6 +51,21 @@ class ChatRepository {
     return id;
   }
 
+  Future<void> _assert_not_reserved_by_other(int listing_id, int buyer_id) async {
+    final rows = await _db.query(
+      'orders',
+      columns: ['buyer_id'],
+      where: "listing_id = ? AND status IN ('pending', 'paid') AND buyer_id != ?",
+      whereArgs: [listing_id, buyer_id],
+      limit: 1,
+    );
+    if (rows.isNotEmpty) {
+      throw const AppException(
+        'This item is reserved by another buyer. It reopens if that order is cancelled.',
+      );
+    }
+  }
+
   Future<int> avail({required int listing_id, required int buyer_id}) async {
     final rows = await _db.rawQuery(
       'SELECT denomination, year, series, status FROM listings WHERE id = ?',
@@ -63,10 +79,12 @@ class ChatRepository {
     }
     final label =
         '${as_text(rows.first['denomination'])} (${as_int(rows.first['year'])})';
+    await _assert_not_reserved_by_other(listing_id, buyer_id);
     final thread_id = await ensure_thread(
       listing_id: listing_id,
       buyer_id: buyer_id,
     );
+    await _assert_not_reserved_by_other(listing_id, buyer_id);
     final existing = await _db.query(
       'orders',
       where: 'listing_id = ? AND buyer_id = ?',
@@ -279,6 +297,43 @@ ORDER BY t.last_at DESC
         thread_id,
         info.seller_id,
         'Payment confirmed.',
+        null,
+      );
+    });
+    _notify();
+  }
+
+  Future<void> cancel_order(int thread_id, int user_id) async {
+    final info = await thread_info(thread_id);
+    final order = info?.order_status;
+    if (info == null ||
+        (order != OrderStatus.pending && order != OrderStatus.paid)) {
+      throw const AppException('There is no open order to cancel.');
+    }
+    final by_seller = user_id == info.seller_id;
+    if (!by_seller && user_id != info.buyer_id) {
+      throw const AppException('You are not part of this order.');
+    }
+    if (!by_seller && order == OrderStatus.paid) {
+      throw const AppException(
+        'The seller already confirmed your payment. Ask the seller to cancel.',
+      );
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _db.transaction((txn) async {
+      await txn.update(
+        'orders',
+        {'status': OrderStatus.cancelled.name, 'updated_at': now},
+        where: 'listing_id = ? AND buyer_id = ?',
+        whereArgs: [info.listing_id, info.buyer_id],
+      );
+      await _add_message(
+        txn,
+        thread_id,
+        user_id,
+        by_seller
+            ? 'Order cancelled by the seller. The item is open again.'
+            : 'Order cancelled by the buyer. The item is open again.',
         null,
       );
     });

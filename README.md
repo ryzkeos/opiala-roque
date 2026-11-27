@@ -34,3 +34,9 @@ The chat is per item and runs between the buyer and the seller, with photo messa
 - Fixed the app name to Peso Collector.
 - Added the forgot password and the change password.
 - Made the stat tiles and the seller card tappable and added the seller listings screen.
+
+### v0.3.0 (2026-11-27)
+
+- Added the array slots: every seller owns twelve slots and each slot holds one item.
+- Added the reserve lock on buy now, with the cancel order flow that releases the item.
+- Added the google sign-in button with the not connected toast.

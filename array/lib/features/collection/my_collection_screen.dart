@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../core/data/models.dart';
 import '../../core/data/slots.dart';
+import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/data_loader.dart';
+import '../listing/my_listing_screen.dart';
 import '../listing/post_item_screen.dart';
-import 'my_slot_screen.dart';
 import 'slot_tile.dart';
 
 class MyCollectionScreen extends StatelessWidget {
@@ -32,12 +34,12 @@ class MyCollectionScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: DataLoader<Map<int, int>>(
+      body: DataLoader<Map<int, Listing>>(
         load: () {
           final state = AppScope.read(context);
-          return state.listings.own_slot_counts(state.user_id);
+          return state.listings.own_slot_items(state.user_id);
         },
-        builder: (context, counts) {
+        builder: (context, items) {
           return GridView.builder(
             padding: const EdgeInsets.fromLTRB(
               AppTheme.page_padding,
@@ -54,15 +56,21 @@ class MyCollectionScreen extends StatelessWidget {
             itemCount: Slots.all.length,
             itemBuilder: (context, i) {
               final slot = Slots.all[i];
-              final count = counts[slot.index] ?? 0;
+              final item = items[slot.index];
               return SlotTile(
                 slot: slot,
-                empty: count == 0,
-                subtitle: count == 0
+                empty: item == null,
+                photo: item?.front_photo,
+                badge: item == null
+                    ? null
+                    : (item.status == ListingStatus.draft
+                          ? 'Draft'
+                          : (item.is_reserved ? 'Reserved' : 'Yours')),
+                subtitle: item == null
                     ? 'empty'
-                    : '$count ${count == 1 ? 'item' : 'items'}',
+                    : format_compact_php(item.price),
                 on_tap: () {
-                  if (count == 0) {
+                  if (item == null) {
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => PostItemScreen(initial_slot: slot.index),
@@ -71,7 +79,7 @@ class MyCollectionScreen extends StatelessWidget {
                   } else {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => MySlotScreen(slot: slot),
+                        builder: (_) => MyListingScreen(listing_id: item.id),
                       ),
                     );
                   }

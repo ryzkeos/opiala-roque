@@ -10,6 +10,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/data_loader.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/photo_box.dart';
+import '../../core/widgets/reserved_chip.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../chat/chat_screen.dart';
@@ -145,7 +146,10 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
         }
         final state = AppScope.read(context);
         final own = listing.seller_id == state.user_id;
-        final available = listing.status == ListingStatus.active;
+        final reserved_other = listing.reserved_for_other(state.user_id);
+        final mine = listing.reserved_by == state.user_id;
+        final available =
+            listing.status == ListingStatus.active && !reserved_other;
         final color = AppColors.for_denomination(listing.denomination);
         final photo = _show_back ? listing.back_photo : listing.front_photo;
         return Scaffold(
@@ -228,8 +232,26 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                     ),
                   if (listing.status == ListingStatus.sold)
                     const StatusChip(label: 'Sold', tone: ChipTone.info),
+                  ReservedChip(listing: listing),
                 ],
               ),
+              if (reserved_other && listing.status == ListingStatus.active) ...[
+                const SizedBox(height: 12),
+                AppCard(
+                  color: scheme.secondaryContainer,
+                  child: Row(
+                    children: [
+                      Icon(Icons.lock_outline_rounded, color: scheme.primary),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'Reserved by another buyer. It opens again if that order is cancelled.',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               _details_table(listing),
               if (listing.notes.isNotEmpty) ...[
@@ -301,7 +323,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: _busy ? null : _chat_seller,
+                        onPressed: (_busy || reserved_other) ? null : _chat_seller,
                         icon: const Icon(Icons.chat_bubble_outline_rounded),
                         label: const Text('Chat seller'),
                       ),
@@ -311,9 +333,19 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                       child: FilledButton.icon(
                         onPressed: (_busy || !available)
                             ? null
-                            : () => _buy_now(listing),
-                        icon: const Icon(Icons.shopping_cart_outlined),
-                        label: Text(available ? 'Buy now' : 'Sold'),
+                            : (mine ? _chat_seller : () => _buy_now(listing)),
+                        icon: Icon(
+                          mine
+                              ? Icons.receipt_long_outlined
+                              : Icons.shopping_cart_outlined,
+                        ),
+                        label: Text(
+                          mine
+                              ? 'View order'
+                              : (listing.status == ListingStatus.sold
+                                    ? 'Sold'
+                                    : (reserved_other ? 'Reserved' : 'Buy now')),
+                        ),
                       ),
                     ),
                   ],
