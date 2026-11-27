@@ -7,6 +7,9 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/data_loader.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/filter_pills.dart';
+import '../../core/widgets/label_text.dart';
+import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/user_avatar.dart';
 import 'chat_screen.dart';
@@ -57,31 +60,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
         ),
         children: [
           if (seller)
-            SizedBox(
-              height: 40,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _filters.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, i) {
-                  final selected = i == _filter_index;
-                  return ChoiceChip(
-                    label: Text(_filters[i]),
-                    selected: selected,
-                    onSelected: (_) => setState(() => _filter_index = i),
-                    showCheckmark: false,
-                    selectedColor: scheme.primary,
-                    labelStyle: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: selected ? scheme.onPrimary : scheme.onSurface,
-                    ),
-                    side: BorderSide(
-                      color: selected ? scheme.primary : scheme.outline,
-                    ),
-                    shape: const StadiumBorder(),
-                  );
-                },
-              ),
+            FilterPills(
+              labels: _filters,
+              selected: _filter_index,
+              on_selected: (value) => setState(() => _filter_index = value),
             )
           else
             TextField(
@@ -113,8 +95,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
                 return EmptyState(
                   icon: Icons.chat_bubble_outline_rounded,
                   title: threads.isEmpty
-                      ? 'No conversations yet'
-                      : 'No conversations found',
+                      ? 'No Conversations Yet'
+                      : 'No Conversations Found',
                   message: threads.isEmpty
                       ? (seller
                             ? 'When a buyer chats or avails one of your items, it shows up here.'
@@ -152,7 +134,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                MarqueeText(
                   short_name(thread.other_name),
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
@@ -160,8 +142,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
                   ),
                 ),
                 const SizedBox(height: 1),
-                Text(
-                  thread.label,
+                MarqueeText(
+                  title_case(thread.label),
                   style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 3),
@@ -169,7 +151,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                   thread.last_message.isEmpty
                       ? 'No messages yet'
                       : thread.last_message,
-                  maxLines: 1,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14,
@@ -186,7 +168,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
+              LabelText(
                 time_label(thread.last_at),
                 style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),

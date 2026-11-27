@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/marquee_text.dart';
+import '../../core/widgets/label_text.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
@@ -102,10 +104,12 @@ class _SignupScreenState extends State<SignupScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Create account', style: text.headlineMedium),
+                MarqueeText('Create Account', style: text.headlineMedium),
                 const SizedBox(height: 6),
                 Text(
-                  'Join the community of peso collectors',
+                  'Join the Community of Peso Collectors',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                   style: text.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -143,6 +147,8 @@ class _SignupScreenState extends State<SignupScreen> {
                 if (_error != null) ...[
                   Text(
                     _error!,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: scheme.error,
                       fontWeight: FontWeight.w600,
@@ -159,19 +165,21 @@ class _SignupScreenState extends State<SignupScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.person_add_alt_1_rounded),
-                  label: const Text('Sign up'),
+                  label: const LabelText('Sign Up'),
                 ),
                 const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      'Already have an account?',
-                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    Flexible(
+                      child: LabelText(
+                        'Already Have an Account?',
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
                     ),
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Log in'),
+                      child: const LabelText('Log In'),
                     ),
                   ],
                 ),
@@ -198,7 +206,7 @@ class _SignupScreenState extends State<SignupScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
+            child: LabelText(
               label,
               style: TextStyle(
                 fontSize: 13,

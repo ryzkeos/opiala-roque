@@ -67,7 +67,7 @@ class MyCollectionScreen extends StatelessWidget {
                           ? 'Draft'
                           : (item.is_reserved ? 'Reserved' : 'Yours')),
                 subtitle: item == null
-                    ? 'empty'
+                    ? 'Empty'
                     : format_compact_php(item.price),
                 on_tap: () {
                   if (item == null) {
@@ -94,7 +94,7 @@ class MyCollectionScreen extends StatelessWidget {
           MaterialPageRoute(builder: (_) => const PostItemScreen()),
         ),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Post item'),
+        label: const Text('Post Item'),
       ),
     );
   }

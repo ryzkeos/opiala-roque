@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/marquee_text.dart';
+import '../../core/widgets/label_text.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
@@ -71,15 +73,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 16),
                     Center(child: _brand_mark(scheme)),
                     const SizedBox(height: 20),
-                    Text(
+                    MarqueeText(
                       'Peso Collector',
-                      textAlign: TextAlign.center,
+                      text_align: TextAlign.center,
                       style: text.headlineMedium,
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'Buy and sell Philippine peso bills and coins',
                       textAlign: TextAlign.center,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                       style: text.bodyMedium?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -123,13 +127,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ForgotPasswordScreen(email: _email.text.trim()),
                           ),
                         ),
-                        child: const Text('Forgot password?'),
+                        child: const LabelText('Forgot Password?'),
                       ),
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 4),
                       Text(
                         _error!,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: scheme.error,
                           fontWeight: FontWeight.w600,
@@ -146,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.login_rounded),
-                      label: const Text('Log in'),
+                      label: const LabelText('Log In'),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
@@ -165,15 +171,17 @@ class _LoginScreenState extends State<LoginScreen> {
                           fontWeight: FontWeight.w900,
                         ),
                       ),
-                      label: const Text('Continue with Google'),
+                      label: const LabelText('Continue with Google'),
                     ),
                     const SizedBox(height: 20),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(
-                          "Don't have an account?",
-                          style: TextStyle(color: scheme.onSurfaceVariant),
+                        Flexible(
+                          child: LabelText(
+                            "Don't Have an Account?",
+                            style: TextStyle(color: scheme.onSurfaceVariant),
+                          ),
                         ),
                         TextButton(
                           onPressed: () => Navigator.of(context).push(
@@ -181,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               builder: (_) => const SignupScreen(),
                             ),
                           ),
-                          child: const Text('Sign up'),
+                          child: const LabelText('Sign Up'),
                         ),
                       ],
                     ),
@@ -230,7 +238,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _label(String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
+      child: LabelText(
         value,
         style: TextStyle(
           fontSize: 13,

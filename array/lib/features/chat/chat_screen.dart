@@ -8,6 +8,9 @@ import '../../core/storage/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/justify_row.dart';
+import '../../core/widgets/label_text.dart';
+import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/photo_box.dart';
 import '../../core/widgets/photo_source_sheet.dart';
 import '../../core/widgets/status_chip.dart';
@@ -111,9 +114,11 @@ class _ChatScreenState extends State<ChatScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog_context) => AlertDialog(
-        title: const Text('Mark as sold?'),
+        title: const Text('Mark as Sold?'),
         content: const Text(
           'This closes the listing for this buyer and cancels other open offers.',
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
         ),
         actions: [
           TextButton(
@@ -123,7 +128,7 @@ class _ChatScreenState extends State<ChatScreen> {
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(100, 44)),
             onPressed: () => Navigator.of(dialog_context).pop(true),
-            child: const Text('Mark sold'),
+            child: const Text('Mark Sold'),
           ),
         ],
       ),
@@ -137,8 +142,12 @@ class _ChatScreenState extends State<ChatScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog_context) => AlertDialog(
-        title: const Text('Cancel this order?'),
-        content: const Text('The item becomes available to other buyers again.'),
+        title: const Text('Cancel This Order?'),
+        content: const Text(
+          'The item becomes available to other buyers again.',
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialog_context).pop(false),
@@ -147,7 +156,7 @@ class _ChatScreenState extends State<ChatScreen> {
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(100, 44)),
             onPressed: () => Navigator.of(dialog_context).pop(true),
-            child: const Text('Cancel order'),
+            child: const Text('Cancel Order'),
           ),
         ],
       ),
@@ -195,7 +204,13 @@ class _ChatScreenState extends State<ChatScreen> {
     if (info == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('This conversation is no longer available.')),
+        body: const Center(
+          child: Text(
+            'This conversation is no longer available.',
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       );
     }
     final scheme = Theme.of(context).colorScheme;
@@ -221,16 +236,14 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  MarqueeText(
                     short_name(other_name),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  Text(
+                  LabelText(
                     me_seller ? 'Buyer' : 'Seller',
                     style: TextStyle(
                       fontSize: 12,
@@ -272,36 +285,32 @@ class _ChatScreenState extends State<ChatScreen> {
                   _bubble(message, message.sender_id == state.user_id),
                 if (show_actions) ...[
                   const SizedBox(height: 8),
-                  Row(
+                  JustifyRow(
+                    gap: 12,
                     children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: (_busy || order != OrderStatus.pending)
-                              ? null
-                              : () => _run(
-                                  () => state.chats.mark_paid(widget.thread_id),
-                                ),
-                          icon: const Icon(Icons.check_circle_outline_rounded),
-                          label: Text(
-                            order == OrderStatus.pending
-                                ? 'Mark as paid'
-                                : 'Paid',
-                          ),
+                      OutlinedButton.icon(
+                        onPressed: (_busy || order != OrderStatus.pending)
+                            ? null
+                            : () => _run(
+                                () => state.chats.mark_paid(widget.thread_id),
+                              ),
+                        icon: const Icon(Icons.check_circle_outline_rounded),
+                        label: LabelText(
+                          order == OrderStatus.pending
+                              ? 'Mark as Paid'
+                              : 'Paid',
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed:
-                              (_busy || info.listing_status == ListingStatus.sold)
-                              ? null
-                              : _mark_sold,
-                          icon: const Icon(Icons.verified_outlined),
-                          label: Text(
-                            info.listing_status == ListingStatus.sold
-                                ? 'Sold'
-                                : 'Mark as sold',
-                          ),
+                      OutlinedButton.icon(
+                        onPressed:
+                            (_busy || info.listing_status == ListingStatus.sold)
+                            ? null
+                            : _mark_sold,
+                        icon: const Icon(Icons.verified_outlined),
+                        label: LabelText(
+                          info.listing_status == ListingStatus.sold
+                              ? 'Sold'
+                              : 'Mark as Sold',
                         ),
                       ),
                     ],
@@ -314,7 +323,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       onPressed: _busy ? null : _cancel_order,
                       style: TextButton.styleFrom(foregroundColor: scheme.error),
                       icon: const Icon(Icons.cancel_outlined),
-                      label: const Text('Cancel order'),
+                      label: const LabelText('Cancel Order'),
                     ),
                   ),
               ],
@@ -353,17 +362,15 @@ class _ChatScreenState extends State<ChatScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  info.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                MarqueeText(
+                  title_case(info.label),
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 14,
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                MarqueeText(
                   me_seller && info.order_status != null
                       ? '${format_php(info.price)} - Availed by ${short_name(info.buyer_name).split(' ').first}'
                       : format_php(info.price),
@@ -425,6 +432,8 @@ class _ChatScreenState extends State<ChatScreen> {
               children: [
                 Text(
                   message.body,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 15,
                     height: 1.3,

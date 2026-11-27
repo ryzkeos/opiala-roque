@@ -8,6 +8,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/data_loader.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/filter_pills.dart';
+import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/photo_box.dart';
 import '../../core/widgets/reserved_chip.dart';
 import '../../core/widgets/section_header.dart';
@@ -112,31 +114,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          SizedBox(
-            height: 40,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: _filters.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (context, i) {
-                final selected = i == _filter_index;
-                return ChoiceChip(
-                  label: Text(_filters[i]),
-                  selected: selected,
-                  onSelected: (_) => setState(() => _filter_index = i),
-                  showCheckmark: false,
-                  selectedColor: scheme.primary,
-                  labelStyle: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: selected ? scheme.onPrimary : scheme.onSurface,
-                  ),
-                  side: BorderSide(
-                    color: selected ? scheme.primary : scheme.outline,
-                  ),
-                  shape: const StadiumBorder(),
-                );
-              },
-            ),
+          FilterPills(
+            labels: [for (final label in _filters) title_case(label)],
+            selected: _filter_index,
+            on_selected: (value) => setState(() => _filter_index = value),
           ),
           const SizedBox(height: 20),
           DataLoader<_HomeData>(
@@ -147,10 +128,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 return EmptyState(
                   icon: Icons.search_off_rounded,
                   title: _query.isEmpty && _filter_index == 0
-                      ? 'No listings yet'
-                      : 'No matches',
+                      ? 'No Listings Yet'
+                      : 'No Matches',
                   message: _query.isEmpty && _filter_index == 0
-                      ? 'Items posted by sellers appear here. Switch to seller in your profile to post one.'
+                      ? 'Items posted by sellers appear here.'
                       : 'Try another search or filter.',
                 );
               }
@@ -172,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 22),
                   ],
-                  const SectionHeader(title: 'Latest listings'),
+                  const SectionHeader(title: 'Latest Listings'),
                   const SizedBox(height: 10),
                   for (final listing in data.latest) ...[
                     _latest_row(listing),
@@ -221,14 +202,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            Text(
-              '${listing.denomination} - ${listing.year}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            MarqueeText(
+              '${title_case(listing.denomination)} - ${listing.year}',
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
             ),
             const SizedBox(height: 2),
-            Text(
+            MarqueeText(
               format_php(listing.price),
               style: TextStyle(
                 fontWeight: FontWeight.w800,
@@ -262,24 +241,20 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                MarqueeText(
                   listing.headline,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  '${listing.condition} - Seller: ${short_name(listing.seller_name)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                MarqueeText(
+                  '${title_case(listing.condition)} - Seller: ${short_name(listing.seller_name)}',
                   style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                MarqueeText(
                   format_php(listing.price),
                   style: TextStyle(
                     fontWeight: FontWeight.w800,

@@ -6,7 +6,11 @@ import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/data_loader.dart';
+import '../../core/widgets/details_table.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/justify_row.dart';
+import '../../core/widgets/label_text.dart';
+import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/photo_box.dart';
 import '../../core/widgets/reserved_chip.dart';
 import '../../core/widgets/stat_tile.dart';
@@ -39,7 +43,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
       context: context,
       builder: (dialog_context) => AlertDialog(
         title: Text(title),
-        content: Text(body),
+        content: Text(body, maxLines: 3, overflow: TextOverflow.ellipsis),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialog_context).pop(false),
@@ -67,11 +71,11 @@ class _MyListingScreenState extends State<MyListingScreen> {
       builder: (context, listing) {
         if (listing == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('My listing')),
+            appBar: AppBar(title: const Text('My Listing')),
             body: const Center(
               child: EmptyState(
                 icon: Icons.inventory_2_outlined,
-                title: 'Listing not found',
+                title: 'Listing Not Found',
                 message: 'It may have been deleted.',
               ),
             ),
@@ -84,16 +88,16 @@ class _MyListingScreenState extends State<MyListingScreen> {
         final reserved = listing.is_reserved && !sold;
         final photo = _show_back ? listing.back_photo : listing.front_photo;
         final rows = <MapEntry<String, String>>[
-          MapEntry('Denomination', listing.denomination),
-          MapEntry('Year released', '${listing.year}'),
+          MapEntry('Denomination', title_case(listing.denomination)),
+          MapEntry('Year Released', '${listing.year}'),
           MapEntry('Series', listing.series),
-          MapEntry('Condition', listing.condition),
-          if (listing.serial.isNotEmpty) MapEntry('Serial no.', listing.serial),
-          MapEntry('Array slot', '[${listing.slot_index}]'),
+          MapEntry('Condition', title_case(listing.condition)),
+          if (listing.serial.isNotEmpty) MapEntry('Serial No.', listing.serial),
+          MapEntry('Array Slot', '[${listing.slot_index}]'),
         ];
         return Scaffold(
           appBar: AppBar(
-            title: const Text('My listing'),
+            title: const Text('My Listing'),
             actions: [
               IconButton(
                 tooltip: 'Edit',
@@ -123,7 +127,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
                 height: 200,
                 radius: 18,
                 glyph_size: 72,
-                label: photo == null ? (_show_back ? 'No back photo' : 'No photo') : null,
+                label: photo == null ? (_show_back ? 'No Back Photo' : 'No Photo') : null,
                 photo: photo,
               ),
               const SizedBox(height: 10),
@@ -146,7 +150,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
                 ],
               ),
               const SizedBox(height: 14),
-              Text(
+              MarqueeText(
                 listing.headline,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
@@ -154,7 +158,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
+                    child: MarqueeText(
                       format_php(listing.price),
                       style: TextStyle(
                         fontSize: 30,
@@ -181,6 +185,8 @@ class _MyListingScreenState extends State<MyListingScreen> {
                 const SizedBox(height: 10),
                 Text(
                   'A buyer reserved this item. Mark it paid or sold from the chat, or cancel the order there to edit or delete it.',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),
                 ),
               ],
@@ -214,44 +220,13 @@ class _MyListingScreenState extends State<MyListingScreen> {
                 ],
               ),
               const SizedBox(height: 14),
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppTheme.radius_card),
-                  border: Border.all(color: scheme.outline),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    for (var i = 0; i < rows.length; i++)
-                      Container(
-                        color: i.isOdd
-                            ? scheme.surfaceContainerHighest
-                            : scheme.surface,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 13,
-                        ),
-                        child: Row(
-                          children: [
-                            Text(
-                              rows[i].key,
-                              style: TextStyle(color: scheme.onSurfaceVariant),
-                            ),
-                            const Spacer(),
-                            Text(
-                              rows[i].value,
-                              style: const TextStyle(fontWeight: FontWeight.w800),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              DetailsTable(rows: rows),
               if (listing.notes.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Text(
                   'Notes: ${listing.notes}',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),
                 ),
               ],
@@ -266,7 +241,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
                     );
                   },
                   icon: const Icon(Icons.upload_rounded),
-                  label: const Text('Post item'),
+                  label: const LabelText('Post Item'),
                 )
               else
                 FilledButton.icon(
@@ -276,39 +251,35 @@ class _MyListingScreenState extends State<MyListingScreen> {
                     ),
                   ),
                   icon: const Icon(Icons.groups_2_outlined),
-                  label: Text('View buyers (${listing.buyer_count})'),
+                  label: LabelText('View Buyers (${listing.buyer_count})'),
                 ),
               const SizedBox(height: 12),
-              Row(
+              JustifyRow(
+                gap: 12,
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: (sold || reserved)
-                          ? null
-                          : () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => PostItemScreen(listing: listing),
-                              ),
+                  OutlinedButton.icon(
+                    onPressed: (sold || reserved)
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => PostItemScreen(listing: listing),
                             ),
-                      icon: const Icon(Icons.edit_outlined),
-                      label: const Text('Edit listing'),
-                    ),
+                          ),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const LabelText('Edit Listing'),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: (sold || draft)
-                          ? null
-                          : () => _confirm(
-                              title: 'Mark as sold?',
-                              body:
-                                  'This listing will close and open offers are cancelled.',
-                              action: 'Mark sold',
-                              on_confirm: () => state.listings.mark_sold(listing.id),
-                            ),
-                      icon: const Icon(Icons.check_circle_outline_rounded),
-                      label: const Text('Mark as sold'),
-                    ),
+                  OutlinedButton.icon(
+                    onPressed: (sold || draft)
+                        ? null
+                        : () => _confirm(
+                            title: 'Mark as Sold?',
+                            body:
+                                'This listing will close and open offers are cancelled.',
+                            action: 'Mark Sold',
+                            on_confirm: () => state.listings.mark_sold(listing.id),
+                          ),
+                    icon: const Icon(Icons.check_circle_outline_rounded),
+                    label: const LabelText('Mark as Sold'),
                   ),
                 ],
               ),
@@ -324,7 +295,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
                           ),
                         )
                       : () => _confirm(
-                    title: 'Delete listing?',
+                    title: 'Delete Listing?',
                     body: 'Its chats and photos are removed too. This cannot be undone.',
                     action: 'Delete',
                     destructive: true,
@@ -335,7 +306,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
                     },
                   ),
                   style: TextButton.styleFrom(foregroundColor: scheme.error),
-                  child: const Text('Delete listing'),
+                  child: const LabelText('Delete Listing'),
                 ),
               ),
             ],
