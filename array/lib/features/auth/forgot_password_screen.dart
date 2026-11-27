@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/marquee_text.dart';
+import '../../core/widgets/label_text.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
@@ -79,10 +81,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Reset password', style: text.headlineMedium),
+                MarqueeText('Reset Password', style: text.headlineMedium),
                 const SizedBox(height: 6),
                 Text(
                   'Enter the email and mobile number of your account, then choose a new password.',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                   style: text.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -100,7 +104,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       : null,
                 ),
                 const SizedBox(height: 16),
-                _label('Mobile number'),
+                _label('Mobile Number'),
                 TextFormField(
                   controller: _mobile,
                   keyboardType: TextInputType.phone,
@@ -115,7 +119,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   },
                 ),
                 const SizedBox(height: 16),
-                _label('New password'),
+                _label('New Password'),
                 TextFormField(
                   controller: _password,
                   obscureText: _hide_password,
@@ -136,7 +140,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       : null,
                 ),
                 const SizedBox(height: 16),
-                _label('Confirm new password'),
+                _label('Confirm New Password'),
                 TextFormField(
                   controller: _confirm,
                   obscureText: _hide_password,
@@ -151,6 +155,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   const SizedBox(height: 12),
                   Text(
                     _error!,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: scheme.error,
                       fontWeight: FontWeight.w600,
@@ -167,7 +173,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.lock_reset_rounded),
-                  label: const Text('Update password'),
+                  label: const LabelText('Update Password'),
                 ),
               ],
             ),
@@ -180,7 +186,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget _label(String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
+      child: LabelText(
         value,
         style: TextStyle(
           fontSize: 13,

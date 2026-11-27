@@ -34,6 +34,21 @@ void main() {
     expect(Slots.all.length, 12);
     expect(Slots.index_of('PHP 500'), 1);
     expect(Slots.all[6].is_coin, isTrue);
-    expect(Slots.all[1].title, 'PHP 500 bill');
+    expect(Slots.all[1].title, 'PHP 500 Bill');
+    expect(Slots.all[11].title, 'Error / Misprint');
+  });
+
+  test('title case keeps minor words lower and acronyms intact', () {
+    expect(title_case('mark as sold'), 'Mark as Sold');
+    expect(title_case('log in'), 'Log In');
+    expect(title_case('PHP 500 bill'), 'PHP 500 Bill');
+    expect(title_case('remove from wishlist'), 'Remove from Wishlist');
+    expect(title_case('error / misprint'), 'Error / Misprint');
+  });
+
+  test('compact amount drops the currency prefix', () {
+    expect(format_compact_amount(950), '950');
+    expect(format_compact_amount(12000), '12k');
+    expect(format_compact_amount(4500), '4.5k');
   });
 }

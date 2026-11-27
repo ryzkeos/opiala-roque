@@ -41,8 +41,8 @@ class CollectionScreen extends StatelessWidget {
                 slot: slot,
                 empty: count == 0,
                 subtitle: count == 0
-                    ? 'no listing'
-                    : '$count ${count == 1 ? 'listing' : 'listings'}',
+                    ? 'No Listing'
+                    : '$count ${count == 1 ? 'Listing' : 'Listings'}',
                 on_tap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => SlotScreen(slot: slot)),
                 ),

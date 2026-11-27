@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/marquee_text.dart';
+import '../../core/widgets/label_text.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import 'change_password_screen.dart';
@@ -52,7 +54,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final scheme = Theme.of(context).colorScheme;
     final user = AppScope.of(context).user!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit profile')),
+      appBar: AppBar(title: const Text('Edit Profile')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -66,7 +68,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _label('Full name'),
+                _label('Full Name'),
                 TextFormField(
                   controller: _name,
                   textCapitalization: TextCapitalization.words,
@@ -75,7 +77,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       : null,
                 ),
                 const SizedBox(height: 16),
-                _label('Mobile number'),
+                _label('Mobile Number'),
                 TextFormField(
                   controller: _mobile,
                   keyboardType: TextInputType.phone,
@@ -96,7 +98,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     borderRadius: BorderRadius.circular(AppTheme.radius_control),
                     border: Border.all(color: scheme.outline),
                   ),
-                  child: Text(
+                  child: LabelText(
                     user.email,
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
@@ -105,7 +107,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 FilledButton.icon(
                   onPressed: _busy ? null : _save,
                   icon: const Icon(Icons.check_rounded),
-                  label: const Text('Save changes'),
+                  label: const LabelText('Save Changes'),
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
@@ -115,7 +117,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                   ),
                   icon: const Icon(Icons.lock_outline_rounded),
-                  label: const Text('Change password'),
+                  label: const LabelText('Change Password'),
                 ),
               ],
             ),
@@ -128,7 +130,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget _label(String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
+      child: LabelText(
         value,
         style: TextStyle(
           fontSize: 13,

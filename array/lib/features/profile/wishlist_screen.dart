@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/marquee_text.dart';
 import '../../core/data/models.dart';
+import '../../core/widgets/label_text.dart';
 import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
@@ -31,7 +33,7 @@ class WishlistScreen extends StatelessWidget {
             return const Center(
               child: EmptyState(
                 icon: Icons.bookmark_border_rounded,
-                title: 'Nothing saved yet',
+                title: 'Nothing Saved Yet',
                 message: 'Tap the bookmark on an item to keep it here.',
               ),
             );
@@ -66,17 +68,15 @@ class WishlistScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            MarqueeText(
                               listing.headline,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            LabelText(
                               short_name(listing.seller_name),
                               style: TextStyle(
                                 fontSize: 13,
@@ -84,7 +84,7 @@ class WishlistScreen extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            MarqueeText(
                               format_php(listing.price),
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'marquee_text.dart';
 
 class StatTile extends StatelessWidget {
   const StatTile({
@@ -41,6 +42,8 @@ class StatTile extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   value,
+                  maxLines: 1,
+                  softWrap: false,
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
@@ -49,7 +52,11 @@ class StatTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(label, style: TextStyle(fontSize: 12, color: label_color)),
+              MarqueeText(
+                label,
+                text_align: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: label_color),
+              ),
             ],
           ),
         ),

@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../../core/data/models.dart';
 import '../../core/data/slots.dart';
 import '../../core/errors/app_exception.dart';
+import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
 import '../../core/storage/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/dashed_border.dart';
+import '../../core/widgets/label_text.dart';
 import '../../core/widgets/photo_box.dart';
 import '../../core/widgets/photo_source_sheet.dart';
 
@@ -234,7 +236,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
     final is_draft_edit = existing != null && existing.status == ListingStatus.draft;
     final plain_edit = existing != null && existing.status != ListingStatus.draft;
     return Scaffold(
-      appBar: AppBar(title: Text(_editing ? 'Edit listing' : 'Post an item')),
+      appBar: AppBar(title: Text(_editing ? 'Edit Listing' : 'Post an Item')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -285,10 +287,10 @@ class _PostItemScreenState extends State<PostItemScreen> {
                               DropdownMenuItem(
                                 value: label,
                                 enabled: !_taken.contains(Slots.index_of(label)),
-                                child: Text(
+                                child: LabelText(
                                   _taken.contains(Slots.index_of(label))
-                                      ? '$label (taken)'
-                                      : label,
+                                      ? '${title_case(label)} (Taken)'
+                                      : title_case(label),
                                 ),
                               ),
                           ],
@@ -316,7 +318,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
                   ],
                 ),
                 _labeled(
-                  'Series / edition',
+                  'Series / Edition',
                   TextFormField(
                     controller: _series,
                     validator: _required,
@@ -338,7 +340,10 @@ class _PostItemScreenState extends State<PostItemScreen> {
                           isExpanded: true,
                           items: [
                             for (final value in Slots.conditions)
-                              DropdownMenuItem(value: value, child: Text(value)),
+                              DropdownMenuItem(
+                                value: value,
+                                child: LabelText(title_case(value)),
+                              ),
                           ],
                           onChanged: (value) {
                             if (value != null) setState(() => _condition = value);
@@ -350,7 +355,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
                     Expanded(
                       flex: 4,
                       child: _labeled(
-                        'Array slot',
+                        'Array Slot',
                         Container(
                           height: 56,
                           alignment: Alignment.centerLeft,
@@ -362,7 +367,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
                             ),
                             border: Border.all(color: scheme.outline),
                           ),
-                          child: Text(
+                          child: LabelText(
                             '[$_slot]',
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
@@ -372,7 +377,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
                   ],
                 ),
                 _labeled(
-                  'Selling price (PHP)',
+                  'Selling Price (PHP)',
                   TextFormField(
                     controller: _price,
                     keyboardType: TextInputType.number,
@@ -384,7 +389,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
                   ),
                 ),
                 _labeled(
-                  'Serial number (optional)',
+                  'Serial Number (optional)',
                   TextFormField(
                     controller: _serial,
                     textCapitalization: TextCapitalization.characters,
@@ -392,7 +397,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
                   ),
                 ),
                 _labeled(
-                  'Details / description',
+                  'Details / Description',
                   TextFormField(
                     controller: _details,
                     minLines: 3,
@@ -407,7 +412,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
                   controlAffinity: ListTileControlAffinity.leading,
                   value: _rare,
                   onChanged: (value) => setState(() => _rare = value ?? false),
-                  title: const Text('Mark as rare / unique (higher price)'),
+                  title: const LabelText('Mark as Rare / Unique'),
                   activeColor: scheme.primary,
                 ),
                 const SizedBox(height: 8),
@@ -416,13 +421,13 @@ class _PostItemScreenState extends State<PostItemScreen> {
                   icon: Icon(
                     plain_edit ? Icons.check_rounded : Icons.upload_rounded,
                   ),
-                  label: Text(plain_edit ? 'Save changes' : 'Post item'),
+                  label: LabelText(plain_edit ? 'Save Changes' : 'Post Item'),
                 ),
                 if (!plain_edit) ...[
                   const SizedBox(height: 10),
                   TextButton(
                     onPressed: _busy ? null : () => _submit(as_draft: true),
-                    child: Text(is_draft_edit ? 'Save draft' : 'Save as draft'),
+                    child: LabelText(is_draft_edit ? 'Save Draft' : 'Save as Draft'),
                   ),
                 ],
               ],
@@ -441,7 +446,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
+            child: LabelText(
               label,
               style: TextStyle(
                 fontSize: 13,
@@ -503,7 +508,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
                   color: Colors.black54,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(
+                child: LabelText(
                   label,
                   style: const TextStyle(
                     color: Colors.white,
@@ -533,7 +538,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
                 children: [
                   Icon(Icons.add_a_photo_outlined, color: scheme.primary),
                   const SizedBox(height: 8),
-                  Text(
+                  LabelText(
                     '+ Add $label',
                     style: TextStyle(
                       fontSize: 13,

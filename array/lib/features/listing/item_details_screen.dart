@@ -7,6 +7,11 @@ import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/chip_row.dart';
+import '../../core/widgets/details_table.dart';
+import '../../core/widgets/justify_row.dart';
+import '../../core/widgets/label_text.dart';
+import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/data_loader.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/photo_box.dart';
@@ -82,10 +87,12 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog_context) => AlertDialog(
-        title: const Text('Avail this item?'),
+        title: const Text('Avail This Item?'),
         content: Text(
-          '${listing.denomination} - ${listing.year} for ${format_php(listing.price)}. '
+          '${title_case(listing.denomination)} - ${listing.year} for ${format_php(listing.price)}. '
           'The seller is notified and you arrange payment in chat.',
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
         ),
         actions: [
           TextButton(
@@ -134,11 +141,11 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
         final listing = data.listing;
         if (listing == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Item details')),
+            appBar: AppBar(title: const Text('Item Details')),
             body: const Center(
               child: EmptyState(
                 icon: Icons.inventory_2_outlined,
-                title: 'Listing not available',
+                title: 'Listing Not Available',
                 message: 'The seller removed this item.',
               ),
             ),
@@ -154,11 +161,11 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
         final photo = _show_back ? listing.back_photo : listing.front_photo;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Item details'),
+            title: const Text('Item Details'),
             actions: [
               if (!own)
                 IconButton(
-                  tooltip: data.saved ? 'Remove from wishlist' : 'Save',
+                  tooltip: data.saved ? 'Remove from Wishlist' : 'Save',
                   onPressed: () =>
                       state.listings.toggle_saved(state.user_id, listing.id),
                   icon: Icon(
@@ -185,7 +192,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                 height: 200,
                 radius: 18,
                 glyph_size: 72,
-                label: photo == null ? (_show_back ? 'No back photo' : 'No photo') : null,
+                label: photo == null ? (_show_back ? 'No Back Photo' : 'No Photo') : null,
                 photo: photo,
               ),
               const SizedBox(height: 10),
@@ -208,12 +215,12 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                 ],
               ),
               const SizedBox(height: 14),
-              Text(
+              MarqueeText(
                 listing.headline,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 6),
-              Text(
+              MarqueeText(
                 format_php(listing.price),
                 style: TextStyle(
                   fontSize: 30,
@@ -222,8 +229,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
+              ChipRow(
                 children: [
                   if (listing.is_rare)
                     const StatusChip(
@@ -246,6 +252,8 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                       const Expanded(
                         child: Text(
                           'Reserved by another buyer. It opens again if that order is cancelled.',
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -257,7 +265,9 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
               if (listing.notes.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Text(
-                  'Seller notes: ${listing.notes}',
+                  'Seller Notes: ${listing.notes}',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),
                 ),
               ],
@@ -281,7 +291,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          MarqueeText(
                             short_name(listing.seller_name),
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
@@ -289,8 +299,8 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            '${listing.seller_sales} ${listing.seller_sales == 1 ? 'sale' : 'sales'}',
+                          LabelText(
+                            '${listing.seller_sales} ${listing.seller_sales == 1 ? 'Sale' : 'Sales'}',
                             style: TextStyle(
                               fontSize: 13,
                               color: scheme.onSurfaceVariant,
@@ -316,36 +326,32 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                     ),
                   ),
                   icon: const Icon(Icons.storefront_outlined),
-                  label: const Text('This is your listing - manage'),
+                  label: const LabelText('Manage Listing'),
                 )
               else
-                Row(
+                JustifyRow(
+                  gap: 12,
                   children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: (_busy || reserved_other) ? null : _chat_seller,
-                        icon: const Icon(Icons.chat_bubble_outline_rounded),
-                        label: const Text('Chat seller'),
-                      ),
+                    OutlinedButton.icon(
+                      onPressed: (_busy || reserved_other) ? null : _chat_seller,
+                      icon: const Icon(Icons.chat_bubble_outline_rounded),
+                      label: const LabelText('Chat Seller'),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: (_busy || !available)
-                            ? null
-                            : (mine ? _chat_seller : () => _buy_now(listing)),
-                        icon: Icon(
-                          mine
-                              ? Icons.receipt_long_outlined
-                              : Icons.shopping_cart_outlined,
-                        ),
-                        label: Text(
-                          mine
-                              ? 'View order'
-                              : (listing.status == ListingStatus.sold
-                                    ? 'Sold'
-                                    : (reserved_other ? 'Reserved' : 'Buy now')),
-                        ),
+                    FilledButton.icon(
+                      onPressed: (_busy || !available)
+                          ? null
+                          : (mine ? _chat_seller : () => _buy_now(listing)),
+                      icon: Icon(
+                        mine
+                            ? Icons.receipt_long_outlined
+                            : Icons.shopping_cart_outlined,
+                      ),
+                      label: LabelText(
+                        mine
+                            ? 'View Order'
+                            : (listing.status == ListingStatus.sold
+                                  ? 'Sold'
+                                  : (reserved_other ? 'Reserved' : 'Buy Now')),
                       ),
                     ),
                   ],
@@ -358,43 +364,15 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
   }
 
   Widget _details_table(Listing listing) {
-    final scheme = Theme.of(context).colorScheme;
-    final rows = <MapEntry<String, String>>[
-      MapEntry('Denomination', listing.denomination),
-      MapEntry('Year released', '${listing.year}'),
-      MapEntry('Series', listing.series),
-      MapEntry('Condition', listing.condition),
-      if (listing.serial.isNotEmpty) MapEntry('Serial no.', listing.serial),
-      MapEntry('Array slot', '[${listing.slot_index}]'),
-    ];
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppTheme.radius_card),
-        border: Border.all(color: scheme.outline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < rows.length; i++)
-            Container(
-              color: i.isOdd ? scheme.surfaceContainerHighest : scheme.surface,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              child: Row(
-                children: [
-                  Text(
-                    rows[i].key,
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                  const Spacer(),
-                  Text(
-                    rows[i].value,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
+    return DetailsTable(
+      rows: [
+        MapEntry('Denomination', title_case(listing.denomination)),
+        MapEntry('Year Released', '${listing.year}'),
+        MapEntry('Series', listing.series),
+        MapEntry('Condition', title_case(listing.condition)),
+        if (listing.serial.isNotEmpty) MapEntry('Serial No.', listing.serial),
+        MapEntry('Array Slot', '[${listing.slot_index}]'),
+      ],
     );
   }
 }

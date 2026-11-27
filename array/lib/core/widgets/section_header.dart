@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'label_text.dart';
+import 'marquee_text.dart';
+
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -17,9 +20,9 @@ class SectionHeader extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Row(
       children: [
-        Expanded(child: Text(title, style: text.titleMedium)),
+        Expanded(child: MarqueeText(title, style: text.titleMedium)),
         if (action_label != null)
-          TextButton(onPressed: on_action, child: Text(action_label!)),
+          TextButton(onPressed: on_action, child: LabelText(action_label!)),
       ],
     );
   }

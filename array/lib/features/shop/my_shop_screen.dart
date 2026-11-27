@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/marquee_text.dart';
 import '../../core/data/models.dart';
+import '../../core/widgets/label_text.dart';
 import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
@@ -39,7 +41,7 @@ class MyShopScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('My Shop')),
+      appBar: AppBar(appBar: AppBar(title: const Text('My Shop')),),
       body: DataLoader<_ShopData>(
         load: () => _load(context),
         builder: (context, data) {
@@ -58,12 +60,12 @@ class MyShopScreen extends StatelessWidget {
                   Expanded(
                     child: StatTile(
                       value: '${stats.active}',
-                      label: 'Active listings',
+                      label: 'Active Listings',
                       on_tap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => const AllListingsScreen(
                             status: ListingStatus.active,
-                            title: 'Active listings',
+                            title: 'Active Listings',
                           ),
                         ),
                       ),
@@ -80,14 +82,14 @@ class MyShopScreen extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: StatTile(
-                      value: format_compact_php(stats.sales_total),
-                      label: 'Sales',
+                      value: format_compact_amount(stats.sales_total),
+                      label: 'Sales (PHP)',
                       highlight: true,
                       on_tap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => const AllListingsScreen(
                             status: ListingStatus.sold,
-                            title: 'Sold items',
+                            title: 'Sold Items',
                           ),
                         ),
                       ),
@@ -125,16 +127,16 @@ class MyShopScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              '${stats.pending_orders} new ${stats.pending_orders == 1 ? 'buyer' : 'buyers'} availed your items',
+                            MarqueeText(
+                              '${stats.pending_orders} New ${stats.pending_orders == 1 ? 'Buyer' : 'Buyers'} Availed Your Items',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 15,
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text(
-                              'Confirm payment and chat to arrange',
+                            MarqueeText(
+                              'Confirm Payment and Chat to Arrange',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: scheme.onSurfaceVariant,
@@ -143,7 +145,8 @@ class MyShopScreen extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Text(
+                      const SizedBox(width: 8),
+                      LabelText(
                         'View >',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
@@ -155,8 +158,8 @@ class MyShopScreen extends StatelessWidget {
                 ),
               const SizedBox(height: 20),
               SectionHeader(
-                title: 'My listings',
-                action_label: data.listings.length > 4 ? 'See all' : null,
+                title: 'My Listings',
+                action_label: data.listings.length > 4 ? 'See All' : null,
                 on_action: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AllListingsScreen()),
                 ),
@@ -165,9 +168,9 @@ class MyShopScreen extends StatelessWidget {
               if (preview.isEmpty)
                 EmptyState(
                   icon: Icons.storefront_outlined,
-                  title: 'No listings yet',
+                  title: 'No Listings Yet',
                   message: 'Post your first peso bill or coin to start selling.',
-                  action_label: 'Post item',
+                  action_label: 'Post Item',
                   on_action: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const PostItemScreen()),
                   ),
@@ -186,14 +189,14 @@ class MyShopScreen extends StatelessWidget {
           MaterialPageRoute(builder: (_) => const PostItemScreen()),
         ),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Post item'),
+        label: const LabelText('Post Item'),
       ),
     );
   }
 }
 
 class AllListingsScreen extends StatelessWidget {
-  const AllListingsScreen({super.key, this.status, this.title = 'My listings'});
+  const AllListingsScreen({super.key, this.status, this.title = 'My Listings'});
 
   final ListingStatus? status;
   final String title;
@@ -201,7 +204,7 @@ class AllListingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: MarqueeText(title)),
       body: DataLoader<List<Listing>>(
         load: () async {
           final state = AppScope.read(context);
@@ -214,7 +217,7 @@ class AllListingsScreen extends StatelessWidget {
             return const Center(
               child: EmptyState(
                 icon: Icons.storefront_outlined,
-                title: 'Nothing here yet',
+                title: 'Nothing Here Yet',
                 message: 'Items matching this view show up here.',
               ),
             );
@@ -269,17 +272,15 @@ class ListingRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                MarqueeText(
                   listing.headline,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                MarqueeText(
                   format_php(listing.price),
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
@@ -288,7 +289,7 @@ class ListingRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                LabelText(
                   listing_sub_label(listing),
                   style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),

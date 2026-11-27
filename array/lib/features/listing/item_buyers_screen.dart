@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/marquee_text.dart';
 import '../../core/data/models.dart';
+import '../../core/widgets/label_text.dart';
 import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
@@ -29,7 +31,7 @@ class ItemBuyersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Item buyers')),
+      appBar: AppBar(title: const Text('Item Buyers')),
       body: DataLoader<_BuyersData>(
         load: () async {
           final state = AppScope.read(context);
@@ -43,7 +45,7 @@ class ItemBuyersScreen extends StatelessWidget {
             return const Center(
               child: EmptyState(
                 icon: Icons.inventory_2_outlined,
-                title: 'Listing not found',
+                title: 'Listing Not Found',
                 message: 'It may have been deleted.',
               ),
             );
@@ -73,23 +75,21 @@ class ItemBuyersScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          MarqueeText(
                             listing.headline,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 16,
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          LabelText(
                             'Listed at ${format_php(listing.price)}',
                             style: TextStyle(color: scheme.onSurfaceVariant),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            '${data.buyers.length} interested ${data.buyers.length == 1 ? 'buyer' : 'buyers'}',
+                          LabelText(
+                            '${data.buyers.length} Interested ${data.buyers.length == 1 ? 'Buyer' : 'Buyers'}',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
                               color: scheme.primary,
@@ -102,15 +102,15 @@ class ItemBuyersScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              Text(
-                'Buyers who availed / inquired',
+              MarqueeText(
+                'Buyers Who Availed / Inquired',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 10),
               if (data.buyers.isEmpty)
                 const EmptyState(
                   icon: Icons.groups_2_outlined,
-                  title: 'No buyers yet',
+                  title: 'No Buyers Yet',
                   message: 'When someone chats or avails this item, they show up here.',
                 )
               else
@@ -138,7 +138,7 @@ class ItemBuyersScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                MarqueeText(
                   short_name(buyer.name),
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
@@ -146,7 +146,7 @@ class ItemBuyersScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                LabelText(
                   '${availed ? 'Availed' : 'Inquired'} - ${date_label(buyer.created_at)}',
                   style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),
@@ -169,7 +169,7 @@ class ItemBuyersScreen extends StatelessWidget {
               ),
             ),
             icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-            label: const Text('Chat'),
+            label: const LabelText('Chat'),
           ),
         ],
       ),

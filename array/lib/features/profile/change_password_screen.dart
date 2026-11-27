@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/marquee_text.dart';
+import '../../core/widgets/label_text.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
@@ -57,7 +59,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Change password')),
+      appBar: AppBar(title: const Text('Change Password')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -71,7 +73,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _label('Current password'),
+                _label('Current Password'),
                 TextFormField(
                   controller: _current,
                   obscureText: _hide_password,
@@ -90,7 +92,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       (value == null || value.isEmpty) ? 'Required' : null,
                 ),
                 const SizedBox(height: 16),
-                _label('New password'),
+                _label('New Password'),
                 TextFormField(
                   controller: _password,
                   obscureText: _hide_password,
@@ -102,7 +104,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       : null,
                 ),
                 const SizedBox(height: 16),
-                _label('Confirm new password'),
+                _label('Confirm New Password'),
                 TextFormField(
                   controller: _confirm,
                   obscureText: _hide_password,
@@ -114,6 +116,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   const SizedBox(height: 12),
                   Text(
                     _error!,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: scheme.error,
                       fontWeight: FontWeight.w600,
@@ -124,7 +128,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 FilledButton.icon(
                   onPressed: _busy ? null : _submit,
                   icon: const Icon(Icons.check_rounded),
-                  label: const Text('Change password'),
+                  label: const LabelText('Change Password'),
                 ),
               ],
             ),
@@ -137,7 +141,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   Widget _label(String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
+      child: LabelText(
         value,
         style: TextStyle(
           fontSize: 13,
