@@ -11,7 +11,7 @@ The app is built with Flutter and targets Android. It runs fully on the device: 
 Features:
 
 - sign up and log in with a local account, salted and hashed password, session kept between launches
-- role select (buyer or seller), switchable anytime from the profile
+- role select (buyer or seller), chosen once per account
 - seller: shop dashboard, my collection grid, post, edit, publish drafts, mark sold, delete, buyers per item
 - buyer: search and filters, featured and rare items, collection grid by slot, item details with front and back photos, wishlist, buy now, purchases with payment status
 - photos from camera or gallery, stored in app storage
@@ -20,6 +20,8 @@ Features:
 - array slots: every seller owns a fixed array of 12 slots and each slot holds exactly one item. a taken slot cannot take a second item until the first is sold or removed
 - reserve lock: the first buyer to tap buy now owns the item. everyone else sees it as reserved and cannot avail or chat to buy it. it reopens only if the buyer (before payment) or the seller cancels the order. while reserved, the seller cannot edit or delete the listing
 - forgot password (email and mobile match) and change password, all stored locally
+- settings screen holds edit profile, wishlist, manage purchases, appearance and log out
+- text rules: labels are title case, titles stay on one line and slide back and forth when too long, long descriptions and chat messages stop at three lines with an ellipsis, button and filter rows fill the parent width and scroll sideways when too narrow
 - light and dark theme, deep green and gold palette
 
 ## Installation
@@ -40,13 +42,14 @@ The github actions workflow `build array apk` runs the same steps on every push 
 
 ## Usage
 
-- sign up, pick buyer or seller, switch roles anytime from the profile screen
+- sign up and pick buyer or seller
 - seller: tap an empty slot in the collection tab to claim it and post an item, tap a filled slot to manage it, publish a draft, view buyers or mark it sold
 - buyer: open a slot from the collection tab or search on home, then chat with the seller or buy now
 - seller chat: after a buyer avails, tap mark as paid when the payment arrives, then mark as sold. either side can cancel an open order from the chat to release the item
 - tap the stat tiles on the shop and profile screens to jump to listings, sold items, purchases, wishlist or chats
 - tap the seller card on an item to see all of that seller's listings
-- settings (gear icon on profile): system, light or dark theme
+- settings (gear icon on profile): edit profile, wishlist, manage purchases, system, light or dark theme, log out
+- the shop sales tile shows the total in pesos, labelled Sales (PHP)
 
 ## Structure
 
@@ -73,6 +76,7 @@ Published: 2026-11-27
 
 ## Version history
 
+- v0.3.1: settings screen, one-line marquee titles, three-line limits, title case labels, full-width button and filter rows, sales tile in PHP label
 - v0.3.0: array behavior: one item per seller slot, reserve lock on buy now, cancel order, google sign-in button with not connected toast
 - v0.2.1: app name fixed to Peso Collector, forgot and change password, tappable stat tiles, seller listings screen
 - v0.2: real local app with sqlite storage, accounts, photos, chat and payment flow, no mock data
