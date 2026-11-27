@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/marquee_text.dart';
 import '../../core/data/models.dart';
 import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
@@ -8,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/data_loader.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/label_text.dart';
 import '../../core/widgets/photo_box.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/stat_tile.dart';
@@ -17,7 +19,7 @@ import '../chat/chat_screen.dart';
 import '../listing/item_buyers_screen.dart';
 import '../listing/post_item_screen.dart';
 import '../shop/my_shop_screen.dart';
-import 'edit_profile_screen.dart';
+import 'settings_screen.dart';
 import 'wishlist_screen.dart';
 
 class _ProfileData {
@@ -56,65 +58,6 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  void _open_settings(BuildContext context) {
-    final state = AppScope.read(context);
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheet_context) {
-        return ListenableBuilder(
-          listenable: state,
-          builder: (context, _) {
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Appearance',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 14),
-                  SegmentedButton<ThemeMode>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: Text('System'),
-                        icon: Icon(Icons.brightness_auto_outlined),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        label: Text('Light'),
-                        icon: Icon(Icons.light_mode_outlined),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text('Dark'),
-                        icon: Icon(Icons.dark_mode_outlined),
-                      ),
-                    ],
-                    selected: {state.theme_mode},
-                    onSelectionChanged: (selection) =>
-                        state.set_theme_mode(selection.first),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Peso Collector 0.3.0. All data stays on this phone.',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -127,7 +70,9 @@ class ProfileScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Settings',
-            onPressed: () => _open_settings(context),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
             icon: const Icon(Icons.settings_outlined),
           ),
           const SizedBox(width: 6),
@@ -149,17 +94,13 @@ class ProfileScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    MarqueeText(
                       user.full_name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    MarqueeText(
                       user.email,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
                     const SizedBox(height: 8),
@@ -173,25 +114,6 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          SegmentedButton<UserRole>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: UserRole.buyer, label: Text('Buyer')),
-              ButtonSegment(value: UserRole.seller, label: Text('Seller')),
-            ],
-            selected: {user.role ?? UserRole.buyer},
-            onSelectionChanged: (selection) => state.set_role(selection.first),
-            style: SegmentedButton.styleFrom(
-              minimumSize: const Size.fromHeight(46),
-              selectedBackgroundColor: scheme.primary,
-              selectedForegroundColor: scheme.onPrimary,
-              textStyle: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 15,
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
           DataLoader<_ProfileData>(
             load: () => _load(context),
             reload_key: seller,
@@ -203,45 +125,6 @@ class ProfileScreen extends StatelessWidget {
                     : _buyer_section(context, data),
               );
             },
-          ),
-          const SizedBox(height: 14),
-          if (!seller) ...[
-            _menu_row(
-              context,
-              'Wishlist',
-              Icons.favorite_border_rounded,
-              on_tap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const WishlistScreen()),
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-          if (seller) ...[
-            _menu_row(
-              context,
-              'My purchases',
-              Icons.receipt_long_outlined,
-              on_tap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const PurchasesScreen()),
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-          _menu_row(
-            context,
-            'Edit profile',
-            Icons.person_outline_rounded,
-            on_tap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const EditProfileScreen()),
-            ),
-          ),
-          const SizedBox(height: 10),
-          _menu_row(
-            context,
-            'Log out',
-            Icons.logout_rounded,
-            destructive: true,
-            on_tap: state.sign_out,
           ),
         ],
       ),
@@ -264,7 +147,7 @@ class ProfileScreen extends StatelessWidget {
                 MaterialPageRoute(
                   builder: (_) => const AllListingsScreen(
                     status: ListingStatus.active,
-                    title: 'Active listings',
+                    title: 'Active Listings',
                   ),
                 ),
               ),
@@ -279,7 +162,7 @@ class ProfileScreen extends StatelessWidget {
                 MaterialPageRoute(
                   builder: (_) => const AllListingsScreen(
                     status: ListingStatus.sold,
-                    title: 'Sold items',
+                    title: 'Sold Items',
                   ),
                 ),
               ),
@@ -300,8 +183,8 @@ class ProfileScreen extends StatelessWidget {
       ),
       const SizedBox(height: 18),
       SectionHeader(
-        title: 'My listings (Seller)',
-        action_label: '+ Post item',
+        title: 'My Listings',
+        action_label: '+ Post Item',
         on_action: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const PostItemScreen()),
         ),
@@ -310,7 +193,7 @@ class ProfileScreen extends StatelessWidget {
       if (preview.isEmpty)
         const EmptyState(
           icon: Icons.storefront_outlined,
-          title: 'No active listings',
+          title: 'No Active Listings',
           message: 'Post an item to start selling.',
         )
       else
@@ -339,17 +222,15 @@ class ProfileScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${listing.denomination} - ${listing.year}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                MarqueeText(
+                  '${title_case(listing.denomination)} - ${listing.year}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                MarqueeText(
                   format_php(listing.price),
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
@@ -359,6 +240,7 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: 8),
           OutlinedButton(
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(0, 38),
@@ -373,9 +255,7 @@ class ProfileScreen extends StatelessWidget {
                 builder: (_) => ItemBuyersScreen(listing_id: listing.id),
               ),
             ),
-            child: Text(
-              'View ${listing.buyer_count} ${listing.buyer_count == 1 ? 'buyer' : 'buyers'}',
-            ),
+            child: LabelText('Buyers (${listing.buyer_count})'),
           ),
         ],
       ),
@@ -419,8 +299,8 @@ class ProfileScreen extends StatelessWidget {
       ),
       const SizedBox(height: 18),
       SectionHeader(
-        title: 'My purchases',
-        action_label: data.purchases.length > 3 ? 'See all' : null,
+        title: 'My Purchases',
+        action_label: data.purchases.length > 3 ? 'See All' : null,
         on_action: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const PurchasesScreen()),
         ),
@@ -429,7 +309,7 @@ class ProfileScreen extends StatelessWidget {
       if (preview.isEmpty)
         const EmptyState(
           icon: Icons.receipt_long_outlined,
-          title: 'No purchases yet',
+          title: 'No Purchases Yet',
           message: 'Items you avail appear here with their payment status.',
         )
       else
@@ -440,36 +320,6 @@ class ProfileScreen extends StatelessWidget {
     ];
   }
 
-  Widget _menu_row(
-    BuildContext context,
-    String label,
-    IconData icon, {
-    VoidCallback? on_tap,
-    bool destructive = false,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-    return AppCard(
-      on_tap: on_tap,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      child: Row(
-        children: [
-          Icon(icon, color: destructive ? scheme.error : scheme.primary),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: destructive ? scheme.error : scheme.onSurface,
-              ),
-            ),
-          ),
-          Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
-        ],
-      ),
-    );
-  }
 }
 
 class PurchasesScreen extends StatelessWidget {
@@ -478,7 +328,7 @@ class PurchasesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('My purchases')),
+      appBar: AppBar(title: const Text('Manage Purchases')),
       body: DataLoader<List<OrderEntry>>(
         load: () {
           final state = AppScope.read(context);
@@ -489,7 +339,7 @@ class PurchasesScreen extends StatelessWidget {
             return const Center(
               child: EmptyState(
                 icon: Icons.receipt_long_outlined,
-                title: 'No purchases yet',
+                title: 'No Purchases Yet',
                 message: 'Items you avail appear here with their payment status.',
               ),
             );
@@ -545,17 +395,15 @@ class PurchaseRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  purchase.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                MarqueeText(
+                  title_case(purchase.label),
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                MarqueeText(
                   format_php(purchase.price),
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
@@ -563,7 +411,7 @@ class PurchaseRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                LabelText(
                   'Seller: ${short_name(purchase.person_name)}',
                   style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                 ),
@@ -579,7 +427,7 @@ class PurchaseRow extends StatelessWidget {
   String _label(OrderStatus status) {
     switch (status) {
       case OrderStatus.pending:
-        return 'To pay';
+        return 'To Pay';
       case OrderStatus.paid:
         return 'Paid';
       case OrderStatus.completed:
