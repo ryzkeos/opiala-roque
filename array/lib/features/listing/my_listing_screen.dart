@@ -8,9 +8,10 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/data_loader.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/photo_box.dart';
+import '../../core/widgets/reserved_chip.dart';
 import '../../core/widgets/stat_tile.dart';
 import '../../core/widgets/status_chip.dart';
-import '../collection/my_slot_screen.dart';
+import 'listing_labels.dart';
 import 'item_buyers_screen.dart';
 import 'post_item_screen.dart';
 
@@ -80,6 +81,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
         final color = AppColors.for_denomination(listing.denomination);
         final sold = listing.status == ListingStatus.sold;
         final draft = listing.status == ListingStatus.draft;
+        final reserved = listing.is_reserved && !sold;
         final photo = _show_back ? listing.back_photo : listing.front_photo;
         final rows = <MapEntry<String, String>>[
           MapEntry('Denomination', listing.denomination),
@@ -95,7 +97,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
             actions: [
               IconButton(
                 tooltip: 'Edit',
-                onPressed: sold
+                onPressed: (sold || reserved)
                     ? null
                     : () => Navigator.of(context).push(
                         MaterialPageRoute(
@@ -169,8 +171,19 @@ class _MyListingScreenState extends State<MyListingScreen> {
                     label: listing_status_label(listing.status),
                     tone: listing_status_tone(listing.status),
                   ),
+                  if (reserved) ...[
+                    const SizedBox(width: 8),
+                    ReservedChip(listing: listing),
+                  ],
                 ],
               ),
+              if (reserved) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'A buyer reserved this item. Mark it paid or sold from the chat, or cancel the order there to edit or delete it.',
+                  style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),
+                ),
+              ],
               const SizedBox(height: 14),
               Row(
                 children: [
@@ -270,7 +283,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: sold
+                      onPressed: (sold || reserved)
                           ? null
                           : () => Navigator.of(context).push(
                               MaterialPageRoute(
@@ -302,7 +315,15 @@ class _MyListingScreenState extends State<MyListingScreen> {
               const SizedBox(height: 6),
               Center(
                 child: TextButton(
-                  onPressed: () => _confirm(
+                  onPressed: reserved
+                      ? () => ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Cancel the open order in chat before deleting.',
+                            ),
+                          ),
+                        )
+                      : () => _confirm(
                     title: 'Delete listing?',
                     body: 'Its chats and photos are removed too. This cannot be undone.',
                     action: 'Delete',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/data/models.dart';
 import '../../core/data/slots.dart';
+import '../../core/errors/app_exception.dart';
 import '../../core/state/app_state.dart';
 import '../../core/storage/photo_store.dart';
 import '../../core/theme/app_colors.dart';
@@ -36,6 +37,8 @@ class _PostItemScreenState extends State<PostItemScreen> {
   final List<String> _replaced = [];
   bool _saved = false;
   bool _busy = false;
+  bool _slots_loaded = false;
+  Set<int> _taken = {};
 
   bool get _editing => widget.listing != null;
 
@@ -63,6 +66,33 @@ class _PostItemScreenState extends State<PostItemScreen> {
     _rare = listing?.is_rare ?? false;
     _front = listing?.front_photo;
     _back = listing?.back_photo;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_slots_loaded) {
+      _slots_loaded = true;
+      _load_slots();
+    }
+  }
+
+  Future<void> _load_slots() async {
+    final state = AppScope.read(context);
+    final items = await state.listings.own_slot_items(state.user_id);
+    if (!mounted) return;
+    final own_slot = widget.listing?.slot_index;
+    final taken = {
+      for (final entry in items.entries)
+        if (entry.key != own_slot) entry.key,
+    };
+    setState(() {
+      _taken = taken;
+      if (!_editing && taken.contains(_slot)) {
+        final free = Slots.all.where((slot) => !taken.contains(slot.index));
+        if (free.isNotEmpty) _denomination = free.first.label;
+      }
+    });
   }
 
   @override
@@ -144,6 +174,16 @@ class _PostItemScreenState extends State<PostItemScreen> {
     } else {
       status = as_draft ? ListingStatus.draft : ListingStatus.active;
     }
+    if (_taken.contains(_slot)) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Slot [$_slot] already holds one of your items. Pick a free slot.',
+          ),
+        ),
+      );
+      return;
+    }
     final input = ListingInput(
       denomination: _denomination,
       slot_index: _slot,
@@ -174,6 +214,11 @@ class _PostItemScreenState extends State<PostItemScreen> {
           : (status == ListingStatus.draft ? 'Saved as draft.' : 'Item posted.');
       navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text(message)));
+    } on AppException catch (error) {
+      if (mounted) {
+        setState(() => _busy = false);
+        messenger.showSnackBar(SnackBar(content: Text(error.message)));
+      }
     } catch (error) {
       if (mounted) {
         setState(() => _busy = false);
@@ -237,7 +282,15 @@ class _PostItemScreenState extends State<PostItemScreen> {
                           isExpanded: true,
                           items: [
                             for (final label in Slots.labels)
-                              DropdownMenuItem(value: label, child: Text(label)),
+                              DropdownMenuItem(
+                                value: label,
+                                enabled: !_taken.contains(Slots.index_of(label)),
+                                child: Text(
+                                  _taken.contains(Slots.index_of(label))
+                                      ? '$label (taken)'
+                                      : label,
+                                ),
+                              ),
                           ],
                           onChanged: (value) {
                             if (value != null) {

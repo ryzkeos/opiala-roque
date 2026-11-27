@@ -133,6 +133,30 @@ class _ChatScreenState extends State<ChatScreen> {
     await _run(() => state.chats.mark_sold(widget.thread_id));
   }
 
+  Future<void> _cancel_order() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog_context) => AlertDialog(
+        title: const Text('Cancel this order?'),
+        content: const Text('The item becomes available to other buyers again.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog_context).pop(false),
+            child: const Text('Keep'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(100, 44)),
+            onPressed: () => Navigator.of(dialog_context).pop(true),
+            child: const Text('Cancel order'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final state = AppScope.read(context);
+    await _run(() => state.chats.cancel_order(widget.thread_id, state.user_id));
+  }
+
   void _open_photo(String name) {
     final file = PhotoStore.file_for(name);
     if (file == null) return;
@@ -178,6 +202,12 @@ class _ChatScreenState extends State<ChatScreen> {
     final me_seller = info.seller_id == state.user_id;
     final other_name = me_seller ? info.buyer_name : info.seller_name;
     final order = info.order_status;
+    final open_order =
+        order == OrderStatus.pending || order == OrderStatus.paid;
+    final can_cancel =
+        open_order &&
+        info.listing_status != ListingStatus.sold &&
+        (me_seller || order == OrderStatus.pending);
     final show_actions =
         me_seller && order != null && order != OrderStatus.cancelled;
     return Scaffold(
@@ -277,6 +307,16 @@ class _ChatScreenState extends State<ChatScreen> {
                     ],
                   ),
                 ],
+                if (can_cancel)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _busy ? null : _cancel_order,
+                      style: TextButton.styleFrom(foregroundColor: scheme.error),
+                      icon: const Icon(Icons.cancel_outlined),
+                      label: const Text('Cancel order'),
+                    ),
+                  ),
               ],
             ),
           ),

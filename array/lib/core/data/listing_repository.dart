@@ -14,7 +14,8 @@ class ListingRepository {
 SELECT l.*, u.full_name AS seller_name,
   (SELECT COUNT(*) FROM listings s WHERE s.seller_id = l.seller_id AND s.status = 'sold') AS seller_sales,
   (SELECT COUNT(*) FROM threads t WHERE t.listing_id = l.id) AS buyer_count,
-  (SELECT COUNT(*) FROM saves v WHERE v.listing_id = l.id) AS saved_count
+  (SELECT COUNT(*) FROM saves v WHERE v.listing_id = l.id) AS saved_count,
+  (SELECT o.buyer_id FROM orders o WHERE o.listing_id = l.id AND o.status IN ('pending', 'paid') ORDER BY o.updated_at DESC LIMIT 1) AS reserved_by
 FROM listings l
 JOIN users u ON u.id = l.seller_id
 ''';
@@ -112,7 +113,51 @@ JOIN users u ON u.id = l.seller_id
     return {for (final row in rows) as_int(row['slot_index']): as_int(row['c'])};
   }
 
+  Future<Map<int, Listing>> own_slot_items(int seller_id) async {
+    final rows = await _db.rawQuery(
+      "$_select WHERE l.seller_id = ? AND l.status != 'sold' ORDER BY l.created_at ASC",
+      [seller_id],
+    );
+    final result = <int, Listing>{};
+    for (final row in rows) {
+      final listing = Listing.fromMap(row);
+      result[listing.slot_index] = listing;
+    }
+    return result;
+  }
+
+  Future<void> _assert_slot_free(
+    int seller_id,
+    int slot_index, {
+    int? except_id,
+  }) async {
+    final rows = await _db.query(
+      'listings',
+      columns: ['id'],
+      where: "seller_id = ? AND slot_index = ? AND status != 'sold' AND id != ?",
+      whereArgs: [seller_id, slot_index, except_id ?? -1],
+      limit: 1,
+    );
+    if (rows.isNotEmpty) {
+      throw AppException(
+        'Slot [$slot_index] already holds one of your items. Sell or remove it first.',
+      );
+    }
+  }
+
+  Future<bool> _is_reserved(int id) async {
+    final rows = await _db.query(
+      'orders',
+      columns: ['id'],
+      where: "listing_id = ? AND status IN ('pending', 'paid')",
+      whereArgs: [id],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
+  }
+
   Future<int> add(int seller_id, ListingInput input) async {
+    await _assert_slot_free(seller_id, input.slot_index);
     final now = DateTime.now().millisecondsSinceEpoch;
     final id = await _db.insert('listings', {
       'seller_id': seller_id,
@@ -126,6 +171,20 @@ JOIN users u ON u.id = l.seller_id
   }
 
   Future<void> update(int id, ListingInput input) async {
+    final current = await get(id);
+    if (current == null) {
+      throw const AppException('This listing no longer exists.');
+    }
+    if (current.is_reserved) {
+      throw const AppException(
+        'A buyer reserved this item. Cancel the order in chat to edit it.',
+      );
+    }
+    await _assert_slot_free(
+      current.seller_id,
+      input.slot_index,
+      except_id: id,
+    );
     await _db.update(
       'listings',
       {..._values(input), 'updated_at': DateTime.now().millisecondsSinceEpoch},
@@ -189,6 +248,11 @@ JOIN users u ON u.id = l.seller_id
   Future<void> delete(int id) async {
     final listing = await get(id);
     if (listing == null) return;
+    if (await _is_reserved(id)) {
+      throw const AppException(
+        'A buyer reserved this item. Cancel the order in chat to delete it.',
+      );
+    }
     await _db.delete('listings', where: 'id = ?', whereArgs: [id]);
     await PhotoStore.delete(listing.front_photo);
     await PhotoStore.delete(listing.back_photo);

@@ -10,6 +10,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/data_loader.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/photo_box.dart';
+import '../../core/widgets/reserved_chip.dart';
 import '../../core/widgets/status_chip.dart';
 import '../listing/item_details_screen.dart';
 
@@ -259,8 +260,17 @@ class _SlotScreenState extends State<SlotScreen> {
               ],
             ),
           ),
-          if (listing.is_rare)
-            const StatusChip(label: 'Rare', tone: ChipTone.accent),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (listing.is_rare)
+                const StatusChip(label: 'Rare', tone: ChipTone.accent),
+              if (listing.is_rare && listing.is_reserved)
+                const SizedBox(height: 4),
+              ReservedChip(listing: listing),
+            ],
+          ),
         ],
       ),
     );
