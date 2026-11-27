@@ -103,6 +103,7 @@ class Listing {
     required this.buyer_count,
     required this.front_photo,
     required this.back_photo,
+    required this.reserved_by,
   });
 
   final int id;
@@ -124,6 +125,12 @@ class Listing {
   final int buyer_count;
   final String? front_photo;
   final String? back_photo;
+  final int? reserved_by;
+
+  bool get is_reserved => reserved_by != null;
+
+  bool reserved_for_other(int user_id) =>
+      reserved_by != null && reserved_by != user_id;
 
   String get title => '$year $series';
 
@@ -150,6 +157,7 @@ class Listing {
       buyer_count: as_int(map['buyer_count']),
       front_photo: map['front_photo'] as String?,
       back_photo: map['back_photo'] as String?,
+      reserved_by: map['reserved_by'] == null ? null : as_int(map['reserved_by']),
     );
   }
 }

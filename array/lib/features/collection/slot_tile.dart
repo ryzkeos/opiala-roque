@@ -13,6 +13,8 @@ class SlotTile extends StatelessWidget {
     required this.on_tap,
     this.empty = false,
     this.highlighted = false,
+    this.photo,
+    this.badge,
   });
 
   final CollectionSlot slot;
@@ -20,6 +22,8 @@ class SlotTile extends StatelessWidget {
   final VoidCallback on_tap;
   final bool empty;
   final bool highlighted;
+  final String? photo;
+  final String? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -37,13 +41,29 @@ class SlotTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '[${slot.index}]',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: highlighted ? scheme.primary : scheme.onSurfaceVariant,
-                ),
+              Row(
+                children: [
+                  Text(
+                    '[${slot.index}]',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: highlighted
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (badge != null)
+                    Text(
+                      badge!,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: scheme.primary,
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 4),
               Expanded(
@@ -57,6 +77,7 @@ class SlotTile extends StatelessWidget {
                         height: double.infinity,
                         radius: 10,
                         glyph_size: 26,
+                        photo: photo,
                       ),
                     ),
                     if (empty)

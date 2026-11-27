@@ -9,10 +9,11 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/data_loader.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/photo_box.dart';
+import '../../core/widgets/reserved_chip.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/stat_tile.dart';
 import '../../core/widgets/status_chip.dart';
-import '../collection/my_slot_screen.dart';
+import '../listing/listing_labels.dart';
 import '../listing/my_listing_screen.dart';
 import '../listing/post_item_screen.dart';
 import 'pending_orders_screen.dart';
@@ -294,9 +295,18 @@ class ListingRow extends StatelessWidget {
               ],
             ),
           ),
-          StatusChip(
-            label: listing_status_label(listing.status),
-            tone: listing_status_tone(listing.status),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StatusChip(
+                label: listing_status_label(listing.status),
+                tone: listing_status_tone(listing.status),
+              ),
+              if (listing.is_reserved && listing.status != ListingStatus.sold)
+                const SizedBox(height: 4),
+              ReservedChip(listing: listing),
+            ],
           ),
         ],
       ),
