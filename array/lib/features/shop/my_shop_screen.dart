@@ -58,6 +58,14 @@ class MyShopScreen extends StatelessWidget {
                     child: StatTile(
                       value: '${stats.active}',
                       label: 'Active listings',
+                      on_tap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const AllListingsScreen(
+                            status: ListingStatus.active,
+                            title: 'Active listings',
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -65,6 +73,7 @@ class MyShopScreen extends StatelessWidget {
                     child: StatTile(
                       value: '${stats.interested}',
                       label: 'Buyers',
+                      on_tap: () => AppScope.read(context).go_to_tab(2),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -73,6 +82,14 @@ class MyShopScreen extends StatelessWidget {
                       value: format_compact_php(stats.sales_total),
                       label: 'Sales',
                       highlight: true,
+                      on_tap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const AllListingsScreen(
+                            status: ListingStatus.sold,
+                            title: 'Sold items',
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -175,18 +192,32 @@ class MyShopScreen extends StatelessWidget {
 }
 
 class AllListingsScreen extends StatelessWidget {
-  const AllListingsScreen({super.key});
+  const AllListingsScreen({super.key, this.status, this.title = 'My listings'});
+
+  final ListingStatus? status;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('My listings')),
+      appBar: AppBar(title: Text(title)),
       body: DataLoader<List<Listing>>(
-        load: () {
+        load: () async {
           final state = AppScope.read(context);
-          return state.listings.by_seller(state.user_id);
+          final all = await state.listings.by_seller(state.user_id);
+          if (status == null) return all;
+          return all.where((item) => item.status == status).toList();
         },
         builder: (context, items) {
+          if (items.isEmpty) {
+            return const Center(
+              child: EmptyState(
+                icon: Icons.storefront_outlined,
+                title: 'Nothing here yet',
+                message: 'Items matching this view show up here.',
+              ),
+            );
+          }
           return ListView(
             padding: const EdgeInsets.fromLTRB(
               AppTheme.page_padding,

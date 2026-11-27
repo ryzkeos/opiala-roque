@@ -14,6 +14,7 @@ import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/user_avatar.dart';
 import '../chat/chat_screen.dart';
 import 'my_listing_screen.dart';
+import 'seller_listings_screen.dart';
 
 class _ItemData {
   const _ItemData(this.listing, this.saved);
@@ -240,6 +241,16 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
               ],
               const SizedBox(height: 14),
               AppCard(
+                on_tap: own
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => SellerListingsScreen(
+                            seller_id: listing.seller_id,
+                            seller_name: listing.seller_name,
+                          ),
+                        ),
+                      ),
                 child: Row(
                   children: [
                     UserAvatar(name: listing.seller_name, size: 46),
@@ -266,6 +277,11 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                         ],
                       ),
                     ),
+                    if (!own)
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: scheme.onSurfaceVariant,
+                      ),
                   ],
                 ),
               ),

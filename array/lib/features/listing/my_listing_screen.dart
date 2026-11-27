@@ -190,6 +190,12 @@ class _MyListingScreenState extends State<MyListingScreen> {
                       value: '${listing.buyer_count}',
                       label: 'Buyers',
                       highlight: true,
+                      on_tap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              ItemBuyersScreen(listing_id: listing.id),
+                        ),
+                      ),
                     ),
                   ),
                 ],

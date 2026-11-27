@@ -16,6 +16,7 @@ import '../../core/widgets/user_avatar.dart';
 import '../chat/chat_screen.dart';
 import '../listing/item_buyers_screen.dart';
 import '../listing/post_item_screen.dart';
+import '../shop/my_shop_screen.dart';
 import 'edit_profile_screen.dart';
 import 'wishlist_screen.dart';
 
@@ -100,7 +101,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                   Text(
-                    'Peso Collectors 0.2.0. All data stays on this phone.',
+                    'Peso Collector 0.2.1. All data stays on this phone.',
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -256,11 +257,33 @@ class ProfileScreen extends StatelessWidget {
       Row(
         children: [
           Expanded(
-            child: StatTile(value: '${data.stats.active}', label: 'Listings'),
+            child: StatTile(
+              value: '${data.stats.active}',
+              label: 'Listings',
+              on_tap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const AllListingsScreen(
+                    status: ListingStatus.active,
+                    title: 'Active listings',
+                  ),
+                ),
+              ),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: StatTile(value: '${data.stats.sold}', label: 'Sold'),
+            child: StatTile(
+              value: '${data.stats.sold}',
+              label: 'Sold',
+              on_tap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const AllListingsScreen(
+                    status: ListingStatus.sold,
+                    title: 'Sold items',
+                  ),
+                ),
+              ),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -268,6 +291,9 @@ class ProfileScreen extends StatelessWidget {
               value: '${data.purchases.length}',
               label: 'Bought',
               highlight: true,
+              on_tap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const PurchasesScreen()),
+              ),
             ),
           ),
         ],
@@ -365,11 +391,20 @@ class ProfileScreen extends StatelessWidget {
             child: StatTile(
               value: '${data.purchases.length}',
               label: 'Purchases',
+              on_tap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const PurchasesScreen()),
+              ),
             ),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: StatTile(value: '${data.wishlist}', label: 'Wishlist'),
+            child: StatTile(
+              value: '${data.wishlist}',
+              label: 'Wishlist',
+              on_tap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const WishlistScreen()),
+              ),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -377,6 +412,7 @@ class ProfileScreen extends StatelessWidget {
               value: '${data.chats}',
               label: 'Chats',
               highlight: true,
+              on_tap: () => AppScope.read(context).go_to_tab(2),
             ),
           ),
         ],

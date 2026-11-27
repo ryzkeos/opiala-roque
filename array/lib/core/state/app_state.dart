@@ -21,6 +21,7 @@ class AppState extends ChangeNotifier {
   Object? init_error;
   AppUser? user;
   int revision = 0;
+  int tab_index = 0;
   ThemeMode theme_mode = ThemeMode.system;
 
   bool get signed_in => user != null;
@@ -66,6 +67,7 @@ class AppState extends ChangeNotifier {
       password: password,
     );
     user = created;
+    tab_index = 0;
     await _prefs?.setInt(_session_key, created.id);
     _changed();
   }
@@ -73,12 +75,14 @@ class AppState extends ChangeNotifier {
   Future<void> sign_in(String email, String password) async {
     final found = await users.sign_in(email, password);
     user = found;
+    tab_index = 0;
     await _prefs?.setInt(_session_key, found.id);
     _changed();
   }
 
   Future<void> sign_out() async {
     user = null;
+    tab_index = 0;
     await _prefs?.remove(_session_key);
     _changed();
   }
@@ -106,9 +110,28 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
+  Future<void> change_password({
+    required String current_password,
+    required String new_password,
+  }) async {
+    final current = user;
+    if (current == null) return;
+    await users.change_password(
+      current.id,
+      current_password: current_password,
+      new_password: new_password,
+    );
+  }
+
   Future<void> set_theme_mode(ThemeMode mode) async {
     theme_mode = mode;
     await _prefs?.setString(_theme_key, mode.name);
+    notifyListeners();
+  }
+
+  void go_to_tab(int index) {
+    if (tab_index == index) return;
+    tab_index = index;
     notifyListeners();
   }
 

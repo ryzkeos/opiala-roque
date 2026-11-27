@@ -94,4 +94,62 @@ class UserRepository {
       whereArgs: [id],
     );
   }
+
+  Future<void> reset_password({
+    required String email,
+    required String mobile,
+    required String new_password,
+  }) async {
+    final rows = await _db.query(
+      'users',
+      where: 'email = ?',
+      whereArgs: [email.trim().toLowerCase()],
+      limit: 1,
+    );
+    final given = _digits(mobile);
+    if (rows.isEmpty || _digits(as_text(rows.first['mobile'])) != given) {
+      throw const AppException('Email and mobile number do not match.');
+    }
+    await _store_password(as_int(rows.first['id']), new_password);
+  }
+
+  Future<void> change_password(
+    int id, {
+    required String current_password,
+    required String new_password,
+  }) async {
+    final rows = await _db.query(
+      'users',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      throw const AppException('Account not found.');
+    }
+    final ok = PasswordHasher.verify(
+      current_password,
+      as_text(rows.first['salt']),
+      as_text(rows.first['password_hash']),
+    );
+    if (!ok) {
+      throw const AppException('Current password is incorrect.');
+    }
+    await _store_password(id, new_password);
+  }
+
+  Future<void> _store_password(int id, String password) async {
+    final salt = PasswordHasher.new_salt();
+    await _db.update(
+      'users',
+      {'salt': salt, 'password_hash': PasswordHasher.hash(password, salt)},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  String _digits(String value) {
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+    return digits.length > 10 ? digits.substring(digits.length - 10) : digits;
+  }
 }

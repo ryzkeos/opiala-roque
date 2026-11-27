@@ -82,6 +82,14 @@ JOIN users u ON u.id = l.seller_id
     return rows.map(Listing.fromMap).toList();
   }
 
+  Future<List<Listing>> active_by_seller(int seller_id) async {
+    final rows = await _db.rawQuery(
+      "$_select WHERE l.seller_id = ? AND l.status = 'active' ORDER BY l.created_at DESC",
+      [seller_id],
+    );
+    return rows.map(Listing.fromMap).toList();
+  }
+
   Future<Listing?> get(int id) async {
     final rows = await _db.rawQuery('$_select WHERE l.id = ?', [id]);
     if (rows.isEmpty) return null;

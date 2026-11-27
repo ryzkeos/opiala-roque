@@ -8,11 +8,13 @@ class StatTile extends StatelessWidget {
     required this.value,
     required this.label,
     this.highlight = false,
+    this.on_tap,
   });
 
   final String value;
   final String label;
   final bool highlight;
+  final VoidCallback? on_tap;
 
   @override
   Widget build(BuildContext context) {
@@ -21,30 +23,36 @@ class StatTile extends StatelessWidget {
     final value_color = highlight ? scheme.onPrimary : scheme.onSurface;
     final label_color =
         highlight ? scheme.onPrimary.withAlpha(210) : scheme.onSurfaceVariant;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-      decoration: BoxDecoration(
-        color: background,
+    return Material(
+      color: background,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radius_card),
-        border: Border.all(color: highlight ? scheme.primary : scheme.outline),
+        side: BorderSide(color: highlight ? scheme.primary : scheme.outline),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: value_color,
+      child: InkWell(
+        onTap: on_tap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: value_color,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(height: 2),
+              Text(label, style: TextStyle(fontSize: 12, color: label_color)),
+            ],
           ),
-          const SizedBox(height: 2),
-          Text(label, style: TextStyle(fontSize: 12, color: label_color)),
-        ],
+        ),
       ),
     );
   }

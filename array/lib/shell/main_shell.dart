@@ -8,15 +8,8 @@ import '../features/home/home_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/shop/my_shop_screen.dart';
 
-class MainShell extends StatefulWidget {
+class MainShell extends StatelessWidget {
   const MainShell({super.key});
-
-  @override
-  State<MainShell> createState() => _MainShellState();
-}
-
-class _MainShellState extends State<MainShell> {
-  int _index = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -31,12 +24,12 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       body: IndexedStack(
         key: ValueKey('stack_${seller ? 'seller' : 'buyer'}_${state.user_id}'),
-        index: _index,
+        index: state.tab_index,
         children: pages,
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
+        selectedIndex: state.tab_index,
+        onDestinationSelected: state.go_to_tab,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
