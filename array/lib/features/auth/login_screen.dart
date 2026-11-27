@@ -148,6 +148,25 @@ class _LoginScreenState extends State<LoginScreen> {
                           : const Icon(Icons.login_rounded),
                       label: const Text('Log in'),
                     ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Google sign-in is not connected yet.',
+                              ),
+                            ),
+                          ),
+                      icon: const Text(
+                        'G',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      label: const Text('Continue with Google'),
+                    ),
                     const SizedBox(height: 20),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
