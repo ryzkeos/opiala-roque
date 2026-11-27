@@ -17,6 +17,8 @@ Features:
 - photos from camera or gallery, stored in app storage
 - chat per item between buyer and seller, photo messages, unread dots, mark as paid and mark as sold
 - payment is manual (gcash or bank transfer arranged in chat), the seller confirms it
+- array slots: every seller owns a fixed array of 12 slots and each slot holds exactly one item. a taken slot cannot take a second item until the first is sold or removed
+- reserve lock: the first buyer to tap buy now owns the item. everyone else sees it as reserved and cannot avail or chat to buy it. it reopens only if the buyer (before payment) or the seller cancels the order. while reserved, the seller cannot edit or delete the listing
 - forgot password (email and mobile match) and change password, all stored locally
 - light and dark theme, deep green and gold palette
 
@@ -39,9 +41,9 @@ The github actions workflow `build array apk` runs the same steps on every push 
 ## Usage
 
 - sign up, pick buyer or seller, switch roles anytime from the profile screen
-- seller: post an item from the shop or collection tab, open a listing to edit, publish a draft, view buyers or mark it sold
+- seller: tap an empty slot in the collection tab to claim it and post an item, tap a filled slot to manage it, publish a draft, view buyers or mark it sold
 - buyer: open a slot from the collection tab or search on home, then chat with the seller or buy now
-- seller chat: after a buyer avails, tap mark as paid when the payment arrives, then mark as sold
+- seller chat: after a buyer avails, tap mark as paid when the payment arrives, then mark as sold. either side can cancel an open order from the chat to release the item
 - tap the stat tiles on the shop and profile screens to jump to listings, sold items, purchases, wishlist or chats
 - tap the seller card on an item to see all of that seller's listings
 - settings (gear icon on profile): system, light or dark theme
@@ -71,6 +73,7 @@ Published: 2026-11-27
 
 ## Version history
 
+- v0.3.0: array behavior: one item per seller slot, reserve lock on buy now, cancel order, google sign-in button with not connected toast
 - v0.2.1: app name fixed to Peso Collector, forgot and change password, tappable stat tiles, seller listings screen
 - v0.2: real local app with sqlite storage, accounts, photos, chat and payment flow, no mock data
 - v0.1: ui prototype from the mid fidelity wireframes, mock data, apk build workflow
