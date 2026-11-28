@@ -64,5 +64,6 @@ Log in as the admin, check the settings, add the collectors and the items, and s
 
 - The phone database is not encrypted. The session token uses secure storage.
 - The queue numbers, the boards and the call order come from the shared package in `queue/shared`, which both the server and the app use.
+- Check the shared components in `queue/frontend/lib/components/common` before adding new ones. They include the popover, the date and time fields, the dropdown, the rows, the card grids and the short button labels.
 - Database changes go in a new entry in `_MIGRATIONS`.
 - The local files, the databases and the uploads are not committed.
