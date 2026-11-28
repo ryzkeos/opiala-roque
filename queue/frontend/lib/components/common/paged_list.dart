@@ -11,6 +11,7 @@ import 'app_icon.dart';
 import 'async_view.dart';
 import 'layout.dart';
 import 'states.dart';
+import 'justify_row.dart';
 
 List<Map<String, Object?>> rows_of(Object? value) => [
   for (final row in (value as List? ?? const []))
@@ -102,6 +103,7 @@ class _PagedListState extends State<PagedList> {
         Padding(
           padding: const EdgeInsets.only(bottom: Spacing.SM),
           child: SegmentBar(
+            justify: MainAxisAlignment.center,
             options: {
               '': 'All',
               for (final status in widget.statuses) status: label_of(status),
@@ -140,7 +142,8 @@ class _PagedListState extends State<PagedList> {
                     textAlign: TextAlign.center,
                   ),
                 ),
-                ActionRow(
+                JustifyRow(
+                  justify: RowJustify.between,
                   children: [
                     AppButton(
                       'Previous',

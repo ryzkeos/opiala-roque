@@ -5,6 +5,7 @@ import '../../theme/tokens.dart';
 import 'app_button.dart';
 import 'app_icon.dart';
 import 'states.dart';
+import 'justify_row.dart';
 
 class PageBody extends StatelessWidget {
   const PageBody({super.key, required this.children, this.on_refresh});
@@ -368,31 +369,10 @@ class StatGrid extends StatelessWidget {
   final List<(String, String, VoidCallback?)> stats;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, limits) {
-      final columns = limits.maxWidth < Sizes.PHONE_BREAKPOINT ? 2 : 3;
-      final rows = <Widget>[];
-      for (var start = 0; start < stats.length; start += columns) {
-        final slice = stats.skip(start).take(columns).toList();
-        rows.add(
-          Padding(
-            padding: const EdgeInsets.only(bottom: Spacing.SM),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < slice.length; i++) ...[
-                    if (i > 0) const SizedBox(width: Spacing.SM),
-                    Expanded(child: _tile(context, slice[i])),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        );
-      }
-      return Column(children: rows);
-    },
+  Widget build(BuildContext context) => CardGrid(
+    justify: RowJustify.around,
+    min_width: Sizes.CARD_BASIS,
+    children: [for (final stat in stats) _tile(context, stat)],
   );
 
   Widget _tile(BuildContext context, (String, String, VoidCallback?) stat) {
@@ -416,6 +396,8 @@ class StatGrid extends StatelessWidget {
             ),
             Text(
               format_text(label),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
@@ -431,7 +413,9 @@ class SegmentBar extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.on_select,
+    this.justify = MainAxisAlignment.spaceAround,
   });
+  final MainAxisAlignment justify;
   final Map<String, String> options;
   final String selected;
   final ValueChanged<String> on_select;
@@ -443,12 +427,14 @@ class SegmentBar extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(minWidth: limits.maxWidth),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          mainAxisAlignment: justify,
           children: [
             for (final entry in options.entries)
               Padding(
                 padding: const EdgeInsets.only(right: Spacing.XS),
                 child: ChoiceChip(
+                  showCheckmark: false,
+                  avatar: entry.key == selected ? const AppIcon('check') : null,
                   label: Text(entry.value),
                   selected: entry.key == selected,
                   onSelected: (_) => on_select(entry.key),

@@ -7,6 +7,7 @@ import '../../components/common/async_view.dart';
 import '../../components/common/dynamic_form.dart';
 import '../../components/common/layout.dart';
 import '../../state/app_scope.dart';
+import '../../components/common/justify_row.dart';
 
 const CONFIRM_PASSWORD_FIELD = FieldSpec(
   'confirm_password',
@@ -48,12 +49,17 @@ class RegisterPage extends StatelessWidget {
             ...PROFILE_FIELDS,
           ],
           footer: [
-            AppButton(
-              'Read Privacy Notice',
-              tone: ButtonTone.text,
-              on_press: () => show_text_modal(context, 'Privacy Notice', [
-                '${config['privacy_notice']}',
-              ]),
+            JustifyRow(
+              justify: RowJustify.between,
+              children: [
+                AppButton(
+                  'Read Privacy Notice',
+                  tone: ButtonTone.text,
+                  on_press: () => show_text_modal(context, 'Privacy Notice', [
+                    '${config['privacy_notice']}',
+                  ]),
+                ),
+              ],
             ),
           ],
           consent_label: 'I Accept the Privacy Notice',

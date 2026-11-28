@@ -12,6 +12,7 @@ import '../pages/queue/queue_forms.dart';
 import '../state/app_scope.dart';
 import 'record_config.dart';
 import 'record_pages.dart';
+import '../components/common/justify_row.dart';
 
 List<Widget> record_extras(
   BuildContext context,
@@ -30,11 +31,13 @@ List<Widget> record_extras(
           ((record['pending_centavos'] as int?) ?? 0);
       final can_collect = status == 'approved' && open_balance > 0;
       return [
-        ActionRow(
+        JustifyRow(
+          justify: RowJustify.between,
           children: [
             if (role == Role.collector && can_collect)
               AppButton(
                 'Record Payment',
+                short_label: 'Pay',
                 icon: 'cash',
                 on_press: () => open_payment_form(
                   context,
@@ -49,6 +52,7 @@ List<Widget> record_extras(
             if (can_collect)
               AppButton(
                 'Request Visit',
+                short_label: 'Visit',
                 icon: 'map',
                 tone: ButtonTone.secondary,
                 on_press: () async {
@@ -60,6 +64,7 @@ List<Widget> record_extras(
             if (can_collect || status == 'paid')
               AppButton(
                 'Get Queue Number',
+                short_label: 'Queue',
                 icon: 'ticket',
                 tone: ButtonTone.secondary,
                 on_press: () async {
@@ -83,11 +88,13 @@ List<Widget> record_extras(
               : record['status'] == 'serving' &&
                     record['purpose'] == 'pay_order');
       return [
-        ActionRow(
+        JustifyRow(
+          justify: RowJustify.between,
           children: [
             if (can_record)
               AppButton(
                 'Record Payment',
+                short_label: 'Pay',
                 icon: 'cash',
                 on_press: () async {
                   var open_centavos = record['balance_centavos'] as int?;
@@ -191,10 +198,12 @@ List<Widget> _user_extras(
   final stats = record['stats'] as Map? ?? const {};
   final is_payer = record['role'] == 'payer';
   return [
-    ActionRow(
+    JustifyRow(
+      justify: RowJustify.between,
       children: [
         AppButton(
           'Edit Details',
+          short_label: 'Edit',
           icon: 'edit',
           tone: ButtonTone.secondary,
           on_press: () async {
@@ -213,6 +222,7 @@ List<Widget> _user_extras(
         if (record['id'] != AppScope.of(context).user_id)
           AppButton(
             'Reset Password',
+            short_label: 'Reset',
             tone: ButtonTone.secondary,
             on_press: () async {
               final is_saved = await show_form_modal(

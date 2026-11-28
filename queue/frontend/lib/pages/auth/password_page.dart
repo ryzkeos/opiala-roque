@@ -8,6 +8,7 @@ import '../../components/common/toast.dart';
 import '../../state/app_scope.dart';
 import 'login_page.dart';
 import 'register_page.dart';
+import '../../components/common/justify_row.dart';
 
 class PasswordPage extends StatelessWidget {
   const PasswordPage({super.key, this.is_forced = false});
@@ -56,7 +57,16 @@ class PasswordPage extends StatelessWidget {
       subtitle: 'Replace your temporary password to continue',
       children: [
         form,
-        AppButton('Log Out', tone: ButtonTone.text, on_press: session.logout),
+        JustifyRow(
+          justify: RowJustify.between,
+          children: [
+            AppButton(
+              'Log Out',
+              tone: ButtonTone.text,
+              on_press: session.logout,
+            ),
+          ],
+        ),
       ],
     );
   }
