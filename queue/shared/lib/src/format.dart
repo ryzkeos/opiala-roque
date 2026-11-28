@@ -89,7 +89,7 @@ int? parse_money(String input) {
 String money_input(int centavos) =>
     '${centavos ~/ 100}.${(centavos % 100).toString().padLeft(2, '0')}';
 
-const _MONTHS = [
+const SHORT_MONTHS = [
   'Jan',
   'Feb',
   'Mar',
@@ -109,7 +109,7 @@ String format_date(Object? value) {
   final parsed = DateTime.tryParse(value);
   if (parsed == null) return 'Not Set';
   final date = value.length > 10 ? parsed.toLocal() : parsed;
-  return '${_MONTHS[date.month - 1]} ${date.day}, ${date.year}';
+  return '${SHORT_MONTHS[date.month - 1]} ${date.day}, ${date.year}';
 }
 
 String format_date_time(Object? value) {
@@ -135,4 +135,71 @@ String full_name(Map<String, Object?> user) {
     user['last_name'],
     if (suffix != null && suffix != 'none') label_of(suffix),
   ].where((part) => part != null && '$part'.isNotEmpty).join(' ');
+}
+
+const LONG_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+const SHORT_WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const _LONG_WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+String day_label(DateTime day) =>
+    '${_LONG_WEEKDAYS[day.weekday % 7]}, ${LONG_MONTHS[day.month - 1]} '
+    '${day.day}, ${day.year}';
+
+int days_in_month(int year, int month) => DateTime.utc(year, month + 1, 0).day;
+
+DateTime add_months(DateTime day, int months) {
+  final first = DateTime.utc(day.year, day.month + months);
+  final last_day = days_in_month(first.year, first.month);
+  return DateTime.utc(
+      first.year, first.month, day.day > last_day ? last_day : day.day);
+}
+
+List<DateTime> month_grid(int year, int month) {
+  final first = DateTime.utc(year, month);
+  return [
+    for (var i = 0; i < 42; i++)
+      DateTime.utc(year, month, 1 - first.weekday % 7 + i),
+  ];
+}
+
+(int, int)? parse_time(String? value) {
+  final match = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$').firstMatch(value ?? '');
+  if (match == null) return null;
+  return (int.parse(match.group(1)!), int.parse(match.group(2)!));
+}
+
+String to_24_hour(int hour_12, int minute, bool is_pm) {
+  final hour = hour_12 % 12 + (is_pm ? 12 : 0);
+  return '${hour.toString().padLeft(2, '0')}:'
+      '${minute.toString().padLeft(2, '0')}';
+}
+
+String format_time(String? value) {
+  final time = parse_time(value);
+  if (time == null) return 'Not Set';
+  final (hour, minute) = time;
+  final hour_12 = hour % 12 == 0 ? 12 : hour % 12;
+  return '$hour_12:${minute.toString().padLeft(2, '0')} '
+      '${hour < 12 ? 'AM' : 'PM'}';
 }
