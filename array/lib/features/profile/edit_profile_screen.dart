@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/label_text.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
