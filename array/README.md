@@ -4,26 +4,33 @@ Buy and sell Philippine peso bills and coins.
 
 ## About
 
-Peso Collector is a marketplace app for collectors of Philippine peso bills and coins. Buyers browse a slotted collection, open item details, chat with sellers and avail items. Sellers post items with real photos, track the interested buyers per item and confirm the payment from the chat.
+Peso Collector is a marketplace app for collectors of Philippine peso bills and coins. Buyers browse a slotted collection, open item details, chat with sellers and avail items. Sellers post items with real photos, track interested buyers per item and confirm payment from chat.
 
-The app is built with Flutter and targets Android. It runs fully on the device: the accounts, the listings, the photos and the chats are stored locally, with no server and no mock data. Every account on the same phone shares one marketplace, so a seller can sign up, post items, sign out, and a buyer can then sign up and avail them.
+The app is built with Flutter and targets Android. It runs fully on the device: accounts, listings, photos and chats are stored locally, with no server and no mock data. Every account on the same phone shares one marketplace, so you can sign up as a seller, post items, log out, then sign up as a buyer and avail them.
 
-The roles are buyer and seller and they can be switched at any time from the profile. The seller side has the shop dashboard, the collection grid, the post, the edit, the publish of drafts, the mark sold, the delete and the buyers per item. The buyer side has the search and the filters, the featured and the rare items, the collection grid by slot, the item details with the front and back photos, the wishlist, the buy now and the purchases with the payment status. The photos come from the camera or the gallery and are stored in the app storage.
+Features:
 
-The collection is an array. Every seller owns a fixed array of twelve slots and each slot holds exactly one item, so a taken slot cannot take a second item until the first is sold or removed. The first buyer to tap buy now owns the item through a reserve lock: everyone else sees it as reserved and cannot avail or chat to buy it. It reopens only if the buyer cancels before payment or the seller cancels the order, and while it is reserved the seller cannot edit or delete the listing.
+- sign up and log in with a local account, salted and hashed password, session kept between launches
+- role select (buyer or seller), chosen once per account
+- seller: shop dashboard, my collection grid, post, edit, publish drafts, mark sold, delete, buyers per item
+- buyer: search and filters, featured and rare items, collection grid by slot, item details with front and back photos, wishlist, buy now, purchases with payment status
+- photos from camera or gallery, stored in app storage
+- chat per item between buyer and seller, photo messages, unread dots, mark as paid and mark as sold
+- payment is manual (gcash or bank transfer arranged in chat), the seller confirms it
+- array slots: every seller owns a fixed array of 12 slots and each slot holds exactly one item. a taken slot cannot take a second item until the first is sold or removed
+- reserve lock: the first buyer to tap buy now owns the item. everyone else sees it as reserved and cannot avail or chat to buy it. it reopens only if the buyer (before payment) or the seller cancels the order. while reserved, the seller cannot edit or delete the listing
+- forgot password (email and mobile match) and change password, all stored locally
+- settings screen holds edit profile, wishlist, manage purchases, appearance and log out
+- text rules: labels are title case, titles stay on one line and slide back and forth when too long, long descriptions and chat messages stop at three lines with an ellipsis, button and filter rows fill the parent width and scroll sideways when too narrow
+- light and dark theme, deep green and gold palette
 
-The chat is per item and runs between the buyer and the seller, with photo messages, unread dots, the mark as paid and the mark as sold. The payment is manual, a gcash or a bank transfer arranged in the chat, and the seller confirms it. The forgot password and the change password match the email and the mobile and are stored locally. The light and the dark theme use a deep green and gold palette.
-
-Text rules: labels are title case, titles stay on one line and slide back and forth when too long, long descriptions and chat messages stop at three lines with an ellipsis, button and filter rows fill the parent width and scroll sideways when too narrow.
-
-The settings screen holds edit profile, wishlist, manage purchases, appearance and log out. The shop sales tile shows the total in pesos, labelled Sales (PHP).
-
-The code is split into the core with the data models, the repositories, the database schema, the password hashing, the photo storage, the app state, the theme and the shared widgets, the features with the auth, the home, the collection, the listing, the chat, the profile and the shop, and the shell with the bottom navigation. The unit tests sit in the test folder and the Android setup script in the scripts folder. The setup script creates the Android project and sets the installed app name to Peso Collector, so it runs instead of calling flutter create by hand. The GitHub Actions workflow builds the apk on every push and uploads it as the PesoCollector.apk artifact.
+The code sits in `lib/core` for the data, the database, the security, the storage, the state and the theme, in `lib/features` for the auth, home, collection, listing, chat, profile and shop screens, and in `lib/shell` for the bottom navigation. The unit tests are in `test` and the Android project setup script is in `scripts`.
 
 ## Credits
 
 - Author: ryzkeos
-- Published: November 27, 2026
+- Published: November 28, 2026
+- Part of the Arkeos ecosystem
 - Built with: Flutter, Dart, Android, SQLite
 
 ## Version history
@@ -46,12 +53,12 @@ The code is split into the core with the data models, the repositories, the data
 
 - Added the array slots: every seller owns twelve slots and each slot holds one item.
 - Added the reserve lock on buy now, with the cancel order flow that releases the item.
-- Added the reserved state on the slot tile and the listing labels.
 - Added the google sign-in button with the not connected toast.
 
-### v0.3.1 (2026-11-27)
+### v0.3.1 (2026-11-28)
 
-- Added the settings screen with edit profile, wishlist, manage purchases, appearance and log out.
+- Added the settings screen with the edit profile, the wishlist, the manage purchases, the appearance and the log out.
 - Added the one-line marquee titles, the three-line limits and the title case labels.
 - Added the full-width button and filter rows.
-- Added the sales tile showing the total in pesos (Sales PHP).
+- Added the sales tile showing the total in pesos.
+- Fixed the shop app bar and removed the unused imports.
