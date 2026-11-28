@@ -41,7 +41,7 @@ class MyShopScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(appBar: AppBar(title: const Text('My Shop')),),
+      appBar: AppBar(title: const Text('My Shop')),
       body: DataLoader<_ShopData>(
         load: () => _load(context),
         builder: (context, data) {
