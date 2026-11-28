@@ -58,20 +58,7 @@ Government ID numbers, card numbers and birth dates are not collected. The prior
 
 The server is a Dart program with a SQLite database in `backend/data`, it listens on `0.0.0.0:8080` and it reads its settings from environment variables. The app is a Flutter Android app with a local SQLite database, and the shared package holds the rules, the statuses, the forms, the money and date formatting, the queue calling order and the offline send rules.
 
-Dates are picked on the app's own calendar, which opens as a bottom sheet on phones. With a keyboard, the arrows move by day or week, page up and page down move by month, enter selects and escape closes only the picker. Groups of buttons stay on one line and use shorter labels on narrow screens. The status filter row scrolls sideways inside its own box when it does not fit.
-
-## Shared resources
-
-Check these before adding new code. The shared rules are in `shared/lib/src/`, the theme is in `frontend/lib/theme/` and the shared components are in `frontend/lib/components/common/`.
-
-| Need | Component | File |
-| --- | --- | --- |
-| anchored popover or phone bottom sheet | `show_popover` | `popover.dart` |
-| date field | `DateField` | `date_field.dart` |
-| time field, date with time field | `TimeField`, `DateTimeField` | `time_field.dart` |
-| dropdown with its own arrow | `SelectMenu` | `select_menu.dart` |
-| rows and card grids of same type items | `JustifyRow`, `CardGrid` | `justify_row.dart` |
-| long and short labels | `ResponsiveLabel` | `responsive_label.dart` |
+The app has its own calendar for picking dates, and it opens as a bottom sheet on a phone. With a keyboard, the arrow keys move by day or week, page up and page down change the month, enter picks the date and escape closes only the calendar. On narrow screens, the buttons stay on one line with shorter labels, and the status filters scroll sideways when they do not fit.
 
 ## Credits
 
