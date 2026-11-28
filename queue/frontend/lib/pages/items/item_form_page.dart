@@ -4,6 +4,7 @@ import 'package:queue_shared/queue_shared.dart';
 
 import '../../components/common/app_button.dart';
 import '../../components/common/dynamic_form.dart';
+import '../../components/common/justify_row.dart';
 import '../../components/common/layout.dart';
 import '../../components/common/photo_view.dart';
 import '../../components/common/toast.dart';
@@ -36,19 +37,21 @@ class _ItemFormPageState extends State<ItemFormPage> {
     setState(() => is_front ? _front_id = id : _back_id = id);
   }
 
-  Widget _photo(String label, int? upload_id, bool is_front) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PhotoView(upload_id, label: label, height: 120),
-        const SizedBox(height: Spacing.SM),
-        AppButton(
-          label,
-          tone: ButtonTone.secondary,
-          on_press: () => _choose(is_front),
-        ),
-      ],
-    ),
+  Widget _photo(String label, int? upload_id, bool is_front) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PhotoView(upload_id, label: label, height: 120),
+      JustifyRow(
+        justify: RowJustify.between,
+        children: [
+          AppButton(
+            label,
+            tone: ButtonTone.secondary,
+            on_press: () => _choose(is_front),
+          ),
+        ],
+      ),
+    ],
   );
 
   @override
@@ -70,10 +73,10 @@ class _ItemFormPageState extends State<ItemFormPage> {
                 'max_per_buyer': 1,
               },
           footer: [
-            Row(
+            CardGrid(
+              min_width: Sizes.PHOTO_BASIS,
               children: [
                 _photo('Front Photo', _front_id, true),
-                const SizedBox(width: Spacing.SM),
                 _photo('Back Photo', _back_id, false),
               ],
             ),

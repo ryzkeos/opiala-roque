@@ -95,7 +95,7 @@ class _AppTextFieldState extends State<AppTextField> {
   }
 }
 
-class PickerField extends StatelessWidget {
+class PickerField extends StatefulWidget {
   const PickerField({
     super.key,
     required this.label,
@@ -103,32 +103,47 @@ class PickerField extends StatelessWidget {
     required this.icon,
     required this.on_tap,
     this.error,
+    this.focus_node,
+    this.is_expanded = false,
   });
   final String label;
   final String? value;
   final String icon;
   final VoidCallback on_tap;
   final String? error;
+  final FocusNode? focus_node;
+  final bool is_expanded;
+
+  @override
+  State<PickerField> createState() => _PickerFieldState();
+}
+
+class _PickerFieldState extends State<PickerField> {
+  bool _has_focus = false;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    expanded: widget.is_expanded,
     child: InkWell(
-      onTap: on_tap,
+      focusNode: widget.focus_node,
+      onTap: widget.on_tap,
+      onFocusChange: (has_focus) => setState(() => _has_focus = has_focus),
       borderRadius: BorderRadius.circular(Radii.MEDIUM),
       child: InputDecorator(
-        isEmpty: value == null,
+        isFocused: _has_focus,
+        isEmpty: widget.value == null,
         decoration: field_decoration(
-          label,
-          error: error,
+          widget.label,
+          error: widget.error,
           suffix: Padding(
             padding: const EdgeInsets.all(Spacing.MD),
-            child: AppIcon(icon),
+            child: AppIcon(widget.icon),
           ),
         ),
-        child: value == null
+        child: widget.value == null
             ? null
-            : Text(value!, maxLines: 1, overflow: TextOverflow.ellipsis),
+            : Text(widget.value!, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
     ),
   );

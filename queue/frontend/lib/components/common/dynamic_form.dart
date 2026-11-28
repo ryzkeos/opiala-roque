@@ -8,6 +8,8 @@ import 'app_dialogs.dart';
 import 'app_icon.dart';
 import 'app_text_field.dart';
 import 'toast.dart';
+import 'justify_row.dart';
+import 'date_field.dart';
 
 class DynamicForm extends StatefulWidget {
   const DynamicForm({
@@ -147,19 +149,6 @@ class _DynamicFormState extends State<DynamicForm> {
     if (picked != null && mounted) setState(() => _values[spec.key] = picked);
   }
 
-  Future<void> _pick_date(FieldSpec spec) async {
-    final current = DateTime.tryParse('${_values[spec.key] ?? ''}');
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: current ?? DateTime.now(),
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null && mounted) {
-      setState(() => _values[spec.key] = iso_day(picked));
-    }
-  }
-
   Widget _field(FieldSpec spec) {
     final label = spec.required ? spec.label : '${spec.label} (Optional)';
     final error = _errors[spec.key];
@@ -176,12 +165,12 @@ class _DynamicFormState extends State<DynamicForm> {
           on_tap: () => _pick_choice(spec),
         );
       case FieldKind.date:
-        return PickerField(
+        return DateField(
           label: label,
           error: error,
-          icon: 'calendar',
-          value: value == null ? null : format_date(value),
-          on_tap: () => _pick_date(spec),
+          value: value as String?,
+          can_clear: !spec.required,
+          on_change: (next) => setState(() => _values[spec.key] = next),
         );
       case FieldKind.boolean:
         return SwitchListTile(
@@ -225,7 +214,12 @@ class _DynamicFormState extends State<DynamicForm> {
           onChanged: (next) => setState(() => _has_consent = next ?? false),
         ),
       const SizedBox(height: Spacing.SM),
-      AppButton(widget.submit_label, tone: widget.tone, on_press: _submit),
+      JustifyRow(
+        justify: RowJustify.between,
+        children: [
+          AppButton(widget.submit_label, tone: widget.tone, on_press: _submit),
+        ],
+      ),
     ],
   );
 }

@@ -19,6 +19,7 @@ const _PATHS = <String, String>{
   'back': 'M15 6 L9 12 L15 18',
   'arrow_up': 'M12 20 L12 4 M6 10 L12 4 L18 10',
   'arrow_down': 'M12 4 L12 20 M6 14 L12 20 L18 14',
+  'clock': 'O 12 12 9 M12 7 L12 12 L16 14',
   'calendar': 'M4 6 L20 6 L20 20 L4 20 Z M4 10 L20 10 M8 3 L8 8 M16 3 L16 8',
   'eye': 'M2 12 C7 4 17 4 22 12 C17 20 7 20 2 12 Z O 12 12 3',
   'eye_off': 'M2 12 C7 4 17 4 22 12 C17 20 7 20 2 12 Z M4 4 L20 20',

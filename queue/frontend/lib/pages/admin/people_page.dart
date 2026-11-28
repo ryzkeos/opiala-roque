@@ -10,6 +10,7 @@ import '../../resources/record_pages.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
 import '../auth/register_page.dart';
+import '../../components/common/justify_row.dart';
 
 class PeoplePage extends StatefulWidget {
   const PeoplePage({super.key});
@@ -94,7 +95,10 @@ class _PeoplePageState extends State<PeoplePage> {
         on_select: (value) => setState(() => _role = value),
       ),
       const SizedBox(height: Spacing.SM),
-      AppButton('Add Account', icon: 'plus', on_press: _add),
+      JustifyRow(
+        justify: RowJustify.between,
+        children: [AppButton('Add Account', icon: 'plus', on_press: _add)],
+      ),
       const SizedBox(height: Spacing.MD),
       RecordList(
         ACCOUNTS,

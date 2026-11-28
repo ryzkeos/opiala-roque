@@ -7,6 +7,7 @@ import '../../components/common/layout.dart';
 import '../../components/common/states.dart';
 import '../../services/local_db.dart';
 import '../../state/app_scope.dart';
+import '../../components/common/justify_row.dart';
 
 class SyncPage extends StatelessWidget {
   const SyncPage({super.key});
@@ -21,7 +22,16 @@ class SyncPage extends StatelessWidget {
           'These records are only on this device until they are sent',
           icon: 'offline',
         ),
-        AppButton('Send Now', icon: 'refresh', on_press: session.sync.flush),
+        JustifyRow(
+          justify: RowJustify.between,
+          children: [
+            AppButton(
+              'Send Now',
+              icon: 'refresh',
+              on_press: session.sync.flush,
+            ),
+          ],
+        ),
         FutureBuilder<List<OutboxRecord>>(
           future: session.db.pending(session.user_id ?? 0),
           builder: (context, snapshot) {
@@ -50,10 +60,12 @@ class SyncPage extends StatelessWidget {
                   ),
                   if (record.last_error != null) ...[
                     NoticeBanner(record.last_error!),
-                    ActionRow(
+                    JustifyRow(
+                      justify: RowJustify.between,
                       children: [
                         AppButton(
                           'Try Again',
+                          short_label: 'Retry',
                           tone: ButtonTone.secondary,
                           on_press: () async {
                             await session.db.retry(record.id);
