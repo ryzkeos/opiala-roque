@@ -9,6 +9,7 @@ import '../../services/api_client.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
 import 'register_page.dart';
+import '../../components/common/justify_row.dart';
 
 class AuthFrame extends StatelessWidget {
   const AuthFrame({
@@ -130,21 +131,34 @@ class _LoginPageState extends State<LoginPage> {
         error: _error,
         on_submit: _log_in,
       ),
-      AppButton('Log In', on_press: _log_in),
-      const SizedBox(height: Spacing.SM),
-      AppButton(
-        'Create Buyer Account',
-        tone: ButtonTone.secondary,
-        on_press: () async {
-          Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => const RegisterPage()));
-        },
+      JustifyRow(
+        justify: RowJustify.between,
+        children: [AppButton('Log In', on_press: _log_in)],
       ),
-      AppButton(
-        'Server Address',
-        tone: ButtonTone.text,
-        on_press: _change_server,
+      const SizedBox(height: Spacing.SM),
+      JustifyRow(
+        justify: RowJustify.between,
+        children: [
+          AppButton(
+            'Create Buyer Account',
+            tone: ButtonTone.secondary,
+            on_press: () async {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const RegisterPage()),
+              );
+            },
+          ),
+        ],
+      ),
+      JustifyRow(
+        justify: RowJustify.between,
+        children: [
+          AppButton(
+            'Server Address',
+            tone: ButtonTone.text,
+            on_press: _change_server,
+          ),
+        ],
       ),
     ],
   );

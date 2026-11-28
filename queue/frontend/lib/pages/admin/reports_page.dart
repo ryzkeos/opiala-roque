@@ -3,13 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:queue_shared/queue_shared.dart';
 
 import '../../components/common/app_button.dart';
-import '../../components/common/app_text_field.dart';
+import '../../components/common/date_field.dart';
 import '../../components/common/async_view.dart';
 import '../../components/common/layout.dart';
 import '../../components/common/paged_list.dart';
 import '../../components/common/toast.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
+import '../../components/common/justify_row.dart';
 
 class ReportsPage extends StatefulWidget {
   const ReportsPage({super.key});
@@ -22,20 +23,14 @@ class _ReportsPageState extends State<ReportsPage> {
   String _from = iso_day(DateTime.now());
   String _to = iso_day(DateTime.now());
 
-  Future<void> _pick(bool is_from) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.parse(is_from ? _from : _to),
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-    );
-    if (picked == null || !mounted) return;
+  void _set_date(bool is_from, String? date) {
+    if (date == null) return;
     setState(() {
       if (is_from) {
-        _from = iso_day(picked);
+        _from = date;
         if (_to.compareTo(_from) < 0) _to = _from;
       } else {
-        _to = iso_day(picked);
+        _to = date;
         if (_to.compareTo(_from) < 0) _from = _to;
       }
     });
@@ -73,20 +68,20 @@ class _ReportsPageState extends State<ReportsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: PickerField(
+            child: DateField(
               label: 'From',
-              value: format_date(_from),
-              icon: 'calendar',
-              on_tap: () => _pick(true),
+              value: _from,
+              can_clear: false,
+              on_change: (date) => _set_date(true, date),
             ),
           ),
           const SizedBox(width: Spacing.SM),
           Expanded(
-            child: PickerField(
+            child: DateField(
               label: 'To',
-              value: format_date(_to),
-              icon: 'calendar',
-              on_tap: () => _pick(false),
+              value: _to,
+              can_clear: false,
+              on_change: (date) => _set_date(false, date),
             ),
           ),
         ],
@@ -158,11 +153,13 @@ class _ReportsPageState extends State<ReportsPage> {
         },
       ),
       const SectionHead('Export'),
-      ActionRow(
+      JustifyRow(
+        justify: RowJustify.between,
         children: [
           for (final type in const ['transactions', 'payments', 'orders'])
             AppButton(
               'Copy ${label_of(type)} CSV',
+              short_label: label_of(type),
               tone: ButtonTone.secondary,
               on_press: () => _copy_csv(type),
             ),

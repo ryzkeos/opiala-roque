@@ -12,6 +12,7 @@ import '../../components/common/toast.dart';
 import '../../services/api_client.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
+import '../../components/common/justify_row.dart';
 
 class PaymentTarget {
   const PaymentTarget({
@@ -119,11 +120,16 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
             'received_from': target.buyer_name,
           },
           footer: [
-            AppButton(
-              _proof == null ? 'Add Proof Photo' : 'Retake Proof Photo',
-              icon: 'camera',
-              tone: ButtonTone.secondary,
-              on_press: _take_photo,
+            JustifyRow(
+              justify: RowJustify.between,
+              children: [
+                AppButton(
+                  _proof == null ? 'Add Proof Photo' : 'Retake Proof Photo',
+                  icon: 'camera',
+                  tone: ButtonTone.secondary,
+                  on_press: _take_photo,
+                ),
+              ],
             ),
             if (_proof != null)
               Padding(

@@ -4,6 +4,7 @@ import 'package:queue_shared/queue_shared.dart';
 import '../../theme/tokens.dart';
 import 'app_icon.dart';
 import 'toast.dart';
+import 'responsive_label.dart';
 
 enum ButtonTone { primary, secondary, danger, text }
 
@@ -14,11 +15,13 @@ class AppButton extends StatefulWidget {
     required this.on_press,
     this.tone = ButtonTone.primary,
     this.icon,
+    this.short_label,
   });
   final String label;
   final Future<void> Function()? on_press;
   final ButtonTone tone;
   final String? icon;
+  final String? short_label;
 
   @override
   State<AppButton> createState() => _AppButtonState();
@@ -52,6 +55,9 @@ class _AppButtonState extends State<AppButton> {
       ),
     };
     final is_enabled = widget.on_press != null && !_is_busy;
+    final is_compact = is_compact_width(context);
+    final has_icon =
+        widget.icon != null && !(is_compact && widget.short_label != null);
     return Opacity(
       opacity: widget.on_press == null ? 0.5 : 1,
       child: TextButton(
@@ -62,7 +68,9 @@ class _AppButtonState extends State<AppButton> {
           foregroundColor: ink,
           disabledForegroundColor: ink,
           minimumSize: const Size(Sizes.TOUCH_TARGET, Sizes.CONTROL_HEIGHT),
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.LG),
+          padding: EdgeInsets.symmetric(
+            horizontal: is_compact ? Spacing.SM : Spacing.LG,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.MEDIUM),
             side: BorderSide(color: line),
@@ -81,16 +89,11 @@ class _AppButtonState extends State<AppButton> {
                   semanticsLabel: 'Loading',
                 ),
               )
-            else if (widget.icon != null)
+            else if (has_icon)
               AppIcon(widget.icon!, color: ink),
-            if (_is_busy || widget.icon != null)
-              const SizedBox(width: Spacing.SM),
+            if (_is_busy || has_icon) const SizedBox(width: Spacing.SM),
             Flexible(
-              child: Text(
-                format_text(widget.label),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: ResponsiveLabel(widget.label, short: widget.short_label),
             ),
           ],
         ),
@@ -126,37 +129,4 @@ class AppIconButton extends StatelessWidget {
       child: AppIcon(icon),
     ),
   );
-}
-
-class ActionRow extends StatelessWidget {
-  const ActionRow({super.key, required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    if (children.isEmpty) return const SizedBox.shrink();
-    return LayoutBuilder(
-      builder: (context, limits) {
-        final columns = limits.maxWidth < Sizes.PHONE_BREAKPOINT ? 2 : 4;
-        final rows = <Widget>[];
-        for (var start = 0; start < children.length; start += columns) {
-          final slice = children.skip(start).take(columns).toList();
-          rows.add(
-            Padding(
-              padding: const EdgeInsets.only(top: Spacing.SM),
-              child: Row(
-                children: [
-                  for (var i = 0; i < slice.length; i++) ...[
-                    if (i > 0) const SizedBox(width: Spacing.SM),
-                    Expanded(child: slice[i]),
-                  ],
-                ],
-              ),
-            ),
-          );
-        }
-        return Column(children: rows);
-      },
-    );
-  }
 }

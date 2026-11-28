@@ -9,6 +9,7 @@ import '../state/app_scope.dart';
 import 'record_actions.dart';
 import 'record_config.dart';
 import 'record_extras.dart';
+import '../components/common/justify_row.dart';
 
 Future<void> open_record(BuildContext context, RecordConfig config, int id) =>
     Navigator.of(context).push(
@@ -92,11 +93,16 @@ class RecordDetailPage extends StatelessWidget {
                 child: StatusTag(record['status'] as String),
               ),
               DetailList(config.details(record)),
-              ActionRow(
+              JustifyRow(
+                justify: RowJustify.between,
                 children: [
                   for (final transition in actions)
                     AppButton(
                       action_label(config, transition.action),
+                      short_label: action_short_label(
+                        config,
+                        transition.action,
+                      ),
                       tone: action_tone(transition.action),
                       on_press: () => run_record_action(
                         context,

@@ -11,6 +11,7 @@ import '../../resources/record_pages.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
 import 'queue_forms.dart';
+import '../../components/common/justify_row.dart';
 
 class BoardPage extends StatelessWidget {
   const BoardPage({super.key});
@@ -30,25 +31,35 @@ class BoardPage extends StatelessWidget {
             const NoticeBanner('The queue is closed right now'),
           if (mine != null) ...[
             _MyTicket(mine),
-            AppButton(
-              'View My Ticket',
-              tone: ButtonTone.secondary,
-              on_press: () async {
-                await open_record(context, TICKETS, mine['id'] as int);
-                await reload();
-              },
+            JustifyRow(
+              justify: RowJustify.between,
+              children: [
+                AppButton(
+                  'View My Ticket',
+                  tone: ButtonTone.secondary,
+                  on_press: () async {
+                    await open_record(context, TICKETS, mine['id'] as int);
+                    await reload();
+                  },
+                ),
+              ],
             ),
           ] else
-            AppButton(
-              'Get Queue Number',
-              icon: 'ticket',
-              on_press: board['queue_open'] == true
-                  ? () async {
-                      if (await open_ticket_form(context)) {
-                        await reload();
-                      }
-                    }
-                  : null,
+            JustifyRow(
+              justify: RowJustify.between,
+              children: [
+                AppButton(
+                  'Get Queue Number',
+                  icon: 'ticket',
+                  on_press: board['queue_open'] == true
+                      ? () async {
+                          if (await open_ticket_form(context)) {
+                            await reload();
+                          }
+                        }
+                      : null,
+                ),
+              ],
             ),
           const SizedBox(height: Spacing.LG),
           StatGrid([
@@ -74,8 +85,9 @@ class BoardPage extends StatelessWidget {
             ),
           if (up_next.isNotEmpty) ...[
             const SectionHead('Up Next'),
-            Wrap(
-              spacing: Spacing.SM,
+            JustifyRow(
+              justify: RowJustify.center,
+              wrap: true,
               children: [
                 for (final label in up_next) Chip(label: Text('$label')),
               ],
