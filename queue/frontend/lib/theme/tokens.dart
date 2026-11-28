@@ -24,7 +24,11 @@ class Sizes {
   static const double CONTENT_WIDTH = 960;
   static const double FORM_WIDTH = 480;
   static const double WIDE_BREAKPOINT = 840;
-  static const double PHONE_BREAKPOINT = 600;
+  static const double PHONE_BREAKPOINT = 640;
+  static const double POPOVER_WIDTH = 360;
+  static const double CARD_BASIS = 352;
+  static const double PHOTO_BASIS = 150;
+  static const double WHEEL_HEIGHT = 240;
 }
 
 class TypeScale {
