@@ -100,6 +100,10 @@ flutter build apk --debug --dart-define=API_URL=http://192.168.1.10:8080
 - release builds need https: put the server behind a https reverse proxy, set `TRUST_PROXY=true` (only behind your own proxy), block direct access to port 8080, then run `flutter build apk --release --dart-define=API_URL=https://your.domain`
 - release signing is not set up
 
+**App needs** flutter 3.27 or newer.
+
+**Pickers and layout:** dates use the app's own calendar (arrows move by day or week, page up and page down by month, enter selects, escape closes only the picker). It opens as a bottom sheet on phones. Groups of buttons stay on one line and use shorter labels on narrow screens.
+
 **First run:** log in as admin, check Settings, add collectors and items, set items to available. Buyers register in the app and wait for approval.
 
 **Offline use:** saved copies of opened screens can be read offline. Payments, "start visit" and "buyer not home" are kept on the phone and sent in order when the server is reachable. Other actions need a connection. Rejected records stay under "waiting to send".
@@ -107,6 +111,7 @@ flutter build apk --debug --dart-define=API_URL=http://192.168.1.10:8080
 **Limits**
 
 - one item per order
+- the status filter row scrolls sideways inside its own box when it does not fit
 - the per buyer limit counts released orders too
 - an order with a payment or an open scheduled visit does not expire by itself
 - notices are inside the app only, with no push or sms
@@ -131,6 +136,12 @@ Check these before adding new code.
 | server database, audit, notices, paging | `backend/lib/src/core/`, `db/schema.dart` |
 | colors, spacing, type | `frontend/lib/theme/` |
 | icons, buttons, fields, forms, dialogs, toasts, states, lists, tables | `frontend/lib/components/common/` |
+| anchored popover or phone bottom sheet | `frontend/lib/components/common/popover.dart` (`show_popover`) |
+| date, time and date with time fields | `frontend/lib/components/common/date_field.dart` (`DateField`), `time_field.dart` (`TimeField`, `DateTimeField`) |
+| dropdown with its own arrow | `frontend/lib/components/common/select_menu.dart` (`SelectMenu`) |
+| rows and card grids of same type items | `frontend/lib/components/common/justify_row.dart` (`JustifyRow`, `CardGrid`) |
+| long and short labels | `frontend/lib/components/common/responsive_label.dart` (`ResponsiveLabel`) |
+| calendar and time helpers | `shared/lib/src/format.dart` |
 | app shell and profile menu | `frontend/lib/components/navigation/` |
 | record list, detail and actions | `frontend/lib/resources/` |
 
@@ -144,3 +155,4 @@ Ports: server `8080`. Database changes go in a new entry in `_MIGRATIONS`.
 ## Version History
 
 - **v0.1**: first version with three queues, approvals, three roles, ledger, audit log and offline payment recording
+- **v0.2**: own date and time pickers in place of the default date picker, shared row and card grid layout, shorter button labels on phones
