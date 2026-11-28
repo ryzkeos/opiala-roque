@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:queue_shared/queue_shared.dart';
 
 import '../../components/common/app_button.dart';
-import '../../components/common/app_text_field.dart';
+import '../../components/common/date_field.dart';
 import '../../components/common/async_view.dart';
 import '../../components/common/layout.dart';
 import '../../components/common/paged_list.dart';
@@ -22,16 +22,6 @@ class VisitRoutePage extends StatefulWidget {
 class _VisitRoutePageState extends State<VisitRoutePage> {
   String _date = iso_day(DateTime.now());
 
-  Future<void> _pick_date() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.parse(_date),
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null && mounted) setState(() => _date = iso_day(picked));
-  }
-
   Future<void> _move(
     List<Record> stops,
     int index,
@@ -50,11 +40,11 @@ class _VisitRoutePageState extends State<VisitRoutePage> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      PickerField(
+      DateField(
         label: 'Visit Date',
-        value: format_date(_date),
-        icon: 'calendar',
-        on_tap: _pick_date,
+        value: _date,
+        can_clear: false,
+        on_change: (date) => setState(() => _date = date ?? _date),
       ),
       AsyncView(
         key: ValueKey(_date),

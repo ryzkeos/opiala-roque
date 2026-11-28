@@ -21,11 +21,25 @@ const _LABELS = {
   'visit/not_home': 'Buyer Not Home',
   'payment/void': 'Void Payment',
 };
+const _SHORT_LABELS = {
+  'user/approve': 'Approve',
+  'order/release': 'Release',
+  'ticket/call': 'Call',
+  'ticket/serve': 'Serve',
+  'ticket/no_show': 'No Show',
+  'visit/start': 'Start',
+  'visit/not_home': 'Not Home',
+  'visit/reschedule': 'Move',
+  'payment/void': 'Void',
+};
 const _DANGER = {'reject', 'cancel', 'void', 'suspend', 'no_show'};
 const _OFFLINE_ACTIONS = {'visit/start', 'visit/not_home'};
 
 String action_label(RecordConfig config, String action) =>
     _LABELS['${config.entity}/$action'] ?? label_of(action);
+
+String action_short_label(RecordConfig config, String action) =>
+    _SHORT_LABELS['${config.entity}/$action'] ?? label_of(action);
 
 List<Transition> visible_actions(
   BuildContext context,

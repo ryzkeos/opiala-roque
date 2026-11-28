@@ -12,6 +12,7 @@ import '../../resources/record_config.dart';
 import '../../resources/record_pages.dart';
 import '../../state/app_scope.dart';
 import 'queue_forms.dart';
+import '../../components/common/justify_row.dart';
 
 class CounterPage extends StatefulWidget {
   const CounterPage({super.key});
@@ -99,10 +100,12 @@ class _CounterPageState extends State<CounterPage> {
               icon: 'ticket',
             ),
           ],
-          ActionRow(
+          JustifyRow(
+            justify: RowJustify.between,
             children: [
               AppButton(
                 'Call Next',
+                short_label: 'Next',
                 icon: 'bell',
                 on_press: active == null && board['waiting_count'] != 0
                     ? _call_next
@@ -110,6 +113,7 @@ class _CounterPageState extends State<CounterPage> {
               ),
               AppButton(
                 'Walk In',
+                short_label: 'Walk In',
                 icon: 'plus',
                 tone: ButtonTone.secondary,
                 on_press: () async {
@@ -118,6 +122,7 @@ class _CounterPageState extends State<CounterPage> {
               ),
               AppButton(
                 'Counter Name',
+                short_label: 'Counter',
                 tone: ButtonTone.secondary,
                 on_press: _set_counter,
               ),

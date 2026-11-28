@@ -7,6 +7,7 @@ import '../../components/common/layout.dart';
 import '../../components/common/paged_list.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
+import '../../components/common/justify_row.dart';
 
 class AuditPage extends StatelessWidget {
   const AuditPage({super.key});
@@ -30,10 +31,15 @@ class AuditPage extends StatelessWidget {
   Widget build(BuildContext context) => DetailScaffold(
     title: 'Audit Log',
     children: [
-      AppButton(
-        'Check for Tampering',
-        icon: 'shield',
-        on_press: () => _verify(context),
+      JustifyRow(
+        justify: RowJustify.between,
+        children: [
+          AppButton(
+            'Check for Tampering',
+            icon: 'shield',
+            on_press: () => _verify(context),
+          ),
+        ],
       ),
       const SizedBox(height: Spacing.MD),
       PagedList(

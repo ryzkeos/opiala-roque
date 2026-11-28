@@ -3,6 +3,7 @@ import 'package:queue_shared/queue_shared.dart';
 
 import '../../theme/tokens.dart';
 import 'app_button.dart';
+import 'justify_row.dart';
 
 Future<T?> show_app_modal<T>(
   BuildContext context, {
@@ -77,15 +78,18 @@ Future<bool> show_confirm(
       children: [
         Text(format_text(message)),
         const SizedBox(height: Spacing.LG),
-        ActionRow(
+        JustifyRow(
+          justify: RowJustify.between,
           children: [
             AppButton(
               'Keep as Is',
+              short_label: 'Keep',
               tone: ButtonTone.secondary,
               on_press: () async => Navigator.of(modal_context).pop(false),
             ),
             AppButton(
               action_label,
+              short_label: action_label.split(' ').first,
               tone: is_danger ? ButtonTone.danger : ButtonTone.primary,
               on_press: () async => Navigator.of(modal_context).pop(true),
             ),

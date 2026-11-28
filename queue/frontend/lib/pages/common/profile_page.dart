@@ -9,6 +9,7 @@ import '../../components/common/toast.dart';
 import '../../resources/record_config.dart';
 import '../../state/app_scope.dart';
 import '../auth/password_page.dart';
+import '../../components/common/justify_row.dart';
 
 Future<void> confirm_logout(BuildContext context) async {
   final session = AppScope.of(context);
@@ -35,10 +36,12 @@ class ProfilePage extends StatelessWidget {
       title: 'Profile',
       children: [
         DetailList(ACCOUNTS.details(user)),
-        ActionRow(
+        JustifyRow(
+          justify: RowJustify.between,
           children: [
             AppButton(
               'Edit Details',
+              short_label: 'Edit',
               icon: 'edit',
               on_press: () async {
                 final is_saved = await show_form_modal(
@@ -59,6 +62,7 @@ class ProfilePage extends StatelessWidget {
             ),
             AppButton(
               'Change Password',
+              short_label: 'Password',
               tone: ButtonTone.secondary,
               on_press: () async {
                 Navigator.of(context).push(

@@ -13,6 +13,7 @@ import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
 import '../queue/queue_forms.dart';
 import 'item_form_page.dart';
+import '../../components/common/justify_row.dart';
 
 class ItemDetailPage extends StatelessWidget {
   const ItemDetailPage(this.id, {super.key});
@@ -61,21 +62,14 @@ class ItemDetailPage extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
+              CardGrid(
+                min_width: Sizes.PHOTO_BASIS,
                 children: [
-                  Expanded(
-                    child: PhotoView(
-                      item['front_photo_id'] as int?,
-                      label: 'Front Photo',
-                    ),
+                  PhotoView(
+                    item['front_photo_id'] as int?,
+                    label: 'Front Photo',
                   ),
-                  const SizedBox(width: Spacing.SM),
-                  Expanded(
-                    child: PhotoView(
-                      item['back_photo_id'] as int?,
-                      label: 'Back Photo',
-                    ),
-                  ),
+                  PhotoView(item['back_photo_id'] as int?, label: 'Back Photo'),
                 ],
               ),
               SectionHead(
@@ -120,10 +114,12 @@ class ItemDetailPage extends StatelessWidget {
                   ),
                 ],
               ]),
-              ActionRow(
+              JustifyRow(
+                justify: RowJustify.between,
                 children: [
                   AppButton(
                     'Reserve Item',
+                    short_label: 'Reserve',
                     on_press:
                         item['status'] == 'available' &&
                             (item['quantity_available'] as int) > 0
@@ -133,6 +129,7 @@ class ItemDetailPage extends StatelessWidget {
                   if (is_admin)
                     AppButton(
                       'Edit Item',
+                      short_label: 'Edit',
                       icon: 'edit',
                       tone: ButtonTone.secondary,
                       on_press: () async {

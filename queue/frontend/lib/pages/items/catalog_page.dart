@@ -10,6 +10,7 @@ import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
 import 'item_detail_page.dart';
 import 'item_form_page.dart';
+import '../../components/common/justify_row.dart';
 
 class CatalogPage extends StatefulWidget {
   const CatalogPage({super.key});
@@ -34,15 +35,22 @@ class _CatalogPageState extends State<CatalogPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (is_admin) ...[
-          AppButton(
-            'Add Item',
-            icon: 'plus',
-            on_press: () async {
-              await Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const ItemFormPage()),
-              );
-              _signal.reload();
-            },
+          JustifyRow(
+            justify: RowJustify.between,
+            children: [
+              AppButton(
+                'Add Item',
+                icon: 'plus',
+                on_press: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ItemFormPage(),
+                    ),
+                  );
+                  _signal.reload();
+                },
+              ),
+            ],
           ),
           const SizedBox(height: Spacing.MD),
         ],

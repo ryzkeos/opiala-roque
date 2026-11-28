@@ -8,6 +8,7 @@ import '../../components/common/paged_list.dart';
 import '../../resources/record_config.dart';
 import '../../resources/record_pages.dart';
 import '../../state/app_scope.dart';
+import '../../components/common/justify_row.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -39,13 +40,18 @@ class _NotificationsPageState extends State<NotificationsPage> {
     return DetailScaffold(
       title: 'Notifications',
       children: [
-        AppButton(
-          'Mark All as Read',
-          tone: ButtonTone.secondary,
-          on_press: () async {
-            await session.api.post('/api/notifications/read_all');
-            _signal.reload();
-          },
+        JustifyRow(
+          justify: RowJustify.between,
+          children: [
+            AppButton(
+              'Mark All as Read',
+              tone: ButtonTone.secondary,
+              on_press: () async {
+                await session.api.post('/api/notifications/read_all');
+                _signal.reload();
+              },
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         PagedList(

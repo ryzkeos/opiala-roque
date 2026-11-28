@@ -58,6 +58,8 @@ Government ID numbers, card numbers and birth dates are not collected. The prior
 
 The server is a Dart program with a SQLite database in `backend/data`, it listens on `0.0.0.0:8080` and it reads its settings from environment variables. The app is a Flutter Android app with a local SQLite database, and the shared package holds the rules, the statuses, the forms, the money and date formatting, the queue calling order and the offline send rules.
 
+The app has its own calendar for picking dates, and it opens as a bottom sheet on a phone. With a keyboard, the arrow keys move by day or week, page up and page down change the month, enter picks the date and escape closes only the calendar. On narrow screens, the buttons stay on one line with shorter labels, and the status filters scroll sideways when they do not fit.
+
 ## Credits
 
 - Author: ryzkeos
@@ -73,3 +75,8 @@ The server is a Dart program with a SQLite database in `backend/data`, it listen
 - Added the approvals, the three roles, the transaction ledger and the audit log.
 - Added the offline payment recording on the phone.
 - Added the shared rules, the status flows, the forms and the offline outbox.
+
+### v0.2 (2026-11-28)
+
+- Replaced the default date picker with the app's own date field and added the time fields.
+- Added the shared row and card grid layout and the shorter button labels on phones.
