@@ -171,7 +171,7 @@ CREATE TABLE orders (
       taken.add('$owner:$slot:$cell');
       await db.update(
         'listings',
-        {'series_index': cell, 'series': Slots.cell_name(slot, cell)},
+        {'series_index': cell},
         where: 'id = ?',
         whereArgs: [id],
       );

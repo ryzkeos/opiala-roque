@@ -4,17 +4,17 @@ Buy and sell Philippine peso bills and coins.
 
 ## About
 
-Peso Collector is an app for collecting Philippine peso bills and coins, and for trading the ones you choose to let go. Every collector owns one fixed array of 80 cells. Each cell is one denomination in one series, it holds exactly one item, and nobody else can touch it. Items stay private as part of your collection until you decide to list them for sale or for swap.
+Peso Collector is an app for collecting Philippine peso bills and coins, and for trading the ones you choose to let go. Every collector owns one fixed array of slots, one slot per denomination, and each slot has a fixed number of cells that hold one item each. Items stay in your collection, not for sale, until you decide to list them for sale or for swap.
 
 The app is built with Flutter and targets Android. It runs fully on the device: accounts, items, photos and chats are stored locally, with no server and no mock data. Every account on the same phone shares one marketplace, so you can sign up, fill your cells, list a few, log out, then sign up as another collector and avail them.
 
 Features:
 
 - sign up and log in with a local account, salted and hashed password, session kept between launches. there are no roles: everyone collects and anyone can sell
-- the collection array: 12 slots (PHP 1000, 500, 200, 100, 50 and 20 bills, 20, 10, 5 and 1 peso coins, commemorative and error / misprint) with fixed cells inside each slot. bills have 6 cells (English, Pilipino, Ang Bagong Lipunan, New Design, New Generation, Polymer), coins have 5 (Pilipino, Ang Bagong Lipunan, Flora and Fauna, BSP, New Generation Coin), commemorative and error / misprint have 12 numbered cells. cells are addressed like `[1][3]`
-- one item per cell: a filled cell never takes a second item, and the database enforces it. each slot shows how full it is, like 3/6
-- items start as collected and private. each item can be kept, listed for sale with a price, or listed for swap. only listed items show on the market
-- when a sale or swap is completed in chat, the item moves into the buyer's matching cell as collected. you can only avail an item whose cell is empty in your own array, so nobody ends up with duplicates
+- the collection array: 12 slots (PHP 1000, 500, 200, 100, 50 and 20 bills, 20, 10, 5 and 1 peso coins, commemorative and error / misprint) with fixed empty cells inside each slot, 6 per denomination and 12 for the two special slots. a cell shows nothing until you add an item, and the series comes from the item itself
+- one item per cell: a filled cell never takes a second item, and you cannot keep the same series and year twice in a slot. each slot shows how full it is, like 3/6
+- items start as collected and are not for sale. each item can be kept, listed for sale with a price, or listed for swap. only listed items show on the market, and a collector's profile shows their collection with empty states for what they do not have yet
+- when a sale or swap is completed in chat, the item moves into the first free cell of the buyer's matching slot as collected. you cannot avail a series and year you already own, or an item for a slot that is full
 - market: search and filters (including swap), featured and rare items, browse by slot, item details with front and back photos, wishlist, buy now or request swap, purchases with payment status
 - photos from camera or gallery, stored in app storage
 - chat per item, photo messages, unread dots, selling and buying filters, mark as paid and mark as sold or swapped
@@ -73,3 +73,10 @@ The code sits in `lib/core` for the data, the database, the security, the storag
 - A completed sale or swap moves the item into the buyer's matching cell. A buyer whose cell is already filled cannot avail it.
 - Merged the shop dashboard into the profile and added the selling and buying chat filters.
 - Added a database upgrade that places existing items into their cells.
+
+### v0.4.1 (2026-11-30)
+
+- Removed the cell numbers from the array.
+- Cells no longer come with preset series. The series is chosen on the item, and empty cells stay empty.
+- A collector's profile now shows their collection, with empty states for the slots they have nothing in.
+- Shortened the Edit and Private buttons on the item screen so they fill the width evenly.

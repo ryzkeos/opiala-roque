@@ -17,7 +17,6 @@ class SlotTile extends StatelessWidget {
     this.highlighted = false,
     this.photo,
     this.badge,
-    this.tag,
     this.title,
   });
 
@@ -28,7 +27,6 @@ class SlotTile extends StatelessWidget {
   final bool highlighted;
   final String? photo;
   final String? badge;
-  final String? tag;
   final String? title;
 
   @override
@@ -47,32 +45,24 @@ class SlotTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  LabelText(
-                    tag ?? '[${slot.index}]',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: highlighted
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  if (badge != null)
-                    Expanded(
-                      child: LabelText(
-                        badge!,
-                        text_align: TextAlign.end,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: scheme.primary,
+              SizedBox(
+                height: 16,
+                child: Row(
+                  children: [
+                    if (badge != null)
+                      Expanded(
+                        child: LabelText(
+                          badge!,
+                          text_align: TextAlign.end,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: scheme.primary,
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 4),
               Expanded(

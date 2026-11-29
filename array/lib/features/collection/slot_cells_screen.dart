@@ -31,7 +31,7 @@ class SlotCellsScreen extends StatelessWidget {
     final slot = Slots.all[slot_index];
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text('Slot [$slot_index]')),
+      appBar: AppBar(title: Text(slot.title)),
       body: DataLoader<Map<int, Listing>>(
         load: () {
           final state = AppScope.read(context);
@@ -51,11 +51,6 @@ class SlotCellsScreen extends StatelessWidget {
             ),
             children: [
               LabelText(
-                slot.title,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 2),
-              LabelText(
                 '$filled of ${slot.cell_count} Cells Filled',
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
@@ -74,12 +69,11 @@ class SlotCellsScreen extends StatelessWidget {
                   final item = cells[Slots.cell_key(slot_index, c)];
                   return SlotTile(
                     slot: slot,
-                    tag: Slots.cell_tag(slot_index, c),
-                    title: slot.series[c],
+                    title: item == null ? 'Empty' : item.series,
                     empty: item == null,
                     photo: item?.front_photo,
                     badge: item == null ? null : _badge(item),
-                    subtitle: item == null ? 'Empty' : '${item.year}',
+                    subtitle: item == null ? 'Tap to Add' : '${item.year}',
                     on_tap: () {
                       if (item == null) {
                         Navigator.of(context).push(
