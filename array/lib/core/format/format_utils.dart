@@ -26,6 +26,8 @@ String format_php(int amount) {
   return 'PHP ${buffer.toString()}';
 }
 
+String format_price(int amount) => amount <= 0 ? 'For Swap' : format_php(amount);
+
 String format_compact_php(int amount) {
   if (amount >= 1000) {
     final value = amount / 1000;

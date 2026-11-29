@@ -13,7 +13,7 @@ class CollectionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Collection')),
+      appBar: AppBar(title: const Text('Browse by Slot')),
       body: DataLoader<Map<int, int>>(
         load: () {
           final state = AppScope.read(context);
