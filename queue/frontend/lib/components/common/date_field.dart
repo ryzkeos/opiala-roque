@@ -178,29 +178,24 @@ class _CalendarPanelState extends State<_CalendarPanel> {
               on_press: () => _move_to(add_months(_cursor, -1)),
             ),
             Expanded(
-              child: JustifyRow(
-                justify: RowJustify.center,
-                children: [
-                  SelectMenu<int>(
-                    label: 'Month',
-                    value: _cursor.month,
-                    options: {
-                      for (var i = 0; i < 12; i++) i + 1: SHORT_MONTHS[i],
-                    },
-                    on_change: (month) =>
-                        _move_to(add_months(_cursor, month - _cursor.month)),
-                  ),
-                  SelectMenu<int>(
-                    label: 'Year',
-                    value: _cursor.year,
-                    options: {
-                      for (var y = _FIRST_YEAR; y <= _LAST_YEAR; y++) y: '$y',
-                    },
-                    on_change: (year) => _move_to(
-                      add_months(_cursor, (year - _cursor.year) * 12),
-                    ),
-                  ),
-                ],
+              child: SelectMenu<int>(
+                label: 'Month',
+                value: _cursor.month,
+                options: {for (var i = 0; i < 12; i++) i + 1: SHORT_MONTHS[i]},
+                on_change: (month) =>
+                    _move_to(add_months(_cursor, month - _cursor.month)),
+              ),
+            ),
+            const SizedBox(width: Spacing.SM),
+            Expanded(
+              child: SelectMenu<int>(
+                label: 'Year',
+                value: _cursor.year,
+                options: {
+                  for (var y = _FIRST_YEAR; y <= _LAST_YEAR; y++) y: '$y',
+                },
+                on_change: (year) =>
+                    _move_to(add_months(_cursor, (year - _cursor.year) * 12)),
               ),
             ),
             AppIconButton(
@@ -240,7 +235,6 @@ class _CalendarPanelState extends State<_CalendarPanel> {
           ),
         ),
         JustifyRow(
-          justify: RowJustify.between,
           children: [
             AppButton(
               'Today',

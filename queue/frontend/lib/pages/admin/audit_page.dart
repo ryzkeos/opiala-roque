@@ -32,7 +32,6 @@ class AuditPage extends StatelessWidget {
     title: 'Audit Log',
     children: [
       JustifyRow(
-        justify: RowJustify.between,
         children: [
           AppButton(
             'Check for Tampering',

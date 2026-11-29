@@ -215,7 +215,6 @@ class _DynamicFormState extends State<DynamicForm> {
         ),
       const SizedBox(height: Spacing.SM),
       JustifyRow(
-        justify: RowJustify.between,
         children: [
           AppButton(widget.submit_label, tone: widget.tone, on_press: _submit),
         ],

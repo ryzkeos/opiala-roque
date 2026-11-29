@@ -369,9 +369,8 @@ class StatGrid extends StatelessWidget {
   final List<(String, String, VoidCallback?)> stats;
 
   @override
-  Widget build(BuildContext context) => CardGrid(
-    justify: RowJustify.around,
-    min_width: Sizes.CARD_BASIS,
+  Widget build(BuildContext context) => FillGrid(
+    min_width: Sizes.TILE_BASIS,
     children: [for (final stat in stats) _tile(context, stat)],
   );
 
@@ -413,37 +412,28 @@ class SegmentBar extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.on_select,
-    this.justify = MainAxisAlignment.spaceAround,
   });
-  final MainAxisAlignment justify;
   final Map<String, String> options;
   final String selected;
   final ValueChanged<String> on_select;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, limits) => SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minWidth: limits.maxWidth),
-        child: Row(
-          mainAxisAlignment: justify,
-          children: [
-            for (final entry in options.entries)
-              Padding(
-                padding: const EdgeInsets.only(right: Spacing.XS),
-                child: ChoiceChip(
-                  showCheckmark: false,
-                  avatar: entry.key == selected ? const AppIcon('check') : null,
-                  label: Text(entry.value),
-                  selected: entry.key == selected,
-                  onSelected: (_) => on_select(entry.key),
-                ),
-              ),
-          ],
+  Widget build(BuildContext context) => FillGrid(
+    min_width: Sizes.SEGMENT_BASIS,
+    children: [
+      for (final entry in options.entries)
+        Semantics(
+          selected: entry.key == selected,
+          child: AppButton(
+            entry.value,
+            icon: entry.key == selected ? 'check' : null,
+            tone: entry.key == selected
+                ? ButtonTone.primary
+                : ButtonTone.secondary,
+            on_press: () async => on_select(entry.key),
+          ),
         ),
-      ),
-    ),
+    ],
   );
 }
 

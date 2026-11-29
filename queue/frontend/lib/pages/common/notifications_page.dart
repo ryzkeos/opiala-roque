@@ -41,7 +41,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
       title: 'Notifications',
       children: [
         JustifyRow(
-          justify: RowJustify.between,
           children: [
             AppButton(
               'Mark All as Read',

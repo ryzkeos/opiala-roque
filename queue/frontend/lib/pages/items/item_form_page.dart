@@ -42,7 +42,6 @@ class _ItemFormPageState extends State<ItemFormPage> {
     children: [
       PhotoView(upload_id, label: label, height: 120),
       JustifyRow(
-        justify: RowJustify.between,
         children: [
           AppButton(
             label,
@@ -73,7 +72,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                 'max_per_buyer': 1,
               },
           footer: [
-            CardGrid(
+            FillGrid(
               min_width: Sizes.PHOTO_BASIS,
               children: [
                 _photo('Front Photo', _front_id, true),

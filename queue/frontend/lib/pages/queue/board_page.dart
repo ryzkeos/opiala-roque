@@ -32,7 +32,6 @@ class BoardPage extends StatelessWidget {
           if (mine != null) ...[
             _MyTicket(mine),
             JustifyRow(
-              justify: RowJustify.between,
               children: [
                 AppButton(
                   'View My Ticket',
@@ -46,7 +45,6 @@ class BoardPage extends StatelessWidget {
             ),
           ] else
             JustifyRow(
-              justify: RowJustify.between,
               children: [
                 AppButton(
                   'Get Queue Number',
@@ -85,17 +83,30 @@ class BoardPage extends StatelessWidget {
             ),
           if (up_next.isNotEmpty) ...[
             const SectionHead('Up Next'),
-            JustifyRow(
-              justify: RowJustify.center,
-              wrap: true,
-              children: [
-                for (final label in up_next) Chip(label: Text('$label')),
-              ],
+            FillGrid(
+              min_width: Sizes.SEGMENT_BASIS,
+              children: [for (final label in up_next) QueueChip('$label')],
             ),
           ],
         ],
       );
     },
+  );
+}
+
+class QueueChip extends StatelessWidget {
+  const QueueChip(this.label, {super.key});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: Sizes.TOUCH_TARGET),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      border: Border.all(color: AppColors.of(context).border),
+      borderRadius: BorderRadius.circular(Radii.MEDIUM),
+    ),
+    child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
   );
 }
 

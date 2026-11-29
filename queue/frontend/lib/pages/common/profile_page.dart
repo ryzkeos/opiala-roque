@@ -37,7 +37,6 @@ class ProfilePage extends StatelessWidget {
       children: [
         DetailList(ACCOUNTS.details(user)),
         JustifyRow(
-          justify: RowJustify.between,
           children: [
             AppButton(
               'Edit Details',

@@ -154,7 +154,6 @@ class _ReportsPageState extends State<ReportsPage> {
       ),
       const SectionHead('Export'),
       JustifyRow(
-        justify: RowJustify.between,
         children: [
           for (final type in const ['transactions', 'payments', 'orders'])
             AppButton(

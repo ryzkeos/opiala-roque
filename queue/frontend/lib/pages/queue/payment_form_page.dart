@@ -121,7 +121,6 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           },
           footer: [
             JustifyRow(
-              justify: RowJustify.between,
               children: [
                 AppButton(
                   _proof == null ? 'Add Proof Photo' : 'Retake Proof Photo',
