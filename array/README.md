@@ -4,21 +4,22 @@ Buy and sell Philippine peso bills and coins.
 
 ## About
 
-Peso Collector is a marketplace app for collectors of Philippine peso bills and coins. Buyers browse a slotted collection, open item details, chat with sellers and avail items. Sellers post items with real photos, track interested buyers per item and confirm payment from chat.
+Peso Collector is an app for collecting Philippine peso bills and coins, and for trading the ones you choose to let go. Every collector owns one fixed array of 80 cells. Each cell is one denomination in one series, it holds exactly one item, and nobody else can touch it. Items stay private as part of your collection until you decide to list them for sale or for swap.
 
-The app is built with Flutter and targets Android. It runs fully on the device: accounts, listings, photos and chats are stored locally, with no server and no mock data. Every account on the same phone shares one marketplace, so you can sign up as a seller, post items, log out, then sign up as a buyer and avail them.
+The app is built with Flutter and targets Android. It runs fully on the device: accounts, items, photos and chats are stored locally, with no server and no mock data. Every account on the same phone shares one marketplace, so you can sign up, fill your cells, list a few, log out, then sign up as another collector and avail them.
 
 Features:
 
-- sign up and log in with a local account, salted and hashed password, session kept between launches
-- role select (buyer or seller), chosen once per account
-- seller: shop dashboard, my collection grid, post, edit, publish drafts, mark sold, delete, buyers per item
-- buyer: search and filters, featured and rare items, collection grid by slot, item details with front and back photos, wishlist, buy now, purchases with payment status
+- sign up and log in with a local account, salted and hashed password, session kept between launches. there are no roles: everyone collects and anyone can sell
+- the collection array: 12 slots (PHP 1000, 500, 200, 100, 50 and 20 bills, 20, 10, 5 and 1 peso coins, commemorative and error / misprint) with fixed cells inside each slot. bills have 6 cells (English, Pilipino, Ang Bagong Lipunan, New Design, New Generation, Polymer), coins have 5 (Pilipino, Ang Bagong Lipunan, Flora and Fauna, BSP, New Generation Coin), commemorative and error / misprint have 12 numbered cells. cells are addressed like `[1][3]`
+- one item per cell: a filled cell never takes a second item, and the database enforces it. each slot shows how full it is, like 3/6
+- items start as collected and private. each item can be kept, listed for sale with a price, or listed for swap. only listed items show on the market
+- when a sale or swap is completed in chat, the item moves into the buyer's matching cell as collected. you can only avail an item whose cell is empty in your own array, so nobody ends up with duplicates
+- market: search and filters (including swap), featured and rare items, browse by slot, item details with front and back photos, wishlist, buy now or request swap, purchases with payment status
 - photos from camera or gallery, stored in app storage
-- chat per item between buyer and seller, photo messages, unread dots, mark as paid and mark as sold
+- chat per item, photo messages, unread dots, selling and buying filters, mark as paid and mark as sold or swapped
 - payment is manual (gcash or bank transfer arranged in chat), the seller confirms it
-- array slots: every seller owns a fixed array of 12 slots and each slot holds exactly one item. a taken slot cannot take a second item until the first is sold or removed
-- reserve lock: the first buyer to tap buy now owns the item. everyone else sees it as reserved and cannot avail or chat to buy it. it reopens only if the buyer (before payment) or the seller cancels the order. while reserved, the seller cannot edit or delete the listing
+- reserve lock: the first buyer to tap buy now owns the item. everyone else sees it as reserved. it reopens only if the buyer (before payment) or the owner cancels the order. while reserved, the owner cannot edit, unlist or remove the item
 - forgot password (email and mobile match) and change password, all stored locally
 - settings screen holds edit profile, wishlist, manage purchases, appearance and log out
 - text rules: labels are title case, titles stay on one line and slide back and forth when too long, long descriptions and chat messages stop at three lines with an ellipsis, button and filter rows fill the parent width and scroll sideways when too narrow
@@ -30,6 +31,7 @@ The code sits in `lib/core` for the data, the database, the security, the storag
 
 - Author: ryzkeos
 - Published: November 28, 2026
+- Updated: November 29, 2026
 - Part of the Arkeos ecosystem
 - Built with: Flutter, Dart, Android, SQLite
 
@@ -62,3 +64,12 @@ The code sits in `lib/core` for the data, the database, the security, the storag
 - Added the full-width button and filter rows.
 - Added the sales tile showing the total in pesos.
 - Fixed the shop app bar and removed the unused imports.
+
+### v0.4.0 (2026-11-29)
+
+- Rebuilt the collection as a real array: twelve slots with fixed cells per series, eighty cells in total, one item per cell.
+- Items now start as collected and private. They only reach the market when the owner lists them for sale or for swap.
+- Removed the buyer and seller roles. Everyone collects and anyone can sell.
+- A completed sale or swap moves the item into the buyer's matching cell. A buyer whose cell is already filled cannot avail it.
+- Merged the shop dashboard into the profile and added the selling and buying chat filters.
+- Added a database upgrade that places existing items into their cells.

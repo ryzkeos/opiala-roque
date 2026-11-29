@@ -4,13 +4,13 @@ The Peso Collector project: a marketplace app for Philippine currency collectors
 
 ## About
 
-This repository holds Peso Collector, the Opiala Roque project. Buyers browse a slotted collection, open item details, chat with sellers and avail items. Sellers post items with real photos, track the interested buyers per item and confirm the payment from the chat. The whole app lives in the array folder, with the Flutter code, the unit tests and the Android setup script.
+This repository holds Peso Collector, the Opiala Roque project. Every collector owns one fixed array of 80 cells, one cell for each denomination in each series, and each cell holds exactly one item. Items stay private in the collection until the owner lists them for sale or for swap. Buyers browse the market, open item details, chat with owners and avail items. The whole app lives in the array folder, with the Flutter code, the unit tests and the Android setup script.
 
-The app is built with Flutter and targets Android. It runs fully on the device: the accounts, the listings, the photos and the chats are stored locally, with no server and no mock data. Every account on the same phone shares one marketplace, so a seller can sign up, post items, sign out, and a buyer can then sign up and avail them.
+The app is built with Flutter and targets Android. It runs fully on the device: the accounts, the items, the photos and the chats are stored locally, with no server and no mock data. Every account on the same phone shares one marketplace, so a collector can sign up, fill cells, list a few, sign out, and another collector can then sign up and avail them.
 
-The roles are buyer and seller and they can be switched at any time from the profile. The seller side has the shop dashboard, the collection grid, the post, the edit, the publish of drafts, the mark sold, the delete and the buyers per item. The buyer side has the search and the filters, the featured and the rare items, the collection grid by slot, the item details with the front and back photos, the wishlist, the buy now and the purchases with the payment status. The photos come from the camera or the gallery and are stored in the app storage.
+There are no roles: everyone collects and anyone can sell. The collection tab shows the twelve slots with their fill counts, and each slot opens to its fixed cells. A cell is claimed by adding an item with its year, condition and photos, and it can be kept, listed for sale with a price or listed for swap. The market has the search and the filters, the featured and the rare items, the browse by slot, the item details with the front and back photos, the wishlist, the buy now and the purchases with the payment status. When a sale or swap is completed, the item moves into the buyer's matching cell, and a buyer whose cell is already filled cannot avail it. The photos come from the camera or the gallery and are stored in the app storage.
 
-The chat is per item and runs between the buyer and the seller, with photo messages, unread dots, the mark as paid and the mark as sold. The payment is manual, a gcash or a bank transfer arranged in the chat, and the seller confirms it. The forgot password and the change password match the email and the mobile and are stored locally. The light and the dark theme use a deep green and gold palette.
+The chat is per item, with photo messages, unread dots, the mark as paid and the mark as sold or swapped. The payment is manual, a gcash or a bank transfer arranged in the chat, and the owner confirms it. The forgot password and the change password match the email and the mobile and are stored locally. The light and the dark theme use a deep green and gold palette.
 
 ## Credits
 
@@ -47,3 +47,10 @@ The chat is per item and runs between the buyer and the seller, with photo messa
 - Added the one-line marquee titles, the three-line limits and the title case labels.
 - Added the full-width button and filter rows.
 - Added the sales tile showing the total in pesos (Sales PHP).
+
+### v0.4.0 (2026-11-29)
+
+- Rebuilt the collection as a real array: twelve slots with fixed cells per series, eighty cells in total, one item per cell.
+- Items start as collected and private, and only reach the market when listed for sale or for swap.
+- Removed the buyer and seller roles.
+- A completed sale or swap moves the item into the buyer's matching cell.

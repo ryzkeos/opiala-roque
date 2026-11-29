@@ -17,6 +17,8 @@ class SlotTile extends StatelessWidget {
     this.highlighted = false,
     this.photo,
     this.badge,
+    this.tag,
+    this.title,
   });
 
   final CollectionSlot slot;
@@ -26,6 +28,8 @@ class SlotTile extends StatelessWidget {
   final bool highlighted;
   final String? photo;
   final String? badge;
+  final String? tag;
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +50,7 @@ class SlotTile extends StatelessWidget {
               Row(
                 children: [
                   LabelText(
-                    '[${slot.index}]',
+                    tag ?? '[${slot.index}]',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
@@ -100,7 +104,7 @@ class SlotTile extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: MarqueeText(
-                  slot.title,
+                  title ?? slot.title,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
