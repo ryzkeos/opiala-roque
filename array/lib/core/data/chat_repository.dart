@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../errors/app_exception.dart';
 import '../storage/photo_store.dart';
+import 'listing_repository.dart';
 import 'models.dart';
 import 'slots.dart';
 
@@ -82,21 +83,14 @@ class ChatRepository {
     if (as_int(rows.first['seller_id']) == buyer_id) {
       throw const AppException('You cannot avail your own item.');
     }
-    final slot = as_int(rows.first['slot_index']);
-    final series_index = as_int(rows.first['series_index']);
-    final cell_rows = await _db.query(
-      'listings',
-      columns: ['id'],
-      where:
-          "seller_id = ? AND slot_index = ? AND series_index = ? AND status != 'sold'",
-      whereArgs: [buyer_id, slot, series_index],
-      limit: 1,
+    final block = await ListingRepository.avail_block(
+      _db,
+      buyer_id,
+      as_int(rows.first['slot_index']),
+      as_text(rows.first['series']),
+      as_int(rows.first['year']),
     );
-    if (cell_rows.isNotEmpty) {
-      throw AppException(
-        'Your cell ${Slots.cell_tag(slot, series_index)} already holds an item. You can only avail items that fill an empty cell.',
-      );
-    }
+    if (block != null) throw AppException(block);
     final swap = rows.first['offer'] == ListingOffer.swap.name;
     final label =
         '${as_text(rows.first['denomination'])} (${as_int(rows.first['year'])})';
@@ -386,20 +380,23 @@ ORDER BY t.last_at DESC
       throw const AppException('This item is already sold.');
     }
     final slot = as_int(item['slot_index']);
-    final series_index = as_int(item['series_index']);
-    final taken = await _db.query(
-      'listings',
-      columns: ['id'],
-      where:
-          "seller_id = ? AND slot_index = ? AND series_index = ? AND status != 'sold'",
-      whereArgs: [info.buyer_id, slot, series_index],
-      limit: 1,
+    final block = await ListingRepository.avail_block(
+      _db,
+      info.buyer_id,
+      slot,
+      as_text(item['series']),
+      as_int(item['year']),
     );
-    if (taken.isNotEmpty) {
+    if (block != null) {
       throw AppException(
-        'The buyer already has an item in cell ${Slots.cell_tag(slot, series_index)}, so this one cannot move there. Cancel the order instead.',
+        'The buyer cannot receive this item. $block Cancel the order instead.',
       );
     }
+    final series_index = await ListingRepository.free_cell(
+      _db,
+      info.buyer_id,
+      slot,
+    );
     final front = await PhotoStore.copy(item['front_photo'] as String?);
     final back = await PhotoStore.copy(item['back_photo'] as String?);
     final swap = info.offer == ListingOffer.swap;

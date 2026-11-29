@@ -1,15 +1,21 @@
 import '../format/format_utils.dart';
 
 class CollectionSlot {
-  const CollectionSlot(this.index, this.label, this.series);
+  const CollectionSlot(
+    this.index,
+    this.label,
+    this.cell_count,
+    this.series_options,
+  );
 
   final int index;
   final String label;
-  final List<String> series;
+  final int cell_count;
+  final List<String> series_options;
 
   bool get is_coin => label.contains('coin');
 
-  int get cell_count => series.length;
+  bool get has_series_options => series_options.isNotEmpty;
 
   String get title =>
       title_case(label.startsWith('PHP') ? '$label bill' : label);
@@ -37,34 +43,19 @@ class Slots {
     'New Generation Coin',
   ];
 
-  static const List<String> special_cells = [
-    'Cell 1',
-    'Cell 2',
-    'Cell 3',
-    'Cell 4',
-    'Cell 5',
-    'Cell 6',
-    'Cell 7',
-    'Cell 8',
-    'Cell 9',
-    'Cell 10',
-    'Cell 11',
-    'Cell 12',
-  ];
-
   static const List<CollectionSlot> all = [
-    CollectionSlot(0, 'PHP 1000', bill_series),
-    CollectionSlot(1, 'PHP 500', bill_series),
-    CollectionSlot(2, 'PHP 200', bill_series),
-    CollectionSlot(3, 'PHP 100', bill_series),
-    CollectionSlot(4, 'PHP 50', bill_series),
-    CollectionSlot(5, 'PHP 20', bill_series),
-    CollectionSlot(6, '20 peso coin', coin_series),
-    CollectionSlot(7, '10 peso coin', coin_series),
-    CollectionSlot(8, '5 peso coin', coin_series),
-    CollectionSlot(9, '1 peso coin', coin_series),
-    CollectionSlot(10, 'Commemorative', special_cells),
-    CollectionSlot(11, 'Error / misprint', special_cells),
+    CollectionSlot(0, 'PHP 1000', 6, bill_series),
+    CollectionSlot(1, 'PHP 500', 6, bill_series),
+    CollectionSlot(2, 'PHP 200', 6, bill_series),
+    CollectionSlot(3, 'PHP 100', 6, bill_series),
+    CollectionSlot(4, 'PHP 50', 6, bill_series),
+    CollectionSlot(5, 'PHP 20', 6, bill_series),
+    CollectionSlot(6, '20 peso coin', 6, coin_series),
+    CollectionSlot(7, '10 peso coin', 6, coin_series),
+    CollectionSlot(8, '5 peso coin', 6, coin_series),
+    CollectionSlot(9, '1 peso coin', 6, coin_series),
+    CollectionSlot(10, 'Commemorative', 12, []),
+    CollectionSlot(11, 'Error / misprint', 12, []),
   ];
 
   static const List<String> conditions = [
@@ -95,19 +86,11 @@ class Slots {
     return series_index >= 0 && series_index < all[slot_index].cell_count;
   }
 
-  static String cell_name(int slot_index, int series_index) {
-    if (!is_valid_cell(slot_index, series_index)) return 'Unknown';
-    return all[slot_index].series[series_index];
-  }
-
-  static String cell_tag(int slot_index, int series_index) =>
-      '[$slot_index][$series_index]';
-
   static int series_match(int slot_index, String series) {
     if (slot_index < 0 || slot_index >= all.length) return -1;
     final needle = series.trim().toLowerCase();
     if (needle.isEmpty) return -1;
-    final names = all[slot_index].series;
+    final names = all[slot_index].series_options;
     for (var i = 0; i < names.length; i++) {
       final name = names[i].toLowerCase();
       if (needle == name || needle.contains(name) || name.contains(needle)) {

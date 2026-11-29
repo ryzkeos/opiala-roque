@@ -122,22 +122,65 @@ JOIN users u ON u.id = l.seller_id
     return result;
   }
 
-  Future<bool> cell_filled(int owner_id, int slot_index, int series_index) async {
-    final rows = await _db.query(
+  static Future<int> free_cell(
+    DatabaseExecutor db,
+    int owner_id,
+    int slot_index,
+  ) async {
+    final rows = await db.query(
+      'listings',
+      columns: ['series_index'],
+      where: "seller_id = ? AND slot_index = ? AND status != 'sold'",
+      whereArgs: [owner_id, slot_index],
+    );
+    final taken = rows.map((row) => as_int(row['series_index'])).toSet();
+    final count = Slots.all[slot_index].cell_count;
+    for (var i = 0; i < count; i++) {
+      if (!taken.contains(i)) return i;
+    }
+    return -1;
+  }
+
+  static Future<String?> avail_block(
+    DatabaseExecutor db,
+    int owner_id,
+    int slot_index,
+    String series,
+    int year,
+  ) async {
+    final dup = await db.query(
       'listings',
       columns: ['id'],
       where:
-          "seller_id = ? AND slot_index = ? AND series_index = ? AND status != 'sold'",
-      whereArgs: [owner_id, slot_index, series_index],
+          "seller_id = ? AND slot_index = ? AND LOWER(series) = LOWER(?) AND year = ? AND status != 'sold'",
+      whereArgs: [owner_id, slot_index, series, year],
       limit: 1,
     );
-    return rows.isNotEmpty;
+    if (dup.isNotEmpty) {
+      return 'You already own this series and year, so you cannot avail it.';
+    }
+    if (await free_cell(db, owner_id, slot_index) < 0) {
+      return 'Your ${Slots.all[slot_index].title} slot is full. Make room first.';
+    }
+    return null;
+  }
+
+  Future<String?> avail_block_for(int user_id, Listing listing) {
+    return avail_block(
+      _db,
+      user_id,
+      listing.slot_index,
+      listing.series,
+      listing.year,
+    );
   }
 
   Future<void> _assert_cell_free(
     int owner_id,
     int slot_index,
-    int series_index, {
+    int series_index,
+    String series,
+    int year, {
     int? except_id,
   }) async {
     if (!Slots.is_valid_cell(slot_index, series_index)) {
@@ -152,8 +195,19 @@ JOIN users u ON u.id = l.seller_id
       limit: 1,
     );
     if (rows.isNotEmpty) {
-      throw AppException(
-        'Cell ${Slots.cell_tag(slot_index, series_index)} already holds one of your items.',
+      throw const AppException('That cell already holds one of your items.');
+    }
+    final dup = await _db.query(
+      'listings',
+      columns: ['id'],
+      where:
+          "seller_id = ? AND slot_index = ? AND LOWER(series) = LOWER(?) AND year = ? AND status != 'sold' AND id != ?",
+      whereArgs: [owner_id, slot_index, series, year, except_id ?? -1],
+      limit: 1,
+    );
+    if (dup.isNotEmpty) {
+      throw const AppException(
+        'You already have this series and year in this slot.',
       );
     }
   }
@@ -170,7 +224,13 @@ JOIN users u ON u.id = l.seller_id
   }
 
   Future<int> add(int seller_id, ListingInput input) async {
-    await _assert_cell_free(seller_id, input.slot_index, input.series_index);
+    await _assert_cell_free(
+      seller_id,
+      input.slot_index,
+      input.series_index,
+      input.series,
+      input.year,
+    );
     final now = DateTime.now().millisecondsSinceEpoch;
     final id = await _db.insert('listings', {
       'seller_id': seller_id,
@@ -200,6 +260,8 @@ JOIN users u ON u.id = l.seller_id
       current.seller_id,
       input.slot_index,
       input.series_index,
+      input.series,
+      input.year,
       except_id: id,
     );
     await _db.update(
