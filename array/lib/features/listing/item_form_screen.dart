@@ -34,10 +34,12 @@ class ItemFormScreen extends StatefulWidget {
 class _ItemFormScreenState extends State<ItemFormScreen> {
   final GlobalKey<FormState> _form_key = GlobalKey<FormState>();
   late final TextEditingController _year;
+  late final TextEditingController _series_text;
   late final TextEditingController _price;
   late final TextEditingController _serial;
   late final TextEditingController _details;
   late String _condition;
+  String? _series_value;
   late bool _rare;
   late _Mode _mode;
   String? _front;
@@ -62,6 +64,12 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     _year = TextEditingController(
       text: listing == null ? '' : '${listing.year}',
     );
+    _series_text = TextEditingController(
+      text: listing != null && !_slot.has_series_options ? listing.series : '',
+    );
+    _series_value = listing != null && _slot.has_series_options
+        ? listing.series
+        : null;
     _price = TextEditingController(
       text: listing == null || listing.price <= 0 ? '' : '${listing.price}',
     );
@@ -81,6 +89,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   @override
   void dispose() {
     _year.dispose();
+    _series_text.dispose();
     _price.dispose();
     _serial.dispose();
     _details.dispose();
@@ -90,6 +99,15 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       }
     }
     super.dispose();
+  }
+
+  String get _series_final => _slot.has_series_options
+      ? (_series_value ?? '')
+      : _series_text.text.trim();
+
+  String? _series_rule(String? value) {
+    if (_series_final.isEmpty) return 'Choose a series';
+    return null;
   }
 
   String? _year_rule(String? value) {
@@ -154,7 +172,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       slot_index: _slot_index,
       series_index: _series_index,
       year: int.parse(_year.text.trim()),
-      series: Slots.cell_name(_slot_index, _series_index),
+      series: _series_final,
       condition: _condition,
       price: price,
       offer: _mode == _Mode.swap ? ListingOffer.swap : ListingOffer.sale,
@@ -223,17 +241,11 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                   ),
                   child: Row(
                     children: [
-                      LabelText(
-                        Slots.cell_tag(_slot_index, _series_index),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: scheme.primary,
-                        ),
-                      ),
+                      Icon(Icons.grid_view_rounded, color: scheme.primary),
                       const SizedBox(width: 12),
                       Expanded(
                         child: LabelText(
-                          '${_slot.title} - ${Slots.cell_name(_slot_index, _series_index)}',
+                          _slot.title,
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -263,6 +275,38 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                   ],
                 ),
                 const SizedBox(height: 18),
+                if (_slot.has_series_options)
+                  _labeled(
+                    'Series',
+                    DropdownButtonFormField<String>(
+                      value: _series_value,
+                      isExpanded: true,
+                      hint: const LabelText('Choose a Series'),
+                      validator: _series_rule,
+                      items: [
+                        for (final value in {
+                          ..._slot.series_options,
+                          if (_series_value != null) _series_value!,
+                        })
+                          DropdownMenuItem(
+                            value: value,
+                            child: LabelText(value),
+                          ),
+                      ],
+                      onChanged: (value) => setState(() => _series_value = value),
+                    ),
+                  )
+                else
+                  _labeled(
+                    'Series or Issue',
+                    TextFormField(
+                      controller: _series_text,
+                      validator: _series_rule,
+                      decoration: const InputDecoration(
+                        hintText: 'Name of the issue',
+                      ),
+                    ),
+                  ),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -353,7 +397,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
                     child: Text(
-                      'Kept items stay private. Nobody else can see them.',
+                      'Kept items are not for sale. They only show on your profile.',
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: scheme.onSurfaceVariant),

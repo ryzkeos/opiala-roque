@@ -38,23 +38,24 @@ void main() {
     expect(Slots.all[11].title, 'Error / Misprint');
   });
 
-  test('array has 80 fixed cells and every cell is addressable', () {
-    expect(Slots.total_cells, 80);
+  test('array has fixed cells per slot', () {
+    expect(Slots.total_cells, 84);
     expect(Slots.all[1].cell_count, 6);
-    expect(Slots.all[7].cell_count, 5);
+    expect(Slots.all[7].cell_count, 6);
     expect(Slots.all[10].cell_count, 12);
     expect(Slots.is_valid_cell(1, 5), isTrue);
     expect(Slots.is_valid_cell(1, 6), isFalse);
     expect(Slots.is_valid_cell(12, 0), isFalse);
-    expect(Slots.cell_tag(1, 3), '[1][3]');
-    expect(Slots.cell_name(1, 3), 'New Design');
+    expect(Slots.all[10].has_series_options, isFalse);
+    expect(Slots.all[1].has_series_options, isTrue);
     expect(Slots.cell_key(2, 4), 204);
   });
 
-  test('series match maps old free text to a cell', () {
+  test('series match maps old free text to a position', () {
     expect(Slots.series_match(1, 'New Design Series'), 3);
     expect(Slots.series_match(6, 'bsp'), 3);
     expect(Slots.series_match(1, ''), -1);
+    expect(Slots.series_match(10, 'Anything'), -1);
   });
 
   test('format_price shows swap for zero', () {

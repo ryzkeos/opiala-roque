@@ -102,7 +102,6 @@ class _MyListingScreenState extends State<MyListingScreen> {
           MapEntry('Series', listing.series),
           MapEntry('Condition', title_case(listing.condition)),
           if (listing.serial.isNotEmpty) MapEntry('Serial No.', listing.serial),
-          MapEntry('Array Cell', listing.cell_tag),
         ];
         return Scaffold(
           appBar: AppBar(
@@ -276,7 +275,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
                             ),
                           ),
                     icon: const Icon(Icons.edit_outlined),
-                    label: const LabelText('Edit Item'),
+                    label: const LabelText('Edit'),
                   ),
                   if (!collected && !sold)
                     OutlinedButton.icon(
@@ -290,7 +289,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
                               on_confirm: () => state.listings.unlist(listing.id),
                             ),
                       icon: const Icon(Icons.visibility_off_outlined),
-                      label: const LabelText('Make Private'),
+                      label: const LabelText('Private'),
                     ),
                 ],
               ),

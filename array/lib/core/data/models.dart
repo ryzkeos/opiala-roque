@@ -139,8 +139,6 @@ class Listing {
 
   bool get is_swap => offer == ListingOffer.swap;
 
-  String get cell_tag => '[$slot_index][$series_index]';
-
   String get title => '$year $series';
 
   String get headline => '${title_case(denomination)} - $year $series';

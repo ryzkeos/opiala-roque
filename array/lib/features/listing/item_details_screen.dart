@@ -23,11 +23,11 @@ import 'my_listing_screen.dart';
 import 'seller_listings_screen.dart';
 
 class _ItemData {
-  const _ItemData(this.listing, this.saved, this.cell_filled);
+  const _ItemData(this.listing, this.saved, this.block);
 
   final Listing? listing;
   final bool saved;
-  final bool cell_filled;
+  final String? block;
 }
 
 class ItemDetailsScreen extends StatefulWidget {
@@ -61,14 +61,10 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
       state.user_id,
       widget.listing_id,
     );
-    final cell_filled = listing == null
-        ? false
-        : await state.listings.cell_filled(
-            state.user_id,
-            listing.slot_index,
-            listing.series_index,
-          );
-    return _ItemData(listing, saved, cell_filled);
+    final block = listing == null
+        ? null
+        : await state.listings.avail_block_for(state.user_id, listing);
+    return _ItemData(listing, saved, block);
   }
 
   Future<void> _chat_seller() async {
@@ -164,7 +160,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
         final own = listing.seller_id == state.user_id;
         final reserved_other = listing.reserved_for_other(state.user_id);
         final mine = listing.reserved_by == state.user_id;
-        final cell_blocked = data.cell_filled && !mine && !own;
+        final cell_blocked = data.block != null && !mine && !own;
         final available =
             listing.status == ListingStatus.active &&
             !reserved_other &&
@@ -278,11 +274,11 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                   color: scheme.secondaryContainer,
                   child: Row(
                     children: [
-                      Icon(Icons.grid_view_rounded, color: scheme.primary),
+                      Icon(Icons.block_rounded, color: scheme.primary),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Your cell ${listing.cell_tag} already holds an item. You can only avail items that fill an empty cell.',
+                          data.block!,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -385,7 +381,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                   : (reserved_other
                                         ? 'Reserved'
                                         : (cell_blocked
-                                              ? 'Cell Filled'
+                                              ? 'Not Available'
                                               : (listing.is_swap
                                                     ? 'Request Swap'
                                                     : 'Buy Now')))),
@@ -408,7 +404,6 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
         MapEntry('Series', listing.series),
         MapEntry('Condition', title_case(listing.condition)),
         if (listing.serial.isNotEmpty) MapEntry('Serial No.', listing.serial),
-        MapEntry('Array Cell', listing.cell_tag),
       ],
     );
   }
