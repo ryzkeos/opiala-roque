@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 import '../errors/app_exception.dart';
 import '../storage/photo_store.dart';
 import 'models.dart';
+import 'slots.dart';
 
 class ListingRepository {
   ListingRepository(this._db, this._notify);
@@ -49,6 +50,8 @@ JOIN users u ON u.id = l.seller_id
         where.add('l.is_rare = 1');
       case 'Old series':
         where.add('l.year < 2000');
+      case 'Swap':
+        where.add("l.offer = 'swap'");
     }
     if (slot != null) {
       where.add('l.slot_index = ?');
@@ -105,42 +108,52 @@ JOIN users u ON u.id = l.seller_id
     return {for (final row in rows) as_int(row['slot_index']): as_int(row['c'])};
   }
 
-  Future<Map<int, int>> own_slot_counts(int seller_id) async {
-    final rows = await _db.rawQuery(
-      'SELECT slot_index, COUNT(*) AS c FROM listings WHERE seller_id = ? GROUP BY slot_index',
-      [seller_id],
-    );
-    return {for (final row in rows) as_int(row['slot_index']): as_int(row['c'])};
-  }
-
-  Future<Map<int, Listing>> own_slot_items(int seller_id) async {
+  Future<Map<int, Listing>> own_cells(int owner_id) async {
     final rows = await _db.rawQuery(
       "$_select WHERE l.seller_id = ? AND l.status != 'sold' ORDER BY l.created_at ASC",
-      [seller_id],
+      [owner_id],
     );
     final result = <int, Listing>{};
     for (final row in rows) {
       final listing = Listing.fromMap(row);
-      result[listing.slot_index] = listing;
+      result[Slots.cell_key(listing.slot_index, listing.series_index)] =
+          listing;
     }
     return result;
   }
 
-  Future<void> _assert_slot_free(
-    int seller_id,
-    int slot_index, {
-    int? except_id,
-  }) async {
+  Future<bool> cell_filled(int owner_id, int slot_index, int series_index) async {
     final rows = await _db.query(
       'listings',
       columns: ['id'],
-      where: "seller_id = ? AND slot_index = ? AND status != 'sold' AND id != ?",
-      whereArgs: [seller_id, slot_index, except_id ?? -1],
+      where:
+          "seller_id = ? AND slot_index = ? AND series_index = ? AND status != 'sold'",
+      whereArgs: [owner_id, slot_index, series_index],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
+  }
+
+  Future<void> _assert_cell_free(
+    int owner_id,
+    int slot_index,
+    int series_index, {
+    int? except_id,
+  }) async {
+    if (!Slots.is_valid_cell(slot_index, series_index)) {
+      throw const AppException('That cell does not exist in the array.');
+    }
+    final rows = await _db.query(
+      'listings',
+      columns: ['id'],
+      where:
+          "seller_id = ? AND slot_index = ? AND series_index = ? AND status != 'sold' AND id != ?",
+      whereArgs: [owner_id, slot_index, series_index, except_id ?? -1],
       limit: 1,
     );
     if (rows.isNotEmpty) {
       throw AppException(
-        'Slot [$slot_index] already holds one of your items. Sell or remove it first.',
+        'Cell ${Slots.cell_tag(slot_index, series_index)} already holds one of your items.',
       );
     }
   }
@@ -157,7 +170,7 @@ JOIN users u ON u.id = l.seller_id
   }
 
   Future<int> add(int seller_id, ListingInput input) async {
-    await _assert_slot_free(seller_id, input.slot_index);
+    await _assert_cell_free(seller_id, input.slot_index, input.series_index);
     final now = DateTime.now().millisecondsSinceEpoch;
     final id = await _db.insert('listings', {
       'seller_id': seller_id,
@@ -180,9 +193,13 @@ JOIN users u ON u.id = l.seller_id
         'A buyer reserved this item. Cancel the order in chat to edit it.',
       );
     }
-    await _assert_slot_free(
+    if (current.status == ListingStatus.sold) {
+      throw const AppException('This item was already sold.');
+    }
+    await _assert_cell_free(
       current.seller_id,
       input.slot_index,
+      input.series_index,
       except_id: id,
     );
     await _db.update(
@@ -198,10 +215,12 @@ JOIN users u ON u.id = l.seller_id
     return {
       'denomination': input.denomination,
       'slot_index': input.slot_index,
+      'series_index': input.series_index,
       'year': input.year,
       'series': input.series,
       'item_condition': input.condition,
-      'price': input.price,
+      'price': input.offer == ListingOffer.swap ? 0 : input.price,
+      'offer': input.offer.name,
       'serial': input.serial,
       'notes': input.notes,
       'is_rare': input.is_rare ? 1 : 0,
@@ -211,20 +230,30 @@ JOIN users u ON u.id = l.seller_id
     };
   }
 
-  Future<void> publish(int id) async {
+  Future<void> unlist(int id) async {
+    if (await _is_reserved(id)) {
+      throw const AppException(
+        'A buyer reserved this item. Cancel the order in chat first.',
+      );
+    }
     await _db.update(
       'listings',
       {
-        'status': ListingStatus.active.name,
+        'status': ListingStatus.collected.name,
         'updated_at': DateTime.now().millisecondsSinceEpoch,
       },
-      where: 'id = ?',
+      where: "id = ? AND status = 'active'",
       whereArgs: [id],
     );
     _notify();
   }
 
   Future<void> mark_sold(int id) async {
+    if (await _is_reserved(id)) {
+      throw const AppException(
+        'A buyer reserved this item. Finish the sale in chat so it moves to their collection.',
+      );
+    }
     final now = DateTime.now().millisecondsSinceEpoch;
     await _db.transaction((txn) async {
       await txn.update(
@@ -232,10 +261,6 @@ JOIN users u ON u.id = l.seller_id
         {'status': ListingStatus.sold.name, 'updated_at': now},
         where: 'id = ?',
         whereArgs: [id],
-      );
-      await txn.rawUpdate(
-        "UPDATE orders SET status = 'completed', updated_at = ? WHERE listing_id = ? AND status = 'paid'",
-        [now, id],
       );
       await txn.rawUpdate(
         "UPDATE orders SET status = 'cancelled', updated_at = ? WHERE listing_id = ? AND status = 'pending'",
@@ -309,30 +334,37 @@ JOIN users u ON u.id = l.seller_id
     return count ?? 0;
   }
 
-  Future<ShopStats> shop_stats(int seller_id) async {
+  Future<ShopStats> shop_stats(int owner_id) async {
+    final collected = Sqflite.firstIntValue(
+      await _db.rawQuery(
+        "SELECT COUNT(*) FROM listings WHERE seller_id = ? AND status != 'sold'",
+        [owner_id],
+      ),
+    );
     final active = Sqflite.firstIntValue(
       await _db.rawQuery(
         "SELECT COUNT(*) FROM listings WHERE seller_id = ? AND status = 'active'",
-        [seller_id],
+        [owner_id],
       ),
     );
     final sold_rows = await _db.rawQuery(
       "SELECT COUNT(*) AS c, COALESCE(SUM(price), 0) AS s FROM listings WHERE seller_id = ? AND status = 'sold'",
-      [seller_id],
+      [owner_id],
     );
     final interested = Sqflite.firstIntValue(
       await _db.rawQuery(
         "SELECT COUNT(*) FROM threads t JOIN listings l ON l.id = t.listing_id WHERE l.seller_id = ? AND l.status = 'active'",
-        [seller_id],
+        [owner_id],
       ),
     );
     final pending = Sqflite.firstIntValue(
       await _db.rawQuery(
         "SELECT COUNT(*) FROM orders o JOIN listings l ON l.id = o.listing_id WHERE l.seller_id = ? AND o.status = 'pending'",
-        [seller_id],
+        [owner_id],
       ),
     );
     return ShopStats(
+      collected: collected ?? 0,
       active: active ?? 0,
       sold: as_int(sold_rows.first['c']),
       interested: interested ?? 0,
@@ -343,7 +375,7 @@ JOIN users u ON u.id = l.seller_id
 
   void require_owner(Listing listing, int user_id) {
     if (listing.seller_id != user_id) {
-      throw const AppException('This listing belongs to another seller.');
+      throw const AppException('This item belongs to another collector.');
     }
   }
 }

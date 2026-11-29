@@ -44,7 +44,6 @@ class UserRepository {
       'mobile': mobile.trim(),
       'salt': salt,
       'password_hash': PasswordHasher.hash(password, salt),
-      'role': null,
       'created_at': DateTime.now().millisecondsSinceEpoch,
     });
     final created = await by_id(id);
@@ -71,15 +70,6 @@ class UserRepository {
       throw const AppException('Wrong email or password.');
     }
     return AppUser.fromMap(row);
-  }
-
-  Future<void> set_role(int id, UserRole role) async {
-    await _db.update(
-      'users',
-      {'role': role.name},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
   }
 
   Future<void> update_profile(

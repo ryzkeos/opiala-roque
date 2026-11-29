@@ -82,7 +82,7 @@ class SellerListingsScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             MarqueeText(
-                              format_php(listing.price),
+                              listing.price_text,
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 15,

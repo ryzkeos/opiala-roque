@@ -38,6 +38,30 @@ void main() {
     expect(Slots.all[11].title, 'Error / Misprint');
   });
 
+  test('array has 80 fixed cells and every cell is addressable', () {
+    expect(Slots.total_cells, 80);
+    expect(Slots.all[1].cell_count, 6);
+    expect(Slots.all[7].cell_count, 5);
+    expect(Slots.all[10].cell_count, 12);
+    expect(Slots.is_valid_cell(1, 5), isTrue);
+    expect(Slots.is_valid_cell(1, 6), isFalse);
+    expect(Slots.is_valid_cell(12, 0), isFalse);
+    expect(Slots.cell_tag(1, 3), '[1][3]');
+    expect(Slots.cell_name(1, 3), 'New Design');
+    expect(Slots.cell_key(2, 4), 204);
+  });
+
+  test('series match maps old free text to a cell', () {
+    expect(Slots.series_match(1, 'New Design Series'), 3);
+    expect(Slots.series_match(6, 'bsp'), 3);
+    expect(Slots.series_match(1, ''), -1);
+  });
+
+  test('format_price shows swap for zero', () {
+    expect(format_price(0), 'For Swap');
+    expect(format_price(4500), 'PHP 4,500');
+  });
+
   test('title case keeps minor words lower and acronyms intact', () {
     expect(title_case('mark as sold'), 'Mark as Sold');
     expect(title_case('log in'), 'Log In');

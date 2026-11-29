@@ -25,8 +25,6 @@ class AppState extends ChangeNotifier {
   ThemeMode theme_mode = ThemeMode.system;
 
   bool get signed_in => user != null;
-  bool get needs_role => user != null && user!.role == null;
-  bool get is_seller => user?.role == UserRole.seller;
   int get user_id => user!.id;
 
   Future<void> init() async {
@@ -84,14 +82,6 @@ class AppState extends ChangeNotifier {
     user = null;
     tab_index = 0;
     await _prefs?.remove(_session_key);
-    _changed();
-  }
-
-  Future<void> set_role(UserRole role) async {
-    final current = user;
-    if (current == null) return;
-    await users.set_role(current.id, role);
-    user = current.copy_with(role: role);
     _changed();
   }
 

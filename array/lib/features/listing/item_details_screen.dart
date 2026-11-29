@@ -23,10 +23,11 @@ import 'my_listing_screen.dart';
 import 'seller_listings_screen.dart';
 
 class _ItemData {
-  const _ItemData(this.listing, this.saved);
+  const _ItemData(this.listing, this.saved, this.cell_filled);
 
   final Listing? listing;
   final bool saved;
+  final bool cell_filled;
 }
 
 class ItemDetailsScreen extends StatefulWidget {
@@ -60,7 +61,14 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
       state.user_id,
       widget.listing_id,
     );
-    return _ItemData(listing, saved);
+    final cell_filled = listing == null
+        ? false
+        : await state.listings.cell_filled(
+            state.user_id,
+            listing.slot_index,
+            listing.series_index,
+          );
+    return _ItemData(listing, saved, cell_filled);
   }
 
   Future<void> _chat_seller() async {
@@ -87,10 +95,11 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog_context) => AlertDialog(
-        title: const Text('Avail This Item?'),
+        title: Text(listing.is_swap ? 'Request This Swap?' : 'Avail This Item?'),
         content: Text(
-          '${title_case(listing.denomination)} - ${listing.year} for ${format_php(listing.price)}. '
-          'The seller is notified and you arrange payment in chat.',
+          listing.is_swap
+              ? '${title_case(listing.denomination)} - ${listing.year}. The owner is notified and you agree on the swap in chat.'
+              : '${title_case(listing.denomination)} - ${listing.year} for ${listing.price_text}. The seller is notified and you arrange payment in chat.',
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
         ),
@@ -102,7 +111,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(110, 44)),
             onPressed: () => Navigator.of(dialog_context).pop(true),
-            child: const Text('Avail'),
+            child: Text(listing.is_swap ? 'Request' : 'Avail'),
           ),
         ],
       ),
@@ -155,8 +164,11 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
         final own = listing.seller_id == state.user_id;
         final reserved_other = listing.reserved_for_other(state.user_id);
         final mine = listing.reserved_by == state.user_id;
+        final cell_blocked = data.cell_filled && !mine && !own;
         final available =
-            listing.status == ListingStatus.active && !reserved_other;
+            listing.status == ListingStatus.active &&
+            !reserved_other &&
+            !cell_blocked;
         final color = AppColors.for_denomination(listing.denomination);
         final photo = _show_back ? listing.back_photo : listing.front_photo;
         return Scaffold(
@@ -221,7 +233,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
               ),
               const SizedBox(height: 6),
               MarqueeText(
-                format_php(listing.price),
+                listing.price_text,
                 style: TextStyle(
                   fontSize: 30,
                   fontWeight: FontWeight.w900,
@@ -260,12 +272,31 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                   ),
                 ),
               ],
+              if (cell_blocked && listing.status == ListingStatus.active) ...[
+                const SizedBox(height: 12),
+                AppCard(
+                  color: scheme.secondaryContainer,
+                  child: Row(
+                    children: [
+                      Icon(Icons.grid_view_rounded, color: scheme.primary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Your cell ${listing.cell_tag} already holds an item. You can only avail items that fill an empty cell.',
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               _details_table(listing),
               if (listing.notes.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Text(
-                  'Seller Notes: ${listing.notes}',
+                  'Owner Notes: ${listing.notes}',
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),
@@ -326,7 +357,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                     ),
                   ),
                   icon: const Icon(Icons.storefront_outlined),
-                  label: const LabelText('Manage Listing'),
+                  label: const LabelText('Manage Item'),
                 )
               else
                 JustifyRow(
@@ -335,7 +366,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                     OutlinedButton.icon(
                       onPressed: (_busy || reserved_other) ? null : _chat_seller,
                       icon: const Icon(Icons.chat_bubble_outline_rounded),
-                      label: const LabelText('Chat Seller'),
+                      label: const LabelText('Chat Owner'),
                     ),
                     FilledButton.icon(
                       onPressed: (_busy || !available)
@@ -351,7 +382,13 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                             ? 'View Order'
                             : (listing.status == ListingStatus.sold
                                   ? 'Sold'
-                                  : (reserved_other ? 'Reserved' : 'Buy Now')),
+                                  : (reserved_other
+                                        ? 'Reserved'
+                                        : (cell_blocked
+                                              ? 'Cell Filled'
+                                              : (listing.is_swap
+                                                    ? 'Request Swap'
+                                                    : 'Buy Now')))),
                       ),
                     ),
                   ],
@@ -371,7 +408,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
         MapEntry('Series', listing.series),
         MapEntry('Condition', title_case(listing.condition)),
         if (listing.serial.isNotEmpty) MapEntry('Serial No.', listing.serial),
-        MapEntry('Array Slot', '[${listing.slot_index}]'),
+        MapEntry('Array Cell', listing.cell_tag),
       ],
     );
   }
