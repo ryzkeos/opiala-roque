@@ -1,9 +1,0 @@
-name: queue_backend
-description: Server for the money collector queue.
-publish_to: none
-version: 0.2.0
-environment:
-  sdk: ^3.5.0
-dependencies:
-  queue_shared:
-    path: ../shared

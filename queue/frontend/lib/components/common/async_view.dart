@@ -1,9 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:queue_shared/queue_shared.dart';
 
-import '../../services/api_client.dart';
+import '../../services/local_api.dart';
 import 'states.dart';
 import 'toast.dart';
 
@@ -19,7 +18,7 @@ class AsyncView extends StatefulWidget {
     this.signal,
     this.refresh_every,
   });
-  final Future<ApiResult> Function() load;
+  final Future<AppData> Function() load;
   final Widget Function(
     BuildContext context,
     Map<String, Object?> data,
@@ -34,7 +33,7 @@ class AsyncView extends StatefulWidget {
 }
 
 class _AsyncViewState extends State<AsyncView> {
-  ApiResult? _result;
+  AppData? _result;
   String? _error;
   Timer? _timer;
   int _generation = 0;
@@ -86,11 +85,6 @@ class _AsyncViewState extends State<AsyncView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_error != null) NoticeBanner(_error!),
-        if (result.cached_at != null)
-          NoticeBanner(
-            'Offline. Saved on ${format_date_time(result.cached_at)}',
-            icon: 'offline',
-          ),
         widget.builder(context, result.data, _reload),
       ],
     );

@@ -18,9 +18,7 @@ class AuditPage extends StatelessWidget {
     if (!context.mounted) return;
     final data = result.data;
     await show_text_modal(context, 'Audit Check', [
-      if (result.cached_at != null)
-        'This is a saved result. Connect to run a new check.'
-      else if (data['is_valid'] == true)
+      if (data['is_valid'] == true)
         'No change was found in ${data['checked']} entries.'
       else
         'A change was found at entry ${data['broken_at']}. Check your backups.',

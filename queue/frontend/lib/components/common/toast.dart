@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:queue_shared/queue_shared.dart';
 
-import '../../services/api_client.dart';
+import '../../services/local_api.dart';
 import '../../theme/tokens.dart';
 import 'app_icon.dart';
 
@@ -61,7 +61,7 @@ void show_toast(BuildContext context, String message, {bool is_error = false}) {
 }
 
 String error_message(Object error) =>
-    error is ApiException ? error.message : 'Something went wrong. Try again';
+    error is AppException ? error.message : 'Something went wrong. Try again';
 
 void show_error_toast(BuildContext context, Object error) =>
     show_toast(context, error_message(error), is_error: true);
