@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/data/models.dart';
+import '../../core/errors/app_exception.dart';
 import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
@@ -17,7 +18,7 @@ import '../../core/widgets/stat_tile.dart';
 import '../../core/widgets/status_chip.dart';
 import 'listing_labels.dart';
 import 'item_buyers_screen.dart';
-import 'post_item_screen.dart';
+import 'item_form_screen.dart';
 
 class MyListingScreen extends StatefulWidget {
   const MyListingScreen({super.key, required this.listing_id});
@@ -60,7 +61,15 @@ class _MyListingScreenState extends State<MyListingScreen> {
         ],
       ),
     );
-    if (ok == true) await on_confirm();
+    if (ok != true) return;
+    try {
+      await on_confirm();
+    } on AppException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
+    }
   }
 
   @override
@@ -71,7 +80,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
       builder: (context, listing) {
         if (listing == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('My Listing')),
+            appBar: AppBar(title: const Text('My Item')),
             body: const Center(
               child: EmptyState(
                 icon: Icons.inventory_2_outlined,
@@ -84,7 +93,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
         final state = AppScope.read(context);
         final color = AppColors.for_denomination(listing.denomination);
         final sold = listing.status == ListingStatus.sold;
-        final draft = listing.status == ListingStatus.draft;
+        final collected = listing.status == ListingStatus.collected;
         final reserved = listing.is_reserved && !sold;
         final photo = _show_back ? listing.back_photo : listing.front_photo;
         final rows = <MapEntry<String, String>>[
@@ -93,11 +102,10 @@ class _MyListingScreenState extends State<MyListingScreen> {
           MapEntry('Series', listing.series),
           MapEntry('Condition', title_case(listing.condition)),
           if (listing.serial.isNotEmpty) MapEntry('Serial No.', listing.serial),
-          MapEntry('Array Slot', '[${listing.slot_index}]'),
         ];
         return Scaffold(
           appBar: AppBar(
-            title: const Text('My Listing'),
+            title: const Text('My Item'),
             actions: [
               IconButton(
                 tooltip: 'Edit',
@@ -105,7 +113,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
                     ? null
                     : () => Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => PostItemScreen(listing: listing),
+                          builder: (_) => ItemFormScreen(listing: listing),
                         ),
                       ),
                 icon: const Icon(Icons.edit_outlined),
@@ -158,22 +166,24 @@ class _MyListingScreenState extends State<MyListingScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: MarqueeText(
-                      format_php(listing.price),
-                      style: TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        color: scheme.primary,
-                      ),
-                    ),
+                    child: collected
+                        ? const SizedBox.shrink()
+                        : MarqueeText(
+                            listing.price_text,
+                            style: TextStyle(
+                              fontSize: 30,
+                              fontWeight: FontWeight.w900,
+                              color: scheme.primary,
+                            ),
+                          ),
                   ),
                   if (listing.is_rare) ...[
                     const StatusChip(label: 'Rare', tone: ChipTone.accent),
                     const SizedBox(width: 8),
                   ],
                   StatusChip(
-                    label: listing_status_label(listing.status),
-                    tone: listing_status_tone(listing.status),
+                    label: listing_status_label(listing),
+                    tone: listing_status_tone(listing),
                   ),
                   if (reserved) ...[
                     const SizedBox(width: 8),
@@ -184,13 +194,14 @@ class _MyListingScreenState extends State<MyListingScreen> {
               if (reserved) ...[
                 const SizedBox(height: 10),
                 Text(
-                  'A buyer reserved this item. Mark it paid or sold from the chat, or cancel the order there to edit or delete it.',
+                  'A buyer reserved this item. Finish the sale from the chat, or cancel the order there to edit or remove it.',
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),
                 ),
               ],
               const SizedBox(height: 14),
+              if (!collected)
               Row(
                 children: [
                   Expanded(
@@ -219,7 +230,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              if (!collected) const SizedBox(height: 14),
               DetailsTable(rows: rows),
               if (listing.notes.isNotEmpty) ...[
                 const SizedBox(height: 14),
@@ -231,19 +242,17 @@ class _MyListingScreenState extends State<MyListingScreen> {
                 ),
               ],
               const SizedBox(height: 16),
-              if (draft)
+              if (collected)
                 FilledButton.icon(
-                  onPressed: () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    await state.listings.publish(listing.id);
-                    messenger.showSnackBar(
-                      const SnackBar(content: Text('Item posted.')),
-                    );
-                  },
-                  icon: const Icon(Icons.upload_rounded),
-                  label: const LabelText('Post Item'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ItemFormScreen(listing: listing),
+                    ),
+                  ),
+                  icon: const Icon(Icons.storefront_outlined),
+                  label: const LabelText('List for Sale or Swap'),
                 )
-              else
+              else if (!sold)
                 FilledButton.icon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -262,27 +271,44 @@ class _MyListingScreenState extends State<MyListingScreen> {
                         ? null
                         : () => Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => PostItemScreen(listing: listing),
+                              builder: (_) => ItemFormScreen(listing: listing),
                             ),
                           ),
                     icon: const Icon(Icons.edit_outlined),
-                    label: const LabelText('Edit Listing'),
+                    label: const LabelText('Edit'),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: (sold || draft)
-                        ? null
-                        : () => _confirm(
-                            title: 'Mark as Sold?',
-                            body:
-                                'This listing will close and open offers are cancelled.',
-                            action: 'Mark Sold',
-                            on_confirm: () => state.listings.mark_sold(listing.id),
-                          ),
-                    icon: const Icon(Icons.check_circle_outline_rounded),
-                    label: const LabelText('Mark as Sold'),
-                  ),
+                  if (!collected && !sold)
+                    OutlinedButton.icon(
+                      onPressed: reserved
+                          ? null
+                          : () => _confirm(
+                              title: 'Take Off the Market?',
+                              body:
+                                  'The item goes back to private. Buyers can no longer see it.',
+                              action: 'Take Off',
+                              on_confirm: () => state.listings.unlist(listing.id),
+                            ),
+                      icon: const Icon(Icons.visibility_off_outlined),
+                      label: const LabelText('Private'),
+                    ),
                 ],
               ),
+              if (!collected && !sold) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: reserved
+                      ? null
+                      : () => _confirm(
+                          title: 'Mark as Sold?',
+                          body:
+                              'It leaves your collection. Use this only for sales made outside the app.',
+                          action: 'Mark Sold',
+                          on_confirm: () => state.listings.mark_sold(listing.id),
+                        ),
+                  icon: const Icon(Icons.check_circle_outline_rounded),
+                  label: const LabelText('Mark as Sold'),
+                ),
+              ],
               const SizedBox(height: 6),
               Center(
                 child: TextButton(
@@ -290,14 +316,14 @@ class _MyListingScreenState extends State<MyListingScreen> {
                       ? () => ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text(
-                              'Cancel the open order in chat before deleting.',
+                              'Cancel the open order in chat before removing.',
                             ),
                           ),
                         )
                       : () => _confirm(
-                    title: 'Delete Listing?',
+                    title: 'Remove From Collection?',
                     body: 'Its chats and photos are removed too. This cannot be undone.',
-                    action: 'Delete',
+                    action: 'Remove',
                     destructive: true,
                     on_confirm: () async {
                       final navigator = Navigator.of(context);
@@ -306,7 +332,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
                     },
                   ),
                   style: TextButton.styleFrom(foregroundColor: scheme.error),
-                  child: const LabelText('Delete Listing'),
+                  child: const LabelText('Remove From Collection'),
                 ),
               ),
             ],

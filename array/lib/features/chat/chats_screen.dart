@@ -22,21 +22,16 @@ class ChatsScreen extends StatefulWidget {
 }
 
 class _ChatsScreenState extends State<ChatsScreen> {
-  static const List<String> _filters = ['All', 'Inquiries', 'Paid'];
+  static const List<String> _filters = ['All', 'Selling', 'Buying'];
   int _filter_index = 0;
   String _query = '';
 
-  List<ChatThread> _visible(List<ChatThread> threads, bool seller) {
+  List<ChatThread> _visible(List<ChatThread> threads) {
+    final filter = _filters[_filter_index];
+    final needle = _query.trim().toLowerCase();
     return threads.where((thread) {
-      if (seller) {
-        final filter = _filters[_filter_index];
-        if (filter == 'Inquiries') {
-          return thread.tag == ChatTag.inquiry || thread.tag == ChatTag.availed;
-        }
-        if (filter == 'Paid') return thread.tag == ChatTag.paid;
-        return true;
-      }
-      final needle = _query.trim().toLowerCase();
+      if (filter == 'Selling' && !thread.as_seller) return false;
+      if (filter == 'Buying' && thread.as_seller) return false;
       if (needle.isEmpty) return true;
       return thread.other_name.toLowerCase().contains(needle) ||
           thread.label.toLowerCase().contains(needle) ||
@@ -48,7 +43,6 @@ class _ChatsScreenState extends State<ChatsScreen> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final seller = state.is_seller;
     return Scaffold(
       appBar: AppBar(title: const Text('Chats')),
       body: ListView(
@@ -59,38 +53,36 @@ class _ChatsScreenState extends State<ChatsScreen> {
           24,
         ),
         children: [
-          if (seller)
-            FilterPills(
-              labels: _filters,
-              selected: _filter_index,
-              on_selected: (value) => setState(() => _filter_index = value),
-            )
-          else
-            TextField(
-              onChanged: (value) => setState(() => _query = value),
-              decoration: InputDecoration(
-                hintText: 'Search conversations',
-                prefixIcon: const Icon(Icons.search_rounded),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(999),
-                  borderSide: BorderSide(color: scheme.outline),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(999),
-                  borderSide: BorderSide(color: scheme.outline),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(999),
-                  borderSide: BorderSide(color: scheme.primary, width: 2),
-                ),
+          TextField(
+            onChanged: (value) => setState(() => _query = value),
+            decoration: InputDecoration(
+              hintText: 'Search conversations',
+              prefixIcon: const Icon(Icons.search_rounded),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(999),
+                borderSide: BorderSide(color: scheme.outline),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(999),
+                borderSide: BorderSide(color: scheme.outline),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(999),
+                borderSide: BorderSide(color: scheme.primary, width: 2),
               ),
             ),
+          ),
+          const SizedBox(height: 12),
+          FilterPills(
+            labels: _filters,
+            selected: _filter_index,
+            on_selected: (value) => setState(() => _filter_index = value),
+          ),
           const SizedBox(height: 14),
           DataLoader<List<ChatThread>>(
-            load: () => state.chats.threads_for(state.user_id, seller),
-            reload_key: seller,
+            load: () => state.chats.threads_for(state.user_id),
             builder: (context, threads) {
-              final visible = _visible(threads, seller);
+              final visible = _visible(threads);
               if (visible.isEmpty) {
                 return EmptyState(
                   icon: Icons.chat_bubble_outline_rounded,
@@ -98,16 +90,14 @@ class _ChatsScreenState extends State<ChatsScreen> {
                       ? 'No Conversations Yet'
                       : 'No Conversations Found',
                   message: threads.isEmpty
-                      ? (seller
-                            ? 'When a buyer chats or avails one of your items, it shows up here.'
-                            : 'Open an item and tap Chat seller to start a conversation.')
+                      ? 'Chat a collector from an item, or wait for someone to avail yours.'
                       : 'Try another filter or search.',
                 );
               }
               return Column(
                 children: [
                   for (final thread in visible) ...[
-                    _thread_row(thread, seller),
+                    _thread_row(thread),
                     const SizedBox(height: 12),
                   ],
                 ],
@@ -119,7 +109,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
     );
   }
 
-  Widget _thread_row(ChatThread thread, bool seller) {
+  Widget _thread_row(ChatThread thread) {
     final scheme = Theme.of(context).colorScheme;
     return AppCard(
       padding: const EdgeInsets.all(12),
@@ -143,7 +133,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                 ),
                 const SizedBox(height: 1),
                 MarqueeText(
-                  title_case(thread.label),
+                  '${thread.as_seller ? 'Selling' : 'Buying'}: ${title_case(thread.label)}',
                   style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 3),
@@ -168,26 +158,31 @@ class _ChatsScreenState extends State<ChatsScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              LabelText(
-                time_label(thread.last_at),
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (thread.unread) ...[
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: scheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  LabelText(
+                    time_label(thread.last_at),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 6),
-              if (seller)
-                StatusChip(label: _tag_label(thread.tag), tone: _tag_tone(thread.tag))
-              else if (thread.unread)
-                Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: scheme.primary,
-                  ),
-                )
-              else if (thread.tag == ChatTag.sold)
-                const StatusChip(label: 'Sold')
-              else
-                const SizedBox(height: 12),
+              StatusChip(label: _tag_label(thread.tag), tone: _tag_tone(thread.tag)),
             ],
           ),
         ],

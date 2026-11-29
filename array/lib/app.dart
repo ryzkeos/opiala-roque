@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'core/state/app_state.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/login_screen.dart';
-import 'features/auth/role_select_screen.dart';
 import 'shell/main_shell.dart';
 
 class PesoCollectorApp extends StatefulWidget {
@@ -69,7 +68,6 @@ class _AppGate extends StatelessWidget {
       );
     }
     if (!state.signed_in) return const LoginScreen();
-    if (state.needs_role) return const RoleSelectScreen();
     return const MainShell();
   }
 }

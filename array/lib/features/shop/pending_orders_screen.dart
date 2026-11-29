@@ -79,7 +79,7 @@ class PendingOrdersScreen extends StatelessWidget {
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: MarqueeText(
-                                    '${title_case(order.denomination)} - ${format_php(order.price)}',
+                                    '${title_case(order.denomination)} - ${format_price(order.price)}',
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: scheme.onSurfaceVariant,

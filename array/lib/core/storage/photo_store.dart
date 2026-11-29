@@ -35,6 +35,25 @@ class PhotoStore {
     return name;
   }
 
+  static int _copy_count = 0;
+
+  static Future<String?> copy(String? name) async {
+    final dir = _dir;
+    final source = file_for(name);
+    if (dir == null || source == null) return null;
+    try {
+      if (!await source.exists()) return null;
+      final extension = p.extension(source.path);
+      _copy_count++;
+      final copy_name =
+          '${DateTime.now().microsecondsSinceEpoch}_$_copy_count${extension.isEmpty ? '.jpg' : extension}';
+      await source.copy(p.join(dir.path, copy_name));
+      return copy_name;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<void> delete(String? name) async {
     final file = file_for(name);
     if (file == null) return;

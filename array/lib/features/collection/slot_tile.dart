@@ -17,6 +17,7 @@ class SlotTile extends StatelessWidget {
     this.highlighted = false,
     this.photo,
     this.badge,
+    this.title,
   });
 
   final CollectionSlot slot;
@@ -26,6 +27,7 @@ class SlotTile extends StatelessWidget {
   final bool highlighted;
   final String? photo;
   final String? badge;
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -43,32 +45,24 @@ class SlotTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  LabelText(
-                    '[${slot.index}]',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: highlighted
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  if (badge != null)
-                    Expanded(
-                      child: LabelText(
-                        badge!,
-                        text_align: TextAlign.end,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: scheme.primary,
+              SizedBox(
+                height: 16,
+                child: Row(
+                  children: [
+                    if (badge != null)
+                      Expanded(
+                        child: LabelText(
+                          badge!,
+                          text_align: TextAlign.end,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: scheme.primary,
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 4),
               Expanded(
@@ -100,7 +94,7 @@ class SlotTile extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: MarqueeText(
-                  slot.title,
+                  title ?? slot.title,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,

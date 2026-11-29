@@ -1,8 +1,8 @@
 import '../format/format_utils.dart';
 
-enum UserRole { buyer, seller }
+enum ListingStatus { collected, active, sold }
 
-enum ListingStatus { active, sold, draft }
+enum ListingOffer { sale, swap }
 
 enum OrderStatus { pending, paid, completed, cancelled }
 
@@ -23,33 +23,28 @@ class AppUser {
     required this.full_name,
     required this.email,
     required this.mobile,
-    required this.role,
   });
 
   final int id;
   final String full_name;
   final String email;
   final String mobile;
-  final UserRole? role;
 
   factory AppUser.fromMap(Map<String, Object?> map) {
-    final role = map['role'] as String?;
     return AppUser(
       id: as_int(map['id']),
       full_name: as_text(map['full_name']),
       email: as_text(map['email']),
       mobile: as_text(map['mobile']),
-      role: role == null ? null : UserRole.values.byName(role),
     );
   }
 
-  AppUser copy_with({String? full_name, String? mobile, UserRole? role}) {
+  AppUser copy_with({String? full_name, String? mobile}) {
     return AppUser(
       id: id,
       full_name: full_name ?? this.full_name,
       email: email,
       mobile: mobile ?? this.mobile,
-      role: role ?? this.role,
     );
   }
 }
@@ -58,10 +53,12 @@ class ListingInput {
   const ListingInput({
     required this.denomination,
     required this.slot_index,
+    required this.series_index,
     required this.year,
     required this.series,
     required this.condition,
     required this.price,
+    required this.offer,
     required this.serial,
     required this.notes,
     required this.is_rare,
@@ -72,10 +69,12 @@ class ListingInput {
 
   final String denomination;
   final int slot_index;
+  final int series_index;
   final int year;
   final String series;
   final String condition;
   final int price;
+  final ListingOffer offer;
   final String serial;
   final String notes;
   final bool is_rare;
@@ -92,10 +91,12 @@ class Listing {
     required this.seller_sales,
     required this.denomination,
     required this.slot_index,
+    required this.series_index,
     required this.year,
     required this.series,
     required this.condition,
     required this.price,
+    required this.offer,
     required this.serial,
     required this.notes,
     required this.is_rare,
@@ -114,10 +115,12 @@ class Listing {
   final int seller_sales;
   final String denomination;
   final int slot_index;
+  final int series_index;
   final int year;
   final String series;
   final String condition;
   final int price;
+  final ListingOffer offer;
   final String serial;
   final String notes;
   final bool is_rare;
@@ -134,9 +137,13 @@ class Listing {
   bool reserved_for_other(int user_id) =>
       reserved_by != null && reserved_by != user_id;
 
+  bool get is_swap => offer == ListingOffer.swap;
+
   String get title => '$year $series';
 
   String get headline => '${title_case(denomination)} - $year $series';
+
+  String get price_text => is_swap ? 'For Swap' : format_php(price);
 
   factory Listing.fromMap(Map<String, Object?> map) {
     return Listing(
@@ -146,10 +153,12 @@ class Listing {
       seller_sales: as_int(map['seller_sales']),
       denomination: as_text(map['denomination']),
       slot_index: as_int(map['slot_index']),
+      series_index: as_int(map['series_index']),
       year: as_int(map['year']),
       series: as_text(map['series']),
       condition: as_text(map['item_condition']),
       price: as_int(map['price']),
+      offer: ListingOffer.values.byName(as_text(map['offer'])),
       serial: as_text(map['serial']),
       notes: as_text(map['notes']),
       is_rare: as_int(map['is_rare']) == 1,
@@ -166,6 +175,7 @@ class Listing {
 
 class ShopStats {
   const ShopStats({
+    required this.collected,
     required this.active,
     required this.sold,
     required this.interested,
@@ -173,6 +183,7 @@ class ShopStats {
     required this.pending_orders,
   });
 
+  final int collected;
   final int active;
   final int sold;
   final int interested;
@@ -192,6 +203,7 @@ class ChatThread {
     required this.last_at,
     required this.unread,
     required this.tag,
+    required this.as_seller,
   });
 
   final int id;
@@ -204,6 +216,7 @@ class ChatThread {
   final int last_at;
   final bool unread;
   final ChatTag tag;
+  final bool as_seller;
 }
 
 class ChatMessage {
@@ -246,6 +259,7 @@ class ThreadInfo {
     required this.photo,
     required this.listing_status,
     required this.order_status,
+    required this.offer,
   });
 
   final int id;
@@ -260,6 +274,7 @@ class ThreadInfo {
   final String? photo;
   final ListingStatus listing_status;
   final OrderStatus? order_status;
+  final ListingOffer offer;
 }
 
 class BuyerEntry {
