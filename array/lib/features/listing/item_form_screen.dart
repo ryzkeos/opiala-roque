@@ -13,38 +13,47 @@ import '../../core/widgets/label_text.dart';
 import '../../core/widgets/photo_box.dart';
 import '../../core/widgets/photo_source_sheet.dart';
 
-class PostItemScreen extends StatefulWidget {
-  const PostItemScreen({super.key, this.initial_slot, this.listing});
+enum _Mode { keep, sale, swap }
 
-  final int? initial_slot;
+class ItemFormScreen extends StatefulWidget {
+  const ItemFormScreen({
+    super.key,
+    this.slot_index,
+    this.series_index,
+    this.listing,
+  }) : assert(listing != null || (slot_index != null && series_index != null));
+
+  final int? slot_index;
+  final int? series_index;
   final Listing? listing;
 
   @override
-  State<PostItemScreen> createState() => _PostItemScreenState();
+  State<ItemFormScreen> createState() => _ItemFormScreenState();
 }
 
-class _PostItemScreenState extends State<PostItemScreen> {
+class _ItemFormScreenState extends State<ItemFormScreen> {
   final GlobalKey<FormState> _form_key = GlobalKey<FormState>();
   late final TextEditingController _year;
-  late final TextEditingController _series;
   late final TextEditingController _price;
   late final TextEditingController _serial;
   late final TextEditingController _details;
-  late String _denomination;
   late String _condition;
   late bool _rare;
+  late _Mode _mode;
   String? _front;
   String? _back;
   final List<String> _new_files = [];
   final List<String> _replaced = [];
   bool _saved = false;
   bool _busy = false;
-  bool _slots_loaded = false;
-  Set<int> _taken = {};
 
   bool get _editing => widget.listing != null;
 
-  int get _slot => Slots.index_of(_denomination);
+  int get _slot_index => widget.listing?.slot_index ?? widget.slot_index!;
+
+  int get _series_index => widget.listing?.series_index ?? widget.series_index!;
+
+  CollectionSlot get _slot => Slots.all[_slot_index];
 
   @override
   void initState() {
@@ -53,54 +62,25 @@ class _PostItemScreenState extends State<PostItemScreen> {
     _year = TextEditingController(
       text: listing == null ? '' : '${listing.year}',
     );
-    _series = TextEditingController(text: listing?.series ?? '');
     _price = TextEditingController(
-      text: listing == null ? '' : '${listing.price}',
+      text: listing == null || listing.price <= 0 ? '' : '${listing.price}',
     );
     _serial = TextEditingController(text: listing?.serial ?? '');
     _details = TextEditingController(text: listing?.notes ?? '');
-    final start_slot = widget.initial_slot ?? 1;
-    _denomination =
-        listing?.denomination ??
-        Slots.all[start_slot < 0 || start_slot >= Slots.all.length ? 1 : start_slot]
-            .label;
     _condition = listing?.condition ?? Slots.conditions.first;
     _rare = listing?.is_rare ?? false;
     _front = listing?.front_photo;
     _back = listing?.back_photo;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_slots_loaded) {
-      _slots_loaded = true;
-      _load_slots();
+    if (listing != null && listing.status == ListingStatus.active) {
+      _mode = listing.is_swap ? _Mode.swap : _Mode.sale;
+    } else {
+      _mode = _Mode.keep;
     }
-  }
-
-  Future<void> _load_slots() async {
-    final state = AppScope.read(context);
-    final items = await state.listings.own_slot_items(state.user_id);
-    if (!mounted) return;
-    final own_slot = widget.listing?.slot_index;
-    final taken = {
-      for (final entry in items.entries)
-        if (entry.key != own_slot) entry.key,
-    };
-    setState(() {
-      _taken = taken;
-      if (!_editing && taken.contains(_slot)) {
-        final free = Slots.all.where((slot) => !taken.contains(slot.index));
-        if (free.isNotEmpty) _denomination = free.first.label;
-      }
-    });
   }
 
   @override
   void dispose() {
     _year.dispose();
-    _series.dispose();
     _price.dispose();
     _serial.dispose();
     _details.dispose();
@@ -112,11 +92,6 @@ class _PostItemScreenState extends State<PostItemScreen> {
     super.dispose();
   }
 
-  String? _required(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Required';
-    return null;
-  }
-
   String? _year_rule(String? value) {
     final year = int.tryParse(value ?? '');
     if (year == null || year < 1900 || year > DateTime.now().year) {
@@ -126,6 +101,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
   }
 
   String? _price_rule(String? value) {
+    if (_mode != _Mode.sale) return null;
     final price = int.tryParse((value ?? '').replaceAll(',', '').trim());
     if (price == null || price <= 0) return 'Enter a price';
     return null;
@@ -158,11 +134,11 @@ class _PostItemScreenState extends State<PostItemScreen> {
     });
   }
 
-  Future<void> _submit({required bool as_draft}) async {
+  Future<void> _submit() async {
     if (!_form_key.currentState!.validate()) return;
-    if (!as_draft && _front == null) {
+    if (_mode != _Mode.keep && _front == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add at least the front photo.')),
+        const SnackBar(content: Text('Add a front photo to list this item.')),
       );
       return;
     }
@@ -170,33 +146,24 @@ class _PostItemScreenState extends State<PostItemScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final existing = widget.listing;
-    ListingStatus status;
-    if (existing != null && existing.status != ListingStatus.draft) {
-      status = existing.status;
-    } else {
-      status = as_draft ? ListingStatus.draft : ListingStatus.active;
-    }
-    if (_taken.contains(_slot)) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Slot [$_slot] already holds one of your items. Pick a free slot.',
-          ),
-        ),
-      );
-      return;
-    }
+    final price = _mode == _Mode.sale
+        ? int.parse(_price.text.replaceAll(',', '').trim())
+        : 0;
     final input = ListingInput(
-      denomination: _denomination,
-      slot_index: _slot,
+      denomination: _slot.label,
+      slot_index: _slot_index,
+      series_index: _series_index,
       year: int.parse(_year.text.trim()),
-      series: _series.text.trim(),
+      series: Slots.cell_name(_slot_index, _series_index),
       condition: _condition,
-      price: int.parse(_price.text.replaceAll(',', '').trim()),
+      price: price,
+      offer: _mode == _Mode.swap ? ListingOffer.swap : ListingOffer.sale,
       serial: _serial.text.trim(),
       notes: _details.text.trim(),
       is_rare: _rare,
-      status: status,
+      status: _mode == _Mode.keep
+          ? ListingStatus.collected
+          : ListingStatus.active,
       front_photo: _front,
       back_photo: _back,
     );
@@ -211,9 +178,9 @@ class _PostItemScreenState extends State<PostItemScreen> {
       for (final name in _replaced) {
         await PhotoStore.delete(name);
       }
-      final message = existing != null && status != ListingStatus.draft
-          ? 'Changes saved.'
-          : (status == ListingStatus.draft ? 'Saved as draft.' : 'Item posted.');
+      final message = existing == null
+          ? 'Added to your collection.'
+          : 'Changes saved.';
       navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text(message)));
     } on AppException catch (error) {
@@ -232,11 +199,8 @@ class _PostItemScreenState extends State<PostItemScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final existing = widget.listing;
-    final is_draft_edit = existing != null && existing.status == ListingStatus.draft;
-    final plain_edit = existing != null && existing.status != ListingStatus.draft;
     return Scaffold(
-      appBar: AppBar(title: Text(_editing ? 'Edit Listing' : 'Post an Item')),
+      appBar: AppBar(title: Text(_editing ? 'Edit Item' : 'Add to Collection')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -250,6 +214,33 @@ class _PostItemScreenState extends State<PostItemScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppTheme.radius_control),
+                    border: Border.all(color: scheme.primary.withAlpha(90)),
+                  ),
+                  child: Row(
+                    children: [
+                      LabelText(
+                        Slots.cell_tag(_slot_index, _series_index),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: scheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: LabelText(
+                          '${_slot.title} - ${Slots.cell_name(_slot_index, _series_index)}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
@@ -276,34 +267,6 @@ class _PostItemScreenState extends State<PostItemScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      flex: 5,
-                      child: _labeled(
-                        'Denomination',
-                        DropdownButtonFormField<String>(
-                          value: _denomination,
-                          isExpanded: true,
-                          items: [
-                            for (final label in Slots.labels)
-                              DropdownMenuItem(
-                                value: label,
-                                enabled: !_taken.contains(Slots.index_of(label)),
-                                child: LabelText(
-                                  _taken.contains(Slots.index_of(label))
-                                      ? '${title_case(label)} (Taken)'
-                                      : title_case(label),
-                                ),
-                              ),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() => _denomination = value);
-                            }
-                          },
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
                       flex: 4,
                       child: _labeled(
                         'Year',
@@ -315,24 +278,9 @@ class _PostItemScreenState extends State<PostItemScreen> {
                         ),
                       ),
                     ),
-                  ],
-                ),
-                _labeled(
-                  'Series / Edition',
-                  TextFormField(
-                    controller: _series,
-                    validator: _required,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      hintText: 'New Design Series',
-                    ),
-                  ),
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                    const SizedBox(width: 12),
                     Expanded(
-                      flex: 5,
+                      flex: 6,
                       child: _labeled(
                         'Condition',
                         DropdownButtonFormField<String>(
@@ -351,42 +299,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 4,
-                      child: _labeled(
-                        'Array Slot',
-                        Container(
-                          height: 56,
-                          alignment: Alignment.centerLeft,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(
-                              AppTheme.radius_control,
-                            ),
-                            border: Border.all(color: scheme.outline),
-                          ),
-                          child: LabelText(
-                            '[$_slot]',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                      ),
-                    ),
                   ],
-                ),
-                _labeled(
-                  'Selling Price (PHP)',
-                  TextFormField(
-                    controller: _price,
-                    keyboardType: TextInputType.number,
-                    validator: _price_rule,
-                    decoration: const InputDecoration(
-                      hintText: '4500',
-                      prefixText: 'PHP ',
-                    ),
-                  ),
                 ),
                 _labeled(
                   'Serial Number (optional)',
@@ -416,20 +329,64 @@ class _PostItemScreenState extends State<PostItemScreen> {
                   activeColor: scheme.primary,
                 ),
                 const SizedBox(height: 8),
-                FilledButton.icon(
-                  onPressed: _busy ? null : () => _submit(as_draft: false),
-                  icon: Icon(
-                    plain_edit ? Icons.check_rounded : Icons.upload_rounded,
+                _labeled(
+                  'Visibility',
+                  SegmentedButton<_Mode>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: _Mode.keep, label: LabelText('Keep')),
+                      ButtonSegment(
+                        value: _Mode.sale,
+                        label: LabelText('For Sale'),
+                      ),
+                      ButtonSegment(
+                        value: _Mode.swap,
+                        label: LabelText('For Swap'),
+                      ),
+                    ],
+                    selected: {_mode},
+                    onSelectionChanged: (selection) =>
+                        setState(() => _mode = selection.first),
                   ),
-                  label: LabelText(plain_edit ? 'Save Changes' : 'Post Item'),
                 ),
-                if (!plain_edit) ...[
-                  const SizedBox(height: 10),
-                  TextButton(
-                    onPressed: _busy ? null : () => _submit(as_draft: true),
-                    child: LabelText(is_draft_edit ? 'Save Draft' : 'Save as Draft'),
+                if (_mode == _Mode.keep)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text(
+                      'Kept items stay private. Nobody else can see them.',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
                   ),
-                ],
+                if (_mode == _Mode.sale)
+                  _labeled(
+                    'Selling Price (PHP)',
+                    TextFormField(
+                      controller: _price,
+                      keyboardType: TextInputType.number,
+                      validator: _price_rule,
+                      decoration: const InputDecoration(
+                        hintText: '4500',
+                        prefixText: 'PHP ',
+                      ),
+                    ),
+                  ),
+                if (_mode == _Mode.swap)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text(
+                      'Buyers will chat you to propose a swap.',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                FilledButton.icon(
+                  onPressed: _busy ? null : _submit,
+                  icon: const Icon(Icons.check_rounded),
+                  label: LabelText(_editing ? 'Save Changes' : 'Add to Collection'),
+                ),
               ],
             ),
           ),
@@ -476,7 +433,7 @@ class _PostItemScreenState extends State<PostItemScreen> {
             GestureDetector(
               onTap: on_pick,
               child: PhotoBox(
-                color: AppColors.for_denomination(_denomination),
+                color: AppColors.for_denomination(_slot.label),
                 width: double.infinity,
                 height: 130,
                 radius: 16,
