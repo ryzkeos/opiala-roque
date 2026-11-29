@@ -103,7 +103,6 @@ class _PagedListState extends State<PagedList> {
         Padding(
           padding: const EdgeInsets.only(bottom: Spacing.SM),
           child: SegmentBar(
-            justify: MainAxisAlignment.center,
             options: {
               '': 'All',
               for (final status in widget.statuses) status: label_of(status),
@@ -143,7 +142,6 @@ class _PagedListState extends State<PagedList> {
                   ),
                 ),
                 JustifyRow(
-                  justify: RowJustify.between,
                   children: [
                     AppButton(
                       'Previous',

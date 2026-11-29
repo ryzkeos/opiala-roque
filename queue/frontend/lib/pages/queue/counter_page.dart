@@ -101,7 +101,6 @@ class _CounterPageState extends State<CounterPage> {
             ),
           ],
           JustifyRow(
-            justify: RowJustify.between,
             children: [
               AppButton(
                 'Call Next',

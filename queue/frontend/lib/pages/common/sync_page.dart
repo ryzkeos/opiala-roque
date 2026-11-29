@@ -23,7 +23,6 @@ class SyncPage extends StatelessWidget {
           icon: 'offline',
         ),
         JustifyRow(
-          justify: RowJustify.between,
           children: [
             AppButton(
               'Send Now',
@@ -61,7 +60,6 @@ class SyncPage extends StatelessWidget {
                   if (record.last_error != null) ...[
                     NoticeBanner(record.last_error!),
                     JustifyRow(
-                      justify: RowJustify.between,
                       children: [
                         AppButton(
                           'Try Again',

@@ -49,7 +49,6 @@ class _TurnoverPageState extends State<TurnoverPage> {
               ),
             ]),
             JustifyRow(
-              justify: RowJustify.between,
               children: [
                 AppButton(
                   'Turn Over Cash',

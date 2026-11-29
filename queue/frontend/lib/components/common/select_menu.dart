@@ -36,6 +36,7 @@ class SelectMenu<T> extends StatelessWidget {
         borderRadius: BorderRadius.circular(Radii.MEDIUM),
       ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(

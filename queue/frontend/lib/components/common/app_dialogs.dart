@@ -79,7 +79,6 @@ Future<bool> show_confirm(
         Text(format_text(message)),
         const SizedBox(height: Spacing.LG),
         JustifyRow(
-          justify: RowJustify.between,
           children: [
             AppButton(
               'Keep as Is',

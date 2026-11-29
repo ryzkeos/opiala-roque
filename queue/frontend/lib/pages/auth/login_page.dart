@@ -131,13 +131,9 @@ class _LoginPageState extends State<LoginPage> {
         error: _error,
         on_submit: _log_in,
       ),
-      JustifyRow(
-        justify: RowJustify.between,
-        children: [AppButton('Log In', on_press: _log_in)],
-      ),
+      JustifyRow(children: [AppButton('Log In', on_press: _log_in)]),
       const SizedBox(height: Spacing.SM),
       JustifyRow(
-        justify: RowJustify.between,
         children: [
           AppButton(
             'Create Buyer Account',
@@ -151,7 +147,6 @@ class _LoginPageState extends State<LoginPage> {
         ],
       ),
       JustifyRow(
-        justify: RowJustify.between,
         children: [
           AppButton(
             'Server Address',

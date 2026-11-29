@@ -62,7 +62,7 @@ class ItemDetailPage extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CardGrid(
+              FillGrid(
                 min_width: Sizes.PHOTO_BASIS,
                 children: [
                   PhotoView(
@@ -115,7 +115,6 @@ class ItemDetailPage extends StatelessWidget {
                 ],
               ]),
               JustifyRow(
-                justify: RowJustify.between,
                 children: [
                   AppButton(
                     'Reserve Item',

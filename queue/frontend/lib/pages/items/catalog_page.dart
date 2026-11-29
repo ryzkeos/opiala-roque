@@ -36,7 +36,6 @@ class _CatalogPageState extends State<CatalogPage> {
       children: [
         if (is_admin) ...[
           JustifyRow(
-            justify: RowJustify.between,
             children: [
               AppButton(
                 'Add Item',

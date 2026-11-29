@@ -32,7 +32,6 @@ List<Widget> record_extras(
       final can_collect = status == 'approved' && open_balance > 0;
       return [
         JustifyRow(
-          justify: RowJustify.between,
           children: [
             if (role == Role.collector && can_collect)
               AppButton(
@@ -89,7 +88,6 @@ List<Widget> record_extras(
                     record['purpose'] == 'pay_order');
       return [
         JustifyRow(
-          justify: RowJustify.between,
           children: [
             if (can_record)
               AppButton(
@@ -199,7 +197,6 @@ List<Widget> _user_extras(
   final is_payer = record['role'] == 'payer';
   return [
     JustifyRow(
-      justify: RowJustify.between,
       children: [
         AppButton(
           'Edit Details',
