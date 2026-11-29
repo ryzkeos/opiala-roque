@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'components/common/states.dart';
 import 'pages/auth/login_page.dart';
 import 'pages/auth/password_page.dart';
+import 'pages/auth/setup_page.dart';
 import 'pages/role_home.dart';
 import 'state/app_scope.dart';
 import 'state/session_state.dart';
@@ -64,6 +65,7 @@ class _QueueAppState extends State<QueueApp> {
               on_retry: _session.start,
             ),
           ),
+          SessionStage.setup => const SetupPage(),
           SessionStage.signed_out => const LoginPage(),
           SessionStage.change_password => const PasswordPage(is_forced: true),
           SessionStage.ready => RoleHome(

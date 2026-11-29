@@ -25,7 +25,7 @@ class SettingsPage extends StatelessWidget {
           on_submit: (values) async {
             final session = AppScope.of(context);
             await session.api.put('/api/admin/settings', values);
-            await session.load_shop_name();
+            await session.load_shop_config();
             if (context.mounted) show_toast(context, 'Settings saved');
             await reload();
           },

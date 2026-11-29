@@ -13,13 +13,10 @@ import '../../components/common/justify_row.dart';
 
 Future<void> confirm_logout(BuildContext context) async {
   final session = AppScope.of(context);
-  final waiting = session.sync.pending_count;
   final is_confirmed = await show_confirm(
     context,
     title: 'Log Out',
-    message: waiting == 0
-        ? 'Do you want to log out'
-        : '$waiting records are not sent yet. They stay on this device until you log in again',
+    message: 'Do you want to log out',
     action_label: 'Log Out',
   );
   if (is_confirmed) await session.logout();

@@ -10,7 +10,6 @@ pubspec.lock
 .DS_Store
 
 .env
-backend/data/
 *.db
 *.db-wal
 *.db-shm

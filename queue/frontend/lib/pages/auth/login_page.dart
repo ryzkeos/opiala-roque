@@ -4,8 +4,7 @@ import 'package:queue_shared/queue_shared.dart';
 import '../../components/common/app_button.dart';
 import '../../components/common/app_text_field.dart';
 import '../../components/common/dynamic_form.dart';
-import '../../components/common/toast.dart';
-import '../../services/api_client.dart';
+import '../../services/local_api.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
 import 'register_page.dart';
@@ -83,35 +82,9 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _error = null);
     try {
       await AppScope.of(context).login(_username.text.trim(), _password.text);
-    } on ApiException catch (error) {
+    } on AppException catch (error) {
       if (mounted) setState(() => _error = error.message);
     }
-  }
-
-  Future<void> _change_server() async {
-    final session = AppScope.of(context);
-    final is_saved = await show_form_modal(
-      context,
-      title: 'Server Address',
-      specs: const [
-        FieldSpec('url', 'Server Address', required: true, max_length: 200),
-      ],
-      initial: {'url': session.api.base_url},
-      submit_label: 'Save Address',
-      on_submit: (values) async {
-        final url = values['url'] as String;
-        final parsed = Uri.tryParse(url);
-        if (parsed == null ||
-            !const ['http', 'https'].contains(parsed.scheme) ||
-            parsed.host.isEmpty) {
-          throw ValidationError({
-            'url': 'Start with https:// and add the host',
-          });
-        }
-        await session.set_server_url(url);
-      },
-    );
-    if (is_saved && mounted) show_toast(context, 'Server address saved');
   }
 
   @override
@@ -143,15 +116,6 @@ class _LoginPageState extends State<LoginPage> {
                 MaterialPageRoute<void>(builder: (_) => const RegisterPage()),
               );
             },
-          ),
-        ],
-      ),
-      JustifyRow(
-        children: [
-          AppButton(
-            'Server Address',
-            tone: ButtonTone.text,
-            on_press: _change_server,
           ),
         ],
       ),
