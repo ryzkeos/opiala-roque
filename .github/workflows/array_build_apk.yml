@@ -2,7 +2,7 @@ name: build array apk
 
 on:
   push:
-    branches: [array]
+    branches: [develop, main]
     paths:
       - "array/**"
       - ".github/workflows/array_build_apk.yml"
