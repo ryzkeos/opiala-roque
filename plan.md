@@ -232,13 +232,13 @@ Branch: `queue`. Version after this track: 0.5.0.
 | ID | Task | Files | Needs | Status |
 | --- | --- | --- | --- | --- |
 | A0 | Add `queue` to the push branches of the array workflow | `.github/workflows/array_build_apk.yml` | none | done |
-| A1 | Database version 3: the new tables, migration, `LineEntry` model | `array/lib/core/db/app_database.dart`, `array/lib/core/data/models.dart` | none | todo |
-| A2 | `LineRepository`: `advance`, `join`, `leave`, `line_for_item`, `entry_for`, gate helper. Wire it into `AppState` | `array/lib/core/data/line_repository.dart`, `array/lib/core/state/app_state.dart` | A1 | todo |
-| A3 | Gate `avail` and `avail_block`, mark `availed`, hook `advance` into cancel order, unlist, remove, mark sold | `array/lib/core/data/chat_repository.dart`, `array/lib/core/data/listing_repository.dart` | A2 | todo |
-| A4 | Kotlin `QueueProvider` implementing every method in the contract, with the Kotlin copy of the hash and `advance` | `array/android_overlay/**` | A1 | todo |
-| A5 | Setup script copies the overlay and adds the `<provider>` to the manifest, keeps the app label | `array/scripts/setup_android.sh` | A4 | todo |
-| A6 | Owner view: the item screen shows the line length and who is at the front. Reload data when the app returns to the foreground | `array/lib/features/listing/my_listing_screen.dart`, `array/lib/features/listing/item_details_screen.dart`, `array/lib/app.dart` | A2 | todo |
-| A7 | Unit tests for the model and the pure parts, version 0.5.0, `array/README.md` entry | `array/test/**`, `array/pubspec.yaml`, `array/README.md` | A3, A5 | todo |
+| A1 | Database version 3: the new tables, migration, `LineEntry` model | `array/lib/core/db/app_database.dart`, `array/lib/core/data/models.dart` | none | done |
+| A2 | `LineRepository`: `advance`, `join`, `leave`, `line_for_item`, `entry_for`, gate helper. Wire it into `AppState` | `array/lib/core/data/line_repository.dart`, `array/lib/core/state/app_state.dart` | A1 | done |
+| A3 | Gate `avail` and `avail_block`, mark `availed`, hook `advance` into cancel order, unlist, remove, mark sold | `array/lib/core/data/chat_repository.dart`, `array/lib/core/data/listing_repository.dart` | A2 | done |
+| A4 | Kotlin `QueueProvider` implementing every method in the contract, with the Kotlin copy of the hash and `advance` | `array/android_overlay/**` | A1 | done |
+| A5 | Setup script copies the overlay and adds the `<provider>` to the manifest, keeps the app label | `array/scripts/setup_android.sh` | A4 | done |
+| A6 | Owner view: the item screen shows the line length and who is at the front. Reload data when the app returns to the foreground | `array/lib/features/listing/my_listing_screen.dart`, `array/lib/features/listing/item_details_screen.dart`, `array/lib/app.dart` | A2 | done |
+| A7 | Unit tests for the model and the pure parts, version 0.5.0, `array/README.md` entry | `array/test/**`, `array/pubspec.yaml`, `array/README.md` | A3, A5 | done |
 
 A4 notes:
 
@@ -291,3 +291,10 @@ Add one line per request: date, who asks, which file and what change, then the o
 
 Each track appends one line per finished task: date, task ID, short note, commit.
 - 2026-12-01 A0 array workflow also builds the queue branch
+- 2026-12-01 A1 database version 3 with the line, session and attempt tables, LineEntry model (6d518ba)
+- 2026-12-01 A2 LineRepository with advance, gate and summary, wired into AppState (a3b56e4)
+- 2026-12-01 A3 availing is gated by the line, advance runs on cancel, unlist, edit and sold (a3b56e4)
+- 2026-12-01 A4 QueueProvider.kt implements every contract method (c9b6a5c)
+- 2026-12-01 A5 setup script copies the overlay and registers the provider (c9b6a5c)
+- 2026-12-01 A6 owner item view shows the line, data reloads on app resume (cc90e3b)
+- 2026-12-01 A7 tests, version 0.5.0, array README entry
