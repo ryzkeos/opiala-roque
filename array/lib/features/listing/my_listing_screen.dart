@@ -10,6 +10,7 @@ import '../../core/widgets/data_loader.dart';
 import '../../core/widgets/details_table.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/justify_row.dart';
+import '../../core/widgets/line_banner.dart';
 import '../../core/widgets/label_text.dart';
 import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/photo_box.dart';
@@ -201,6 +202,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
                 ),
               ],
               const SizedBox(height: 14),
+              if (!collected && !sold) LineBanner(listing_id: listing.id),
               if (!collected)
               Row(
                 children: [
