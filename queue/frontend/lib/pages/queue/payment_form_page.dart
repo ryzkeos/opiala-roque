@@ -9,7 +9,6 @@ import '../../components/common/dynamic_form.dart';
 import '../../components/common/layout.dart';
 import '../../components/common/states.dart';
 import '../../components/common/toast.dart';
-import '../../services/api_client.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
 import '../../components/common/justify_row.dart';
@@ -64,37 +63,19 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
     final session = AppScope.of(context);
     final target = widget.target;
     final paid_at = DateTime.now().toUtc().toIso8601String();
-    int? proof_id;
-    var is_photo_dropped = false;
-    if (_proof != null) {
-      try {
-        proof_id = await session.api.upload(_proof!, 'payment_proof');
-      } on ApiException catch (error) {
-        if (!error.is_network) rethrow;
-        is_photo_dropped = true;
-      }
-    }
-    final is_sent = await session.sync.submit(
-      '/api/payments',
-      {
-        ...values,
-        'order_id': target.order_id,
-        'ticket_id': target.ticket_id,
-        'visit_id': target.visit_id,
-        'proof_upload_id': proof_id,
-        'paid_at': paid_at,
-      },
-      '${format_money(values['amount_centavos'])} | ${target.order_code} | ${target.buyer_name}',
-    );
+    final proof_id = _proof == null
+        ? null
+        : await session.api.upload(_proof!, 'payment_proof');
+    await session.api.post('/api/payments', {
+      ...values,
+      'order_id': target.order_id,
+      'ticket_id': target.ticket_id,
+      'visit_id': target.visit_id,
+      'proof_upload_id': proof_id,
+      'paid_at': paid_at,
+    });
     if (!mounted) return;
-    show_toast(
-      context,
-      is_sent
-          ? 'Payment sent for verification'
-          : is_photo_dropped
-          ? 'Saved on this device without the photo'
-          : 'Saved on this device. It will send later',
-    );
+    show_toast(context, 'Payment sent for verification');
     Navigator.of(context).pop();
   }
 
@@ -121,7 +102,6 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
           },
           footer: [
             JustifyRow(
-              justify: RowJustify.between,
               children: [
                 AppButton(
                   _proof == null ? 'Add Proof Photo' : 'Retake Proof Photo',

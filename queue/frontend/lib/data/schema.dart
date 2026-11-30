@@ -1,6 +1,7 @@
-import '../ffi/sqlite.dart';
+import 'database.dart';
 
-const _VERSION_1 = '''
+const _VERSION_1 = [
+  '''
 CREATE TABLE users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT UNIQUE,
@@ -33,13 +34,15 @@ CREATE TABLE users (
   reviewed_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
-);
+)''',
+  '''
 CREATE TABLE sessions (
   token_hash TEXT PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id),
   created_at TEXT NOT NULL,
   expires_at TEXT NOT NULL
-);
+)''',
+  '''
 CREATE TABLE uploads (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   owner_id INTEGER NOT NULL REFERENCES users(id),
@@ -48,7 +51,8 @@ CREATE TABLE uploads (
   content_type TEXT NOT NULL,
   size_bytes INTEGER NOT NULL,
   created_at TEXT NOT NULL
-);
+)''',
+  '''
 CREATE TABLE items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   sku TEXT NOT NULL UNIQUE,
@@ -81,14 +85,16 @@ CREATE TABLE items (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   CHECK (quantity_reserved + quantity_sold <= quantity_total)
-);
+)''',
+  '''
 CREATE TABLE item_price_history (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   item_id INTEGER NOT NULL REFERENCES items(id),
   price_centavos INTEGER NOT NULL,
   changed_by INTEGER NOT NULL REFERENCES users(id),
   created_at TEXT NOT NULL
-);
+)''',
+  '''
 CREATE TABLE orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT UNIQUE,
@@ -113,7 +119,8 @@ CREATE TABLE orders (
   created_by INTEGER NOT NULL REFERENCES users(id),
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
-);
+)''',
+  '''
 CREATE TABLE tickets (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   service_day TEXT NOT NULL,
@@ -139,11 +146,14 @@ CREATE TABLE tickets (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   UNIQUE (service_day, lane, number)
-);
+)''',
+  '''
 CREATE UNIQUE INDEX one_open_ticket_per_buyer ON tickets (buyer_id, service_day)
-  WHERE status IN ('pending','waiting','called','serving','skipped');
+  WHERE status IN ('pending','waiting','called','serving','skipped')''',
+  '''
 CREATE UNIQUE INDEX one_active_ticket_per_collector ON tickets (served_by)
-  WHERE status IN ('called','serving');
+  WHERE status IN ('called','serving')''',
+  '''
 CREATE TABLE visits (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT UNIQUE,
@@ -166,11 +176,15 @@ CREATE TABLE visits (
   created_by INTEGER NOT NULL REFERENCES users(id),
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
-);
+)''',
+  '''
 CREATE UNIQUE INDEX one_open_visit_per_order ON visits (order_id)
-  WHERE status IN ('pending','scheduled','on_the_way','not_home');
+  WHERE status IN ('pending','scheduled','on_the_way','not_home')''',
+  '''
 CREATE UNIQUE INDEX one_active_visit_per_collector ON visits (collector_id)
-  WHERE status = 'on_the_way';
+  WHERE status = 'on_the_way'
+''',
+  '''
 CREATE TABLE remittances (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT UNIQUE,
@@ -187,7 +201,8 @@ CREATE TABLE remittances (
   reviewed_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
-);
+)''',
+  '''
 CREATE TABLE payments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT UNIQUE,
@@ -214,9 +229,11 @@ CREATE TABLE payments (
   void_reason TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
-);
+)''',
+  '''
 CREATE UNIQUE INDEX unique_live_reference ON payments (method, reference_number)
-  WHERE reference_number IS NOT NULL AND status IN ('pending','approved');
+  WHERE reference_number IS NOT NULL AND status IN ('pending','approved')''',
+  '''
 CREATE TABLE transactions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   entry_type TEXT NOT NULL CHECK (entry_type IN ('payment','void')),
@@ -231,7 +248,8 @@ CREATE TABLE transactions (
   recorded_by INTEGER NOT NULL REFERENCES users(id),
   created_at TEXT NOT NULL,
   UNIQUE (payment_id, entry_type)
-);
+)''',
+  '''
 CREATE TABLE notifications (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),
@@ -241,7 +259,8 @@ CREATE TABLE notifications (
   entity_id INTEGER,
   read_at TEXT,
   created_at TEXT NOT NULL
-);
+)''',
+  '''
 CREATE TABLE audit_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   actor_id INTEGER REFERENCES users(id),
@@ -254,47 +273,57 @@ CREATE TABLE audit_logs (
   created_at TEXT NOT NULL,
   previous_hash TEXT NOT NULL,
   entry_hash TEXT NOT NULL
-);
-CREATE TABLE idempotency_keys (
-  user_id INTEGER NOT NULL REFERENCES users(id),
-  key TEXT NOT NULL,
-  request_hash TEXT NOT NULL,
-  response TEXT NOT NULL,
-  created_at TEXT NOT NULL,
-  PRIMARY KEY (user_id, key)
-);
-CREATE TABLE counters (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
-CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-
-CREATE INDEX idx_users_role_status ON users (role, status);
-CREATE INDEX idx_orders_buyer ON orders (buyer_id, status);
-CREATE INDEX idx_orders_status ON orders (status);
-CREATE INDEX idx_tickets_day ON tickets (service_day, status);
-CREATE INDEX idx_visits_collector ON visits (collector_id, visit_date);
-CREATE INDEX idx_payments_order ON payments (order_id, status);
-CREATE INDEX idx_payments_collector ON payments (collector_id, status);
-CREATE INDEX idx_transactions_created ON transactions (created_at);
-CREATE INDEX idx_notifications_user ON notifications (user_id, read_at);
-CREATE INDEX idx_audit_entity ON audit_logs (entity, entity_id);
-
+)''',
+  '''
+CREATE TABLE counters (name TEXT PRIMARY KEY, value INTEGER NOT NULL)''',
+  '''
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)''',
+  '''
+CREATE TABLE preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL)''',
+  '''
+CREATE INDEX idx_users_role_status ON users (role, status)''',
+  '''
+CREATE INDEX idx_orders_buyer ON orders (buyer_id, status)''',
+  '''
+CREATE INDEX idx_orders_status ON orders (status)''',
+  '''
+CREATE INDEX idx_tickets_day ON tickets (service_day, status)''',
+  '''
+CREATE INDEX idx_visits_collector ON visits (collector_id, visit_date)''',
+  '''
+CREATE INDEX idx_payments_order ON payments (order_id, status)''',
+  '''
+CREATE INDEX idx_payments_collector ON payments (collector_id, status)''',
+  '''
+CREATE INDEX idx_transactions_created ON transactions (created_at)''',
+  '''
+CREATE INDEX idx_notifications_user ON notifications (user_id, read_at)''',
+  '''
+CREATE INDEX idx_audit_entity ON audit_logs (entity, entity_id)''',
+  '''
 CREATE TRIGGER transactions_no_update BEFORE UPDATE ON transactions
-  BEGIN SELECT RAISE(ABORT, 'transactions are append only'); END;
+  BEGIN SELECT RAISE(ABORT, 'transactions are append only'); END''',
+  '''
 CREATE TRIGGER transactions_no_delete BEFORE DELETE ON transactions
-  BEGIN SELECT RAISE(ABORT, 'transactions are append only'); END;
+  BEGIN SELECT RAISE(ABORT, 'transactions are append only'); END''',
+  '''
 CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit_logs
-  BEGIN SELECT RAISE(ABORT, 'audit log is append only'); END;
+  BEGIN SELECT RAISE(ABORT, 'audit log is append only'); END''',
+  '''
 CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit_logs
-  BEGIN SELECT RAISE(ABORT, 'audit log is append only'); END;
-''';
+  BEGIN SELECT RAISE(ABORT, 'audit log is append only'); END''',
+];
 
 const _MIGRATIONS = [_VERSION_1];
 
-void migrate(Database db) {
-  var version = db.scalar('PRAGMA user_version');
+Future<void> migrate(Database db) async {
+  var version = await db.scalar('PRAGMA user_version');
   while (version < _MIGRATIONS.length) {
-    db.transaction(() {
-      db.execute_script(_MIGRATIONS[version]);
-      db.execute_script('PRAGMA user_version = ${version + 1}');
+    await db.transaction(() async {
+      for (final sql in _MIGRATIONS[version]) {
+        await db.statement(sql);
+      }
+      await db.statement('PRAGMA user_version = ${version + 1}');
     });
     version++;
   }

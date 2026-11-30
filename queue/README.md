@@ -11,7 +11,7 @@ Roles:
 | Role | Can do |
 | --- | --- |
 | Admin | approve or reject all queues, manage people, items and settings, void payments, view reports and audit log |
-| Collector | serve the counter queue, run visit routes, record payments (also offline), turn over cash |
+| Collector | serve the counter queue, run visit routes, record payments, turn over cash |
 | Payer (buyer) | register, browse items, reserve, get a queue number, ask for a visit, see balances and receipts |
 
 Main queues:
@@ -37,10 +37,9 @@ Safeguards:
 - stock is held on reservation, so one piece cannot be sold twice
 - a gcash, maya or bank reference number cannot be reused while a payment is pending or approved
 - the transaction ledger and audit log are append only; the audit log is hash chained to reveal edits
-- resent requests use a request key, so a payment is not saved twice
 - cash turnover compares expected and received cash and needs a reason for any difference
-- passwords use pbkdf2 sha256 (600,000 rounds); session tokens are stored hashed; login locks after 5 wrong tries
-- the server checks every role and record owner; requests are rate limited and size limited
+- passwords use pbkdf2 sha256 (210,000 rounds); the login session is stored hashed; login locks after 5 wrong tries
+- the app checks the role and the record owner before it shows or changes data
 
 Data stored:
 
@@ -56,16 +55,18 @@ Data stored:
 
 Government ID numbers, card numbers and birth dates are not collected. The priority lane stores no reason; check eligibility in person.
 
-The server is a Dart program with a SQLite database in `backend/data`, it listens on `0.0.0.0:8080` and it reads its settings from environment variables. The app is a Flutter Android app with a local SQLite database, and the shared package holds the rules, the statuses, the forms, the money and date formatting, the queue calling order and the offline send rules.
+Everything runs and stays on one phone, with no server and no internet needed. The accounts, the queues and the payments are kept in a local SQLite database, and the photos are kept in the app storage. All accounts share that phone, so people take turns logging in. The first time the app opens, it asks you to create the admin account.
 
-The app has its own calendar for picking dates, and it opens as a bottom sheet on a phone. With a keyboard, the arrow keys move by day or week, page up and page down change the month, enter picks the date and escape closes only the calendar. On narrow screens, the buttons stay on one line with shorter labels, and the status filters scroll sideways when they do not fit.
+Uninstalling the app or clearing its data deletes everything, and there is no backup yet. The role checks control what each person can do inside the app, but they cannot protect the data from someone who has full control of the phone.
+
+The app has its own calendar for picking dates, and it opens as a bottom sheet on a phone. With a keyboard, the arrow keys move by day or week, page up and page down change the month, enter picks the date and escape closes only the calendar. When a row holds only one kind of item, such as buttons, filters or summary cards, the items share the full width with equal sizes and even spacing. On narrow screens, the buttons use shorter labels.
 
 ## Credits
 
 - Author: ryzkeos
 - Published: November 28, 2026
 - Part of the Arkeos ecosystem
-- Built with: Flutter, Dart, SQLite, PBKDF2
+- Built with: Flutter, Dart, Android, SQLite, PBKDF2
 
 ## Version history
 
@@ -80,3 +81,10 @@ The app has its own calendar for picking dates, and it opens as a bottom sheet o
 
 - Replaced the default date picker with the app's own date field and added the time fields.
 - Added the shared row and card grid layout and the shorter button labels on phones.
+
+### v0.3 (2026-11-30)
+
+- Moved all the rules and the data into the app and removed the server.
+- Added the first-time admin setup screen.
+- Removed the offline sending list and the server address setting.
+- Made the rows with one kind of item fill the width with equal sizes.

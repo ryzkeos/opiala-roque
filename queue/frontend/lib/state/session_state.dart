@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:queue_shared/queue_shared.dart';
 
-import '../config/app_config.dart';
-import '../services/api_client.dart';
+import '../services/local_api.dart';
 import '../services/local_db.dart';
-import '../services/sync_service.dart';
 import '../services/token_store.dart';
 
-enum SessionStage { loading, failed, signed_out, change_password, ready }
+enum SessionStage { loading, failed, setup, signed_out, change_password, ready }
 
 class SessionState extends ChangeNotifier {
   late final LocalDb db;
-  late final ApiClient api;
-  late final SyncService sync;
+  late final LocalApi api;
   final _tokens = TokenStore();
   SessionStage stage = SessionStage.loading;
   ThemeMode theme_mode = ThemeMode.dark;
@@ -30,26 +27,22 @@ class SessionState extends ChangeNotifier {
     try {
       if (!_is_open) {
         db = await LocalDb.open();
-        api = ApiClient(
-          db,
-          await db.read_setting('server_url') ?? DEFAULT_API_URL,
-        );
-        sync = SyncService(db, api)..addListener(notifyListeners);
-        api.on_session_problem = _handle_session_problem;
+        api = LocalApi(db.engine)..on_session_problem = _handle_session_problem;
         _is_open = true;
       }
       theme_mode = await db.read_setting('theme') == 'light'
           ? ThemeMode.light
           : ThemeMode.dark;
-      shop_name = await db.read_setting('shop_name') ?? shop_name;
-      api.token = await _tokens.read();
-      if (api.token == null) {
+      final needs_setup = await load_shop_config();
+      api.token = needs_setup ? null : await _tokens.read();
+      if (needs_setup) {
+        stage = SessionStage.setup;
+      } else if (api.token == null) {
         stage = SessionStage.signed_out;
       } else {
-        api.user_id = int.tryParse(await db.read_setting('user_id') ?? '');
-        await _load_me();
+        _apply_user((await api.get('/api/me')).data);
       }
-    } on ApiException catch (error) {
+    } on AppException catch (error) {
       stage = error.status == 401
           ? SessionStage.signed_out
           : SessionStage.failed;
@@ -58,25 +51,13 @@ class SessionState extends ChangeNotifier {
       stage = SessionStage.failed;
     }
     notifyListeners();
-    await load_shop_name();
   }
 
-  Future<void> load_shop_name() async {
-    if (!_is_open) return;
-    try {
-      final config = (await api.get('/api/public/config')).data;
-      shop_name = config['shop_name'] as String;
-      await db.write_setting('shop_name', shop_name);
-      notifyListeners();
-    } on ApiException catch (error) {
-      debugPrint('shop name not loaded: ${error.code}');
-    }
-  }
-
-  Future<void> _load_me() async {
-    _apply_user((await api.get('/api/me')).data);
-    await sync.refresh_count();
-    sync.flush();
+  Future<bool> load_shop_config() async {
+    final config = (await api.get('/api/public/config')).data;
+    shop_name = config['shop_name'] as String;
+    notifyListeners();
+    return config['needs_setup'] == true;
   }
 
   void _apply_user(Map<String, Object?> next) {
@@ -91,40 +72,37 @@ class SessionState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> set_up_admin(Map<String, Object?> values) async {
+    await api.post('/api/setup', values);
+    await login(values['username'] as String, values['password'] as String);
+  }
+
   Future<void> login(String username, String password) async {
     api.token = null;
     final reply = await api.post('/api/auth/login', {
       'username': username,
       'password': password,
     });
-    final next = (reply['user'] as Map).cast<String, Object?>();
     api.token = reply['token'] as String;
-    api.user_id = next['id'] as int;
     await _tokens.write(api.token!);
-    await db.write_setting('user_id', '${api.user_id}');
-    _apply_user(next);
+    _apply_user((reply['user'] as Map).cast<String, Object?>());
     notifyListeners();
-    await sync.refresh_count();
-    sync.flush();
   }
 
   Future<void> logout() async {
     try {
       await api.post('/api/auth/logout');
-    } on ApiException catch (error) {
-      debugPrint('logout not sent: ${error.code}');
+    } on AppException catch (error) {
+      debugPrint('logout failed: ${error.code}');
     }
-    await db.clear_cache();
     await _sign_out();
   }
 
   Future<void> _sign_out() async {
     api.token = null;
-    api.user_id = null;
     user = null;
     stage = SessionStage.signed_out;
     await _tokens.clear();
-    await sync.refresh_count();
     notifyListeners();
   }
 
@@ -141,19 +119,5 @@ class SessionState extends ChangeNotifier {
     theme_mode = mode;
     notifyListeners();
     await db.write_setting('theme', mode == ThemeMode.light ? 'light' : 'dark');
-  }
-
-  Future<void> set_server_url(String url) async {
-    if (await db.outbox_size() > 0) {
-      throw ApiException(
-        409,
-        'conflict',
-        'Send or discard the waiting records before changing the server',
-      );
-    }
-    api.base_url = url.replaceAll(RegExp(r'/+$'), '');
-    await db.write_setting('server_url', api.base_url);
-    await db.clear_cache();
-    await load_shop_name();
   }
 }

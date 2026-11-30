@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:queue_shared/queue_shared.dart';
 
-import '../../services/api_client.dart';
+import '../../services/local_api.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
 import 'app_button.dart';
@@ -73,7 +73,7 @@ class _PagedListState extends State<PagedList> {
     });
   }
 
-  Future<ApiResult> _load() => AppScope.of(context).api.get(widget.path, {
+  Future<AppData> _load() => AppScope.of(context).api.get(widget.path, {
     ...widget.query,
     if (_status.isNotEmpty) 'status': _status,
     if (_term.isNotEmpty) 'search': _term,
@@ -103,7 +103,6 @@ class _PagedListState extends State<PagedList> {
         Padding(
           padding: const EdgeInsets.only(bottom: Spacing.SM),
           child: SegmentBar(
-            justify: MainAxisAlignment.center,
             options: {
               '': 'All',
               for (final status in widget.statuses) status: label_of(status),
@@ -143,7 +142,6 @@ class _PagedListState extends State<PagedList> {
                   ),
                 ),
                 JustifyRow(
-                  justify: RowJustify.between,
                   children: [
                     AppButton(
                       'Previous',
