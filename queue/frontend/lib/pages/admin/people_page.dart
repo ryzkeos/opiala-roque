@@ -96,7 +96,6 @@ class _PeoplePageState extends State<PeoplePage> {
       ),
       const SizedBox(height: Spacing.SM),
       JustifyRow(
-        justify: RowJustify.between,
         children: [AppButton('Add Account', icon: 'plus', on_press: _add)],
       ),
       const SizedBox(height: Spacing.MD),

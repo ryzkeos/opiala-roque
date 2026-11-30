@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:queue_shared/queue_shared.dart';
 
 import '../../pages/common/notifications_page.dart';
-import '../../pages/common/sync_page.dart';
 import '../../state/app_scope.dart';
 import '../../theme/tokens.dart';
 import '../common/app_button.dart';
@@ -68,13 +67,6 @@ class _AppShellState extends State<AppShell> {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                  if (session.role == Role.collector)
-                    AppIconButton(
-                      'offline',
-                      label: 'Waiting to Send',
-                      badge: session.sync.pending_count,
-                      on_press: () => _open(const SyncPage()),
-                    ),
                   AppIconButton(
                     'bell',
                     label: 'Notifications',

@@ -94,7 +94,6 @@ class RecordDetailPage extends StatelessWidget {
               ),
               DetailList(config.details(record)),
               JustifyRow(
-                justify: RowJustify.between,
                 children: [
                   for (final transition in actions)
                     AppButton(

@@ -33,7 +33,6 @@ const _SHORT_LABELS = {
   'payment/void': 'Void',
 };
 const _DANGER = {'reject', 'cancel', 'void', 'suspend', 'no_show'};
-const _OFFLINE_ACTIONS = {'visit/start', 'visit/not_home'};
 
 String action_label(RecordConfig config, String action) =>
     _LABELS['${config.entity}/$action'] ?? label_of(action);
@@ -168,25 +167,16 @@ Future<void> run_record_action(
   }
   if (!context.mounted) return;
 
-  var was_queued = false;
   Future<void> send(Map<String, Object?> values) async {
-    final body = <String, Object?>{
-      ...values,
-      'expected_status': record['status'],
-      if (values['collector_id'] != null)
-        'collector_id': int.parse('${values['collector_id']}'),
-    };
-    final target =
-        '${config.path}/${record['id']}/actions/${transition.action}';
-    if (_OFFLINE_ACTIONS.contains(key)) {
-      was_queued = !await session.sync.submit(
-        target,
-        body,
-        '$label | ${record['code']}',
-      );
-    } else {
-      await session.api.post(target, body);
-    }
+    await session.api.post(
+      '${config.path}/${record['id']}/actions/${transition.action}',
+      {
+        ...values,
+        'expected_status': record['status'],
+        if (values['collector_id'] != null)
+          'collector_id': int.parse('${values['collector_id']}'),
+      },
+    );
   }
 
   final bool is_done;
@@ -212,11 +202,6 @@ Future<void> run_record_action(
     );
   }
   if (!is_done) return;
-  if (context.mounted) {
-    show_toast(
-      context,
-      was_queued ? 'Saved on this device. It will send later' : 'Saved',
-    );
-  }
+  if (context.mounted) show_toast(context, 'Saved');
   await reload();
 }

@@ -6,12 +6,12 @@ class ApiError implements Exception {
   final Map<String, String>? fields;
 
   Map<String, Object?> to_json() => {
-        'error': {
-          'code': code,
-          'message': message,
-          if (fields != null) 'fields': fields,
-        }
-      };
+    'error': {
+      'code': code,
+      'message': message,
+      if (fields != null) 'fields': fields,
+    },
+  };
 }
 
 ApiError bad_request(String message, [Map<String, String>? fields]) =>

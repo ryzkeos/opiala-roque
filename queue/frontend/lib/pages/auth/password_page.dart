@@ -58,7 +58,6 @@ class PasswordPage extends StatelessWidget {
       children: [
         form,
         JustifyRow(
-          justify: RowJustify.between,
           children: [
             AppButton(
               'Log Out',

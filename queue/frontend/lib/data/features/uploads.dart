@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:queue_shared/queue_shared.dart';
 
-import '../core/errors.dart';
-import '../core/request.dart';
-import '../ffi/crypto.dart';
+import '../errors.dart';
+import '../request.dart';
+import '../security.dart';
 
 String? _detect_type(List<int> bytes) {
   bool starts_with(List<int> magic) =>
@@ -17,9 +17,10 @@ String? _detect_type(List<int> bytes) {
   return null;
 }
 
-Object? create_upload(Context ctx) {
+Future<Object?> create_upload(Context ctx) async {
   final purpose = ctx.query['purpose'];
-  final allowed = (purpose == 'item_photo' && ctx.role == Role.admin) ||
+  final allowed =
+      (purpose == 'item_photo' && ctx.role == Role.admin) ||
       (purpose == 'payment_proof' && ctx.role == Role.collector);
   if (!allowed) throw forbidden();
   final content_type = _detect_type(ctx.raw);
@@ -28,7 +29,7 @@ Object? create_upload(Context ctx) {
   final file_name = '${to_hex(random_bytes(16))}.$extension';
   Directory(ctx.app.config.upload_dir).createSync(recursive: true);
   File('${ctx.app.config.upload_dir}/$file_name').writeAsBytesSync(ctx.raw);
-  final id = ctx.db.insert('uploads', {
+  final id = await ctx.db.insert('uploads', {
     'owner_id': ctx.user_id,
     'purpose': purpose,
     'file_name': file_name,
@@ -39,8 +40,8 @@ Object? create_upload(Context ctx) {
   return Reply.json({'id': id}, 201);
 }
 
-Object? get_upload(Context ctx) {
-  final upload = ctx.app.require_row('uploads', ctx.id);
+Future<Object?> get_upload(Context ctx) async {
+  final upload = await ctx.app.require_row('uploads', ctx.id);
   if (upload['purpose'] == 'payment_proof' &&
       ctx.role != Role.admin &&
       upload['owner_id'] != ctx.user_id) {

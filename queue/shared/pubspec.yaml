@@ -1,6 +1,6 @@
 name: queue_shared
-description: Domain rules shared by the queue app and server.
+description: Domain rules used by the queue app.
 publish_to: none
-version: 0.2.0
+version: 0.3.0
 environment:
   sdk: ^3.5.0

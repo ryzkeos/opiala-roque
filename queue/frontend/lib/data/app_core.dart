@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:queue_shared/queue_shared.dart';
 
-import '../ffi/crypto.dart';
-import '../ffi/sqlite.dart';
+import 'security.dart';
+import 'database.dart';
 import 'config.dart';
 import 'errors.dart';
 
@@ -20,45 +20,47 @@ const DEFAULT_SETTINGS = <String, Object?>{
   'timezone_offset_minutes': 480,
   'privacy_notice':
       'We collect your name, contact details and address to process orders, '
-          'queue numbers, visits and payments. Only authorized staff can see '
-          'them. You may ask the shop to view or correct your details.',
+      'queue numbers, visits and payments. Only authorized staff can see '
+      'them. You may ask the shop to view or correct your details.',
 };
 
 class App {
   App(this.db, this.config, {DateTime Function()? clock})
-      : clock = clock ?? (() => DateTime.now().toUtc());
+    : clock = clock ?? (() => DateTime.now().toUtc());
   final Database db;
   final Config config;
   final DateTime Function() clock;
 
   String now() => clock().toUtc().toIso8601String();
 
-  Map<String, Object?> settings() {
+  Future<Map<String, Object?>> settings() async {
     final result = {...DEFAULT_SETTINGS};
-    for (final row in db.query('SELECT key, value FROM settings')) {
+    for (final row in await db.query('SELECT key, value FROM settings')) {
       result[row['key'] as String] = jsonDecode(row['value'] as String);
     }
     return result;
   }
 
-  int int_setting(String key) => settings()[key] as int;
+  Future<int> int_setting(String key) async => (await settings())[key] as int;
 
-  String today() =>
-      service_day(clock(), int_setting('timezone_offset_minutes'));
+  Future<String> today() async =>
+      service_day(clock(), await int_setting('timezone_offset_minutes'));
 
-  int next_sequence(String name) {
-    db.run(
-        'INSERT INTO counters (name, value) VALUES (?, 1) '
-        'ON CONFLICT(name) DO UPDATE SET value = value + 1',
-        [name]);
-    return db.scalar('SELECT value FROM counters WHERE name = ?', [name]);
+  Future<int> next_sequence(String name) async {
+    await db.run('INSERT OR IGNORE INTO counters (name, value) VALUES (?, 0)', [
+      name,
+    ]);
+    await db.run('UPDATE counters SET value = value + 1 WHERE name = ?', [
+      name,
+    ]);
+    return await db.scalar('SELECT value FROM counters WHERE name = ?', [name]);
   }
 
   String make_code(String prefix, int id) =>
       '$prefix-${id.toString().padLeft(6, '0')}';
 
-  Row require_row(String table, int id) {
-    final row = db.first('SELECT * FROM $table WHERE id = ?', [id]);
+  Future<Row> require_row(String table, int id) async {
+    final row = await db.first('SELECT * FROM $table WHERE id = ?', [id]);
     if (row == null) throw not_found();
     return row;
   }
@@ -66,7 +68,7 @@ class App {
   static String _audit_hash(String previous, List<Object?> parts) =>
       sha256_hex(jsonEncode([previous, ...parts]));
 
-  void audit(
+  Future<void> audit(
     int? actor_id,
     String action,
     String entity,
@@ -74,14 +76,16 @@ class App {
     String? from_status,
     String? to_status,
     Map<String, Object?>? details,
-  }) {
+  }) async {
     final previous =
-        db.first('SELECT entry_hash FROM audit_logs ORDER BY id DESC LIMIT 1')?[
-                'entry_hash'] as String? ??
-            '';
+        (await db.first(
+              'SELECT entry_hash FROM audit_logs ORDER BY id DESC LIMIT 1',
+            ))?['entry_hash']
+            as String? ??
+        '';
     final created_at = now();
     final encoded = details == null ? null : jsonEncode(details);
-    db.insert('audit_logs', {
+    await db.insert('audit_logs', {
       'actor_id': actor_id,
       'action': action,
       'entity': entity,
@@ -104,14 +108,15 @@ class App {
     });
   }
 
-  Map<String, Object?> verify_audit_chain() {
+  Future<Map<String, Object?>> verify_audit_chain() async {
     var previous = '';
     var checked = 0;
     var last_id = 0;
     while (true) {
-      final rows = db.query(
-          'SELECT * FROM audit_logs WHERE id > ? ORDER BY id LIMIT 500',
-          [last_id]);
+      final rows = await db.query(
+        'SELECT * FROM audit_logs WHERE id > ? ORDER BY id LIMIT 500',
+        [last_id],
+      );
       if (rows.isEmpty) return {'is_valid': true, 'checked': checked};
       for (final row in rows) {
         final expected = _audit_hash(previous, [
@@ -138,16 +143,25 @@ class App {
     }
   }
 
-  List<Row> history(String entity, int entity_id) => db.query(
-      'SELECT a.action, a.from_status, a.to_status, a.details, a.created_at, '
-      "u.first_name || ' ' || u.last_name AS actor_name, u.role AS actor_role "
-      'FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_id '
-      'WHERE a.entity = ? AND a.entity_id = ? ORDER BY a.id',
-      [entity, entity_id]);
+  Future<List<Row>> history(
+    String entity,
+    int entity_id,
+  ) async => await db.query(
+    'SELECT a.action, a.from_status, a.to_status, a.details, a.created_at, '
+    "u.first_name || ' ' || u.last_name AS actor_name, u.role AS actor_role "
+    'FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_id '
+    'WHERE a.entity = ? AND a.entity_id = ? ORDER BY a.id',
+    [entity, entity_id],
+  );
 
-  void notify(int user_id, String title, String body,
-      [String? entity, int? entity_id]) {
-    db.insert('notifications', {
+  Future<void> notify(
+    int user_id,
+    String title,
+    String body, [
+    String? entity,
+    int? entity_id,
+  ]) async {
+    await db.insert('notifications', {
       'user_id': user_id,
       'title': title,
       'body': body,
@@ -157,11 +171,16 @@ class App {
     });
   }
 
-  void notify_admins(String title, String body,
-      [String? entity, int? entity_id]) {
-    for (final admin in db.query(
-        "SELECT id FROM users WHERE role = 'admin' AND status = 'active'")) {
-      notify(admin['id'] as int, title, body, entity, entity_id);
+  Future<void> notify_admins(
+    String title,
+    String body, [
+    String? entity,
+    int? entity_id,
+  ]) async {
+    for (final admin in await db.query(
+      "SELECT id FROM users WHERE role = 'admin' AND status = 'active'",
+    )) {
+      await notify(admin['id'] as int, title, body, entity, entity_id);
     }
   }
 }

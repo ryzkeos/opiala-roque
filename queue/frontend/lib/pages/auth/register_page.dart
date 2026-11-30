@@ -50,7 +50,6 @@ class RegisterPage extends StatelessWidget {
           ],
           footer: [
             JustifyRow(
-              justify: RowJustify.between,
               children: [
                 AppButton(
                   'Read Privacy Notice',

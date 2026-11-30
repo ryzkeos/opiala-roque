@@ -134,7 +134,6 @@ class _TimePanelState extends State<_TimePanel> {
         ],
       ),
       JustifyRow(
-        justify: RowJustify.between,
         children: [
           AppButton(
             'Clear',

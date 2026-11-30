@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:queue_shared/queue_shared.dart';
 
-import '../../services/api_client.dart';
+import '../../services/local_api.dart';
 import '../../theme/tokens.dart';
 import 'app_button.dart';
 import 'app_dialogs.dart';
@@ -111,7 +111,7 @@ class _DynamicFormState extends State<DynamicForm> {
       });
     } on ValidationError catch (error) {
       if (mounted) setState(() => _errors = error.fields);
-    } on ApiException catch (error) {
+    } on AppException catch (error) {
       if (!mounted) return;
       setState(() => _errors = error.fields);
       final is_shown = error.fields.keys.any(
@@ -215,7 +215,6 @@ class _DynamicFormState extends State<DynamicForm> {
         ),
       const SizedBox(height: Spacing.SM),
       JustifyRow(
-        justify: RowJustify.between,
         children: [
           AppButton(widget.submit_label, tone: widget.tone, on_press: _submit),
         ],

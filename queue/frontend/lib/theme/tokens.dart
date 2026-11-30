@@ -26,8 +26,9 @@ class Sizes {
   static const double WIDE_BREAKPOINT = 840;
   static const double PHONE_BREAKPOINT = 640;
   static const double POPOVER_WIDTH = 360;
-  static const double CARD_BASIS = 352;
+  static const double TILE_BASIS = 140;
   static const double PHOTO_BASIS = 150;
+  static const double SEGMENT_BASIS = 104;
   static const double WHEEL_HEIGHT = 240;
 }
 
