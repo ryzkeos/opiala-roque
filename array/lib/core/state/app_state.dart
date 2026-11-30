@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/chat_repository.dart';
+import '../data/line_repository.dart';
 import '../data/listing_repository.dart';
 import '../data/models.dart';
 import '../data/user_repository.dart';
@@ -15,6 +16,7 @@ class AppState extends ChangeNotifier {
   late UserRepository users;
   late ListingRepository listings;
   late ChatRepository chats;
+  late LineRepository lines;
   SharedPreferences? _prefs;
 
   bool ready = false;
@@ -36,6 +38,7 @@ class AppState extends ChangeNotifier {
       users = UserRepository(database.db);
       listings = ListingRepository(database.db, _changed);
       chats = ChatRepository(database.db, _changed);
+      lines = LineRepository(database.db);
       final saved_theme = prefs.getString(_theme_key);
       theme_mode = ThemeMode.values.firstWhere(
         (mode) => mode.name == saved_theme,
@@ -124,6 +127,8 @@ class AppState extends ChangeNotifier {
     tab_index = index;
     notifyListeners();
   }
+
+  void refresh() => _changed();
 
   void _changed() {
     revision++;
