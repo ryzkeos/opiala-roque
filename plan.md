@@ -1,6 +1,6 @@
-# Plan: Peso Queue
+# Plan: Peso Queue and Peso Stack
 
-Peso Queue is a second Flutter app that lets buyers line up for items in Peso Collector (the `array` app) on the same phone. It uses the Peso Collector accounts and items. This file is the single source of truth for both tracks. Read it fully before touching code.
+Peso Queue and Peso Stack are sister Flutter apps of Peso Collector (the `array` app). They run on the same phone and use the Peso Collector accounts and data. This file is the single source of truth for every track. Read it fully before touching code. Tracks A and B build the queue, Track C builds the stack.
 
 ## Goal
 
@@ -9,6 +9,8 @@ Peso Queue is a second Flutter app that lets buyers line up for items in Peso Co
 - Each listed item has a first-come line. The person at the front gets an exclusive turn to avail the item in Peso Collector. If they cancel, leave or run out of time, the next person gets the turn.
 - The queue data structure (a FIFO queue) is implemented in the queue app.
 - Both apps are installed on the same phone. Peso Collector owns all data. Peso Queue stores nothing except its own theme choice and the session token.
+- A third Flutter app in `stack/`, named Peso Stack, shows every collection in Peso Collector page by page, read only. Its navigation and its paging are built on a LIFO stack: the last page opened is the first one closed.
+- Peso Stack signs in with the same Peso Collector accounts as Peso Queue. One sign up works in every app.
 
 ## Decisions
 
@@ -19,14 +21,18 @@ Peso Queue is a second Flutter app that lets buyers line up for items in Peso Co
 - Availing stays in Peso Collector. Peso Queue only opens Peso Collector, it does not create orders.
 - The old queue app (`queue/frontend`, `queue/shared` and its docs) is dropped. Git history keeps it.
 - The theme files are copied from `array/lib/core/theme` and `array/lib/core/widgets` into the queue app. There is no shared package. Do not edit the copies in a way that changes behavior. Re-copy if array changes them.
+- Every sister app copies the theme, the shared widgets and the provider client code the same way. Nothing is shared between apps at build time, only the provider contract at run time.
+- The provider contract grows by version. Version 1 is the queue contract below. Version 2 adds the collection methods that Peso Stack reads. A sister app checks `ping` and shows the update screen when the version is lower than the one it needs.
+- Peso Stack is read only. It never creates, edits or deletes anything in Peso Collector. Availing, chat and listing stay in Peso Collector.
 
 ## Working rules
 
-- One integration branch: `queue`. Both tracks commit to it, in different folders, so there are no conflicts.
+- One integration branch per app: `queue` for Tracks A and B, `stack` for Track C. Tracks commit to their branch in their own folders, so there are no conflicts. Provider changes that Peso Stack needs are made by Track A on the branch `array_v2`, which merges to `develop`; the app branches merge `develop` in when they need it.
 - Run `git pull --rebase origin queue` before every push. Push small commits often.
 - Commits use author ryzkeos <johnruenz777@gmail.com>, lowercase messages, one logical change each, no references to tools or assistants in messages or files.
 - Code style: snake_case for files, folders, variables and functions, PascalCase for classes, no comments in code.
 - Text rules (same as array): title case labels, one-line titles use the marquee, long text stops at three lines with an ellipsis, button and filter rows fill the parent width and scroll sideways when too narrow.
+- Frontend rules for every app: sizes come from the parent, never from fixed widths. A row spreads its children across the full width (`JustifyRow`). Nothing wraps: labels, buttons, chips and titles stay on one line. When a button cell is too short for its label, the button shows its icon only, with a tooltip carrying the label (`FitButton`, see C2). Keep screens minimal: one purpose per screen, no decoration without a job, loading, empty and error states on every list.
 - CI is the only compiler. After a push, check the build run and fix red before starting the next task.
 - Do not edit a file you do not own (see ownership). If you need a change there, add a line under Change Requests and the owner does it.
 
@@ -38,12 +44,14 @@ Peso Queue is a second Flutter app that lets buyers line up for items in Peso Co
 | `.github/workflows/array_build_apk.yml` | Track A |
 | `queue/**` | Track B |
 | `.github/workflows/queue_build_apk.yml` | Track B |
-| `README.md`, `INSTALLATION.md` (root) | Track B, in task B9 only |
+| `stack/**` | Track C |
+| `.github/workflows/stack_build_apk.yml` | Track C |
+| `README.md`, `INSTALLATION.md` (root) | Track B, in task B9 only. Track C asks for its rows through Change Requests |
 | `plan.md` | each track edits only its own task lines and its own log lines |
 
 The Contract section is frozen. Change it only through Change Requests, with both tracks agreeing in the log.
 
-Track A is taken. Track B is open: whoever starts it marks the task lines `in progress`.
+Track A is taken. Tracks B and C are open: whoever starts one marks its task lines `in progress`. Track A also owns the version 2 provider work (A8) on the branch `array_v2`.
 
 ## Contract
 
@@ -225,9 +233,55 @@ Availing in Peso Collector:
 
 The queue data structure: the queue app models each item's line as a FIFO queue ordered by entry `id`. The database rows are the stored form; `LineQueue` in the queue app is the in-memory structure that computes position, people ahead and who is at the front.
 
+### Contract v2: collections (additive)
+
+Version 2 only adds. Nothing in version 1 changes. `ping` returns `{"version": 2}` once A8 is merged. Peso Stack needs version 2.
+
+New methods, all with a valid `token`:
+
+| Method | Request | Data |
+| --- | --- | --- |
+| `list_collectors` | optional `query`, `limit` (default 10, max 50), `offset` | `{"collectors": [Collector], "total": 0}` |
+| `get_collection` | `user_id` | `{"collector": Collector, "slots": [SlotSummary]}` |
+| `get_slot` | `user_id`, `slot_index` | `{"slot": SlotSummary, "cells": [Cell]}` |
+
+Changes to existing methods, additive only:
+
+- `list_items` also returns `"total"`, the number of items that match before `limit` and `offset`, and accepts an optional `owner_id`.
+- `Item` gains `"status"` (`collected` or `active`) and `"cell_index"`. Item fields not listed here do not change.
+- Photos at `/photo/{item_id}/{front|back}` work for `collected` and `active` items. A `sold` item gives a failed open.
+
+Rules:
+
+- Every signed in user can read every collection, the same as the collector profile in Peso Collector. The caller is included in `list_collectors`, marked with `is_me`.
+- `list_collectors` is ordered by `full_name`, case insensitive, then `id`. `query` matches the name.
+- For a `collected` item that is not the caller's, `serial` and `notes` are returned as empty strings. Active items return them as in version 1.
+- `get_slot` always returns one `Cell` for every cell of the slot, so a slot with 6 cells returns 6 entries, ordered by `cell_index`. An empty cell has `"item": null`.
+- `slot_index` is 0 to 11, the order of `Slots.all` in `array/lib/core/data/slots.dart`. A bad index returns `bad_request`. An unknown `user_id` returns `not_found`.
+
+`Collector`:
+
+```json
+{"id": 3, "full_name": "Maria Santos", "is_me": false, "filled_cells": 21, "total_cells": 66, "collected": 14, "listed": 7, "sold": 5, "rare": 3, "member_since": 1764000000000}
+```
+
+`SlotSummary`:
+
+```json
+{"slot_index": 1, "denomination": "PHP 500", "cell_count": 6, "filled": 3, "listed": 1}
+```
+
+`Cell`:
+
+```json
+{"cell_index": 3, "label": "New Design", "item": Item or null}
+```
+
+`filled_cells` and `total_cells` count cells, not items. `collected` counts items with status `collected`, `listed` counts `active`, `sold` counts items the collector has sold.
+
 ## Track A: Peso Collector side (`array/`)
 
-Branch: `queue`. Version after this track: 0.5.0.
+Branch: `queue` for A0 to A7, `array_v2` for A8. Version after A7: 0.5.0, after A8: 0.6.0.
 
 | ID | Task | Files | Needs | Status |
 | --- | --- | --- | --- | --- |
@@ -239,6 +293,7 @@ Branch: `queue`. Version after this track: 0.5.0.
 | A5 | Setup script copies the overlay and adds the `<provider>` to the manifest, keeps the app label | `array/scripts/setup_android.sh` | A4 | done |
 | A6 | Owner view: the item screen shows the line length and who is at the front. Reload data when the app returns to the foreground | `array/lib/features/listing/my_listing_screen.dart`, `array/lib/features/listing/item_details_screen.dart`, `array/lib/app.dart` | A2 | done |
 | A7 | Unit tests for the model and the pure parts, version 0.5.0, `array/README.md` entry | `array/test/**`, `array/pubspec.yaml`, `array/README.md` | A3, A5 | done |
+| A8 | Contract v2 for Peso Stack, on the branch `array_v2`: `list_collectors`, `get_collection`, `get_slot`, `total` and `owner_id` on `list_items`, `status` and `cell_index` on `Item`, photos for collected items, `ping` version 2, a Dart unit test of the collection counts, version 0.6.0 | `array/android_overlay/QueueProvider.kt`, `array/test/**`, `array/pubspec.yaml`, `array/README.md` | A4 | todo |
 
 A4 notes:
 
@@ -270,6 +325,39 @@ Notes:
 - Build everything against `FakeArrayClient` first. A client is chosen in one place (`queue/lib/core/data/array_client_factory.dart`), so B9 only changes that file.
 - README format for both apps: header, tagline, About in human prose, Usage, Credits, dated version history. No Installation section (setup lives in `INSTALLATION.md`).
 
+## Track C: Peso Stack app (`stack/`)
+
+Branch: `stack`. App name: Peso Stack. Application id `com.ryzkeos.peso_stack`. Artifact `PesoStack-apk`. First version 0.1.0.
+
+What it shows: every collector, each collector's twelve slots, each slot's fixed cells, and each item with all its information and photos, page by page. It is read only.
+
+The stack: a stack is a LIFO structure, last in, first out. In Peso Stack every screen the user opens is a frame pushed on a stack, and Back pops the top frame, so the page opened last is closed first. The Stack tab draws the live stack from the top down. Items the user opens are also pushed on a second stack, Recently Viewed, with the newest on top. Queue is the FIFO structure in the sister app, so the two apps show both definitions.
+
+Pages: lists load one page at a time with `limit` and `offset`, ten collectors per page, and show the page number, the total and a numbered pager. A frame remembers its page, so Back returns to the same page.
+
+| ID | Task | Files | Needs | Status |
+| --- | --- | --- | --- | --- |
+| C0 | New Flutter project: `pubspec.yaml`, `scripts/setup_android.sh` (like array, label Peso Stack, `--org com.ryzkeos --project-name peso_stack`), `analysis_options.yaml`, folder layout like array | `stack/**` | none | todo |
+| C1 | CI workflow like the array one, for `stack/**`, branch `stack`, artifact `PesoStack-apk` | `.github/workflows/stack_build_apk.yml` | C0 | todo |
+| C2 | Copy the theme, the shared widgets and the format helpers from array. Add `FitButton`: a `FilledButton.icon` when its cell is at least 104 wide, an icon only `IconButton.filled` with a tooltip when it is narrower. Same text rules | `stack/lib/core/theme/**`, `stack/lib/core/widgets/**`, `stack/lib/core/format/**` | C0 | todo |
+| C3 | `PageStack<T>`: LIFO with `push`, `pop`, `peek`, `length`, `is_empty`, `clear`, `pop_until`, `replace_top` and iteration from the top down. `Pager`: pure page math for total, page size, page count, the range of a page and the numbered window with gaps. Pure Dart with unit tests | `stack/lib/core/structures/**`, `stack/test/page_stack_test.dart`, `stack/test/pager_test.dart` | C0 | todo |
+| C4 | Models from Contract v2, `ArrayClient` interface, `FakeArrayClient` (in memory, 40 collectors, all twelve slots, paging, same rules as the contract) and its tests | `stack/lib/core/data/**` | C0 | todo |
+| C5 | Kotlin `MainActivity` with the `peso_stack/array` channel, `<queries>` in the manifest, `ProviderArrayClient`. Same channel methods as the queue app. Overlay copied by the setup script. The client requires `ping` version 2 | `stack/android_overlay/**`, `stack/lib/core/data/provider_array_client.dart`, `stack/scripts/setup_android.sh` | C4 | todo |
+| C6 | App state, login and sign up screens, session token in shared preferences, the not installed and the update screens | `stack/lib/core/state/**`, `stack/lib/features/auth/**`, `stack/lib/app.dart`, `stack/lib/main.dart` | C2, C4 | todo |
+| C7 | The stack navigator: a `PageStack<StackFrame>` is the single source of navigation, the top frame is drawn, the system back pops it. Frames: collectors page, collector, slot, item. Bottom navigation shell with Browse, Stack and Profile | `stack/lib/shell/**`, `stack/lib/core/navigation/**` | C3, C6 | todo |
+| C8 | Browse screens: collectors page with search and the pager, collector with the twelve slot tiles and counts, slot with its cells (filled and empty), item with every field, front and back photos, owner and line length. Loading, empty and error states | `stack/lib/features/browse/**` | C7 | todo |
+| C9 | Stack tab: the live stack from the top down, tap a frame to pop down to it, clear. Recently Viewed stack. Profile and settings with theme and log out. Switch the app from the fake client to the provider client, tests, `stack/README.md` in the repo format | `stack/lib/features/stack_view/**`, `stack/lib/features/profile/**`, `stack/lib/core/data/array_client_factory.dart`, `stack/README.md`, `stack/test/**` | C8, A8 | todo |
+
+Notes:
+
+- Build everything against `FakeArrayClient` first. The client is chosen in one place (`stack/lib/core/data/array_client_factory.dart`), so C9 only changes that file. Peso Collector needs A8 merged before the provider client can work on a phone.
+- A frame is a small immutable value: a collectors frame holds the page and the query, a collector frame holds `user_id`, a slot frame holds `user_id` and `slot_index`, an item frame holds `item_id`. Frames never hold loaded data, the screen loads it from the client by key and caches pages in memory.
+- Opening the same frame twice in a row does not push it again.
+- The Browse tab root is the collectors frame. Back on the root frame leaves the app.
+- `PageStack.pop` on an empty stack throws `StateError`. The navigator checks `is_empty` first.
+- Photos load through the `read_photo` channel method and are cached by item id and side, as in the queue app.
+- Reuse the plan rules for README: header, tagline, About in human prose, Usage, Credits, dated version history, no Installation section.
+
 ## Integration checkpoints
 
 1. After A5 and B5 build green: a phone with both apps. Open Peso Collector once, sign up there, list an item. Open Peso Queue, sign in with the same account from a second sign up.
@@ -282,10 +370,21 @@ Notes:
    - leave the line, check the next person moves up
    - let a turn pass 24 hours (change the phone clock) and check it expires
 3. Only when the checkpoint passes does Track B finish B9 and the branch goes to a pull request to `develop`.
+4. Stack checkpoint, after A8 and C5 build green. Install Peso Collector and Peso Stack on one phone. Test list:
+   - sign in to Peso Stack with an account made in Peso Collector
+   - the collectors count and the order match Peso Collector, with ten per page and a numbered pager
+   - open a collector: the twelve slots show the same filled counts as the collector profile in Peso Collector
+   - open a slot: the cells show filled and empty cells in the right order, then open an item and check every field and both photos
+   - Back pops one frame at a time and returns to the same page; the Stack tab lists the frames from the top down, and tapping a frame pops down to it
+   - Recently Viewed lists the last items with the newest first
+   - the same screens work in light and dark theme, with no wrapped label and no overflow at the smallest phone width
 
 ## Change Requests
 
 Add one line per request: date, who asks, which file and what change, then the owner marks it done.
+
+- 2026-12-01 Track C asks Track A (A8, branch `array_v2`): implement Contract v2 in `array/android_overlay/QueueProvider.kt`: the methods `list_collectors`, `get_collection`, `get_slot`, the `total` and `owner_id` on `list_items`, the `status` and `cell_index` on `Item`, photos for `collected` items, `ping` returning version 2. Add a Dart unit test for the collection counts. Status: todo
+- 2026-12-01 Track C asks Track B (B9): add the Peso Stack rows to the root `README.md` and `INSTALLATION.md`, in the same format as the queue rows. Status: todo
 
 ## Log
 
@@ -298,3 +397,4 @@ Each track appends one line per finished task: date, task ID, short note, commit
 - 2026-12-01 A5 setup script copies the overlay and registers the provider (c9b6a5c)
 - 2026-12-01 A6 owner item view shows the line, data reloads on app resume (cc90e3b)
 - 2026-12-01 A7 tests, version 0.5.0, array README entry
+- 2026-12-01 plan: Track C added for the Peso Stack app, with Contract v2 for collections and the change requests to Tracks A and B
