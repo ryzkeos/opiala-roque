@@ -8,7 +8,7 @@ class AppDatabase {
 
   final Database db;
 
-  static const int _version = 2;
+  static const int _version = 3;
 
   static const String _cell_index =
       "CREATE UNIQUE INDEX idx_listings_cell ON listings(seller_id, slot_index, series_index) WHERE status != 'sold'";
@@ -96,6 +96,38 @@ CREATE TABLE orders (
     _cell_index,
   ];
 
+  static const List<String> _line_schema = [
+    '''
+CREATE TABLE line_entries (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL,
+  joined_at INTEGER NOT NULL,
+  turn_at INTEGER,
+  turn_until INTEGER,
+  updated_at INTEGER NOT NULL
+)
+''',
+    "CREATE UNIQUE INDEX idx_line_live ON line_entries(listing_id, user_id) WHERE status IN ('waiting', 'turn', 'availed')",
+    'CREATE INDEX idx_line_listing ON line_entries(listing_id, status, seq)',
+    '''
+CREATE TABLE sessions (
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  last_used_at INTEGER NOT NULL
+)
+''',
+    '''
+CREATE TABLE auth_attempts (
+  email TEXT PRIMARY KEY,
+  fails INTEGER NOT NULL,
+  locked_until INTEGER NOT NULL DEFAULT 0
+)
+''',
+  ];
+
   static Future<AppDatabase> open() async {
     final path = p.join(await getDatabasesPath(), 'peso_collector.db');
     final db = await openDatabase(
@@ -108,10 +140,18 @@ CREATE TABLE orders (
         for (final statement in _schema) {
           await db.execute(statement);
         }
+        for (final statement in _line_schema) {
+          await db.execute(statement);
+        }
       },
       onUpgrade: (db, old_version, new_version) async {
         if (old_version < 2) {
           await _upgrade_to_cells(db);
+        }
+        if (old_version < 3) {
+          for (final statement in _line_schema) {
+            await db.execute(statement);
+          }
         }
       },
     );

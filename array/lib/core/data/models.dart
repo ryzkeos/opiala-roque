@@ -4,6 +4,8 @@ enum ListingStatus { collected, active, sold }
 
 enum ListingOffer { sale, swap }
 
+enum LineStatus { waiting, turn, availed, done, left, expired, closed }
+
 enum OrderStatus { pending, paid, completed, cancelled }
 
 enum ChatTag { inquiry, availed, paid, sold }
@@ -317,4 +319,39 @@ class OrderEntry {
   final OrderStatus status;
   final String person_name;
   final int created_at;
+}
+
+class LineEntry {
+  const LineEntry({
+    required this.seq,
+    required this.listing_id,
+    required this.user_id,
+    required this.status,
+    required this.joined_at,
+    required this.turn_at,
+    required this.turn_until,
+  });
+
+  final int seq;
+  final int listing_id;
+  final int user_id;
+  final LineStatus status;
+  final int joined_at;
+  final int? turn_at;
+  final int? turn_until;
+
+  bool get is_live =>
+      status == LineStatus.waiting || status == LineStatus.turn;
+
+  factory LineEntry.fromMap(Map<String, Object?> map) {
+    return LineEntry(
+      seq: as_int(map['seq']),
+      listing_id: as_int(map['listing_id']),
+      user_id: as_int(map['user_id']),
+      status: LineStatus.values.byName(as_text(map['status'])),
+      joined_at: as_int(map['joined_at']),
+      turn_at: map['turn_at'] == null ? null : as_int(map['turn_at']),
+      turn_until: map['turn_until'] == null ? null : as_int(map['turn_until']),
+    );
+  }
 }
