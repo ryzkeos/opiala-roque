@@ -90,7 +90,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           Text(
-            'Peso Collector 0.4.1. All data stays on this phone.',
+            'Peso Collector 0.5.0. All data stays on this phone.',
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: scheme.onSurfaceVariant),

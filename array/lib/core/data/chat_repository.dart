@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../errors/app_exception.dart';
 import '../storage/photo_store.dart';
+import 'line_repository.dart';
 import 'listing_repository.dart';
 import 'models.dart';
 import 'slots.dart';
@@ -83,6 +84,8 @@ class ChatRepository {
     if (as_int(rows.first['seller_id']) == buyer_id) {
       throw const AppException('You cannot avail your own item.');
     }
+    final line_block = await LineRepository.gate(_db, listing_id, buyer_id);
+    if (line_block != null) throw AppException(line_block);
     final block = await ListingRepository.avail_block(
       _db,
       buyer_id,
@@ -125,6 +128,7 @@ class ChatRepository {
     } else {
       return thread_id;
     }
+    await LineRepository.mark_availed(_db, listing_id, buyer_id);
     await _add_message(
       _db,
       thread_id,
@@ -345,6 +349,8 @@ ORDER BY t.last_at DESC
         where: 'listing_id = ? AND buyer_id = ?',
         whereArgs: [info.listing_id, info.buyer_id],
       );
+      await LineRepository.finish_availed(txn, info.listing_id, info.buyer_id);
+      await LineRepository.advance(txn, info.listing_id);
       await _add_message(
         txn,
         thread_id,
@@ -419,6 +425,7 @@ ORDER BY t.last_at DESC
           "UPDATE orders SET status = 'cancelled', updated_at = ? WHERE listing_id = ? AND buyer_id != ? AND status IN ('pending', 'paid')",
           [now, info.listing_id, info.buyer_id],
         );
+        await LineRepository.advance(txn, info.listing_id);
         await txn.insert('listings', {
           'seller_id': info.buyer_id,
           'denomination': item['denomination'],

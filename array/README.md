@@ -80,3 +80,12 @@ The code sits in `lib/core` for the data, the database, the security, the storag
 - Cells no longer come with preset series. The series is chosen on the item, and empty cells stay empty.
 - A collector's profile now shows their collection, with empty states for the slots they have nothing in.
 - Shortened the Edit and Private buttons on the item screen so they fill the width evenly.
+
+### v0.5.0 (2026-12-01)
+
+- Added a content provider so Peso Queue, a second app on the same phone, can use your Peso Collector account and the items for sale.
+- Each item for sale now has a first-come line. Whoever is at the front has 24 hours to avail it, and nobody else can avail it in that time.
+- Availing an item with a line is blocked until it is your turn. The cancel and sale flows move the line along.
+- The item screen shows how many people are in line and who is next.
+- The database moves to version 3 with the line, session and sign-in attempt tables.
+

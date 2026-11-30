@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../errors/app_exception.dart';
 import '../storage/photo_store.dart';
+import 'line_repository.dart';
 import 'models.dart';
 import 'slots.dart';
 
@@ -165,7 +166,9 @@ JOIN users u ON u.id = l.seller_id
     return null;
   }
 
-  Future<String?> avail_block_for(int user_id, Listing listing) {
+  Future<String?> avail_block_for(int user_id, Listing listing) async {
+    final line_block = await LineRepository.gate(_db, listing.id, user_id);
+    if (line_block != null) return line_block;
     return avail_block(
       _db,
       user_id,
@@ -270,6 +273,7 @@ JOIN users u ON u.id = l.seller_id
       where: 'id = ?',
       whereArgs: [id],
     );
+    await LineRepository.advance(_db, id);
     _notify();
   }
 
@@ -307,6 +311,7 @@ JOIN users u ON u.id = l.seller_id
       where: "id = ? AND status = 'active'",
       whereArgs: [id],
     );
+    await LineRepository.advance(_db, id);
     _notify();
   }
 
@@ -329,6 +334,7 @@ JOIN users u ON u.id = l.seller_id
         [now, id],
       );
     });
+    await LineRepository.advance(_db, id);
     _notify();
   }
 
