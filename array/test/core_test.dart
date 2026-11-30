@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:peso_collector/core/data/line_repository.dart';
+import 'package:peso_collector/core/data/models.dart';
 import 'package:peso_collector/core/data/slots.dart';
 import 'package:peso_collector/core/format/format_utils.dart';
 import 'package:peso_collector/core/security/password_hasher.dart';
@@ -75,5 +77,47 @@ void main() {
     expect(format_compact_amount(950), '950');
     expect(format_compact_amount(12000), '12k');
     expect(format_compact_amount(4500), '4.5k');
+  });
+
+  test('password hash matches the fixed vector shared with the provider', () {
+    expect(
+      PasswordHasher.hash('secret-pass', 'c2FsdHNhbHRzYWx0c2E='),
+      'sJng3IqH2G1pPPSzZt6LxMFhkxIZb0oYIBlj6pCAKug=',
+    );
+  });
+
+  test('line entry reads a row and knows when it is live', () {
+    final entry = LineEntry.fromMap({
+      'seq': 7,
+      'listing_id': 3,
+      'user_id': 2,
+      'status': 'turn',
+      'joined_at': 1000,
+      'turn_at': 2000,
+      'turn_until': 3000,
+    });
+    expect(entry.status, LineStatus.turn);
+    expect(entry.is_live, isTrue);
+    expect(entry.turn_until, 3000);
+    final done = LineEntry.fromMap({
+      'seq': 8,
+      'listing_id': 3,
+      'user_id': 2,
+      'status': 'availed',
+      'joined_at': 1000,
+      'turn_at': null,
+      'turn_until': null,
+    });
+    expect(done.is_live, isFalse);
+    expect(done.turn_at, isNull);
+  });
+
+  test('line rules keep a 24 hour turn and a clear block message', () {
+    expect(LineRepository.turn_hours, 24);
+    expect(
+      LineRepository.line_block_message,
+      'Someone is ahead of you in line. Join the line in Peso Queue.',
+    );
+    expect(LineStatus.values.length, 7);
   });
 }
