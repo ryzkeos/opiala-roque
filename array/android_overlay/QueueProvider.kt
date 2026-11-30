@@ -1,0 +1,665 @@
+package com.ryzkeos.peso_collector
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
+import android.net.Uri
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.io.File
+import java.io.FileNotFoundException
+import java.security.MessageDigest
+import java.security.SecureRandom
+
+private class ApiError(val code: String, override val message: String) : Exception(message)
+
+class QueueProvider : ContentProvider() {
+
+    private val email_pattern = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+
+    private val slot_titles = listOf(
+        "PHP 1000 Bill", "PHP 500 Bill", "PHP 200 Bill", "PHP 100 Bill", "PHP 50 Bill", "PHP 20 Bill",
+        "20 Peso Coin", "10 Peso Coin", "5 Peso Coin", "1 Peso Coin",
+        "Commemorative", "Error / Misprint",
+    )
+
+    private val slot_cells = listOf(6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 12, 12)
+
+    override fun onCreate(): Boolean = true
+
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
+        val out = Bundle()
+        out.putString("response", respond(method, extras?.getString("request")))
+        return out
+    }
+
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+        if (mode != "r") throw FileNotFoundException("read only")
+        val parts = uri.pathSegments
+        if (parts.size != 3 || parts[0] != "photo") throw FileNotFoundException("bad path")
+        val item_id = parts[1].toLongOrNull() ?: throw FileNotFoundException("bad item")
+        val column = when (parts[2]) {
+            "front" -> "front_photo"
+            "back" -> "back_photo"
+            else -> throw FileNotFoundException("bad side")
+        }
+        val token = uri.getQueryParameter("token") ?: throw FileNotFoundException("no token")
+        val db = try {
+            open_database()
+        } catch (e: ApiError) {
+            throw FileNotFoundException("not ready")
+        }
+        try {
+            val user_id = try {
+                authorize(db, token, false)
+            } catch (e: ApiError) {
+                throw FileNotFoundException("unauthorized")
+            }
+            val name = db.rawQuery(
+                "SELECT $column, seller_id, status FROM listings WHERE id = ?",
+                arrayOf(item_id.toString()),
+            ).use {
+                if (!it.moveToFirst()) throw FileNotFoundException("no item")
+                val visible = it.getString(2) == "active" || it.getLong(1) == user_id
+                if (!visible || it.isNull(0)) throw FileNotFoundException("no photo")
+                it.getString(0)
+            }
+            val file = photo_file(name) ?: throw FileNotFoundException("no photo")
+            if (!file.exists()) throw FileNotFoundException("no photo")
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        } finally {
+            db.close()
+        }
+    }
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selection_args: Array<out String>?,
+        sort_order: String?,
+    ): Cursor? = null
+
+    override fun getType(uri: Uri): String? = null
+
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+
+    override fun delete(uri: Uri, selection: String?, selection_args: Array<out String>?): Int = 0
+
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selection_args: Array<out String>?,
+    ): Int = 0
+
+    private fun respond(method: String, raw: String?): String {
+        return try {
+            val request = if (raw.isNullOrEmpty()) JSONObject() else JSONObject(raw)
+            val data = dispatch(method, request)
+            JSONObject().put("ok", true).put("data", data).toString()
+        } catch (e: ApiError) {
+            failure(e.code, e.message)
+        } catch (e: JSONException) {
+            failure("bad_request", "That request is not valid.")
+        } catch (e: SQLiteException) {
+            failure("array_not_ready", "Open Peso Collector once, then try again.")
+        } catch (e: Exception) {
+            failure("bad_request", "Something went wrong. Try again.")
+        }
+    }
+
+    private fun failure(code: String, message: String): String {
+        val error = JSONObject().put("code", code).put("message", message)
+        return JSONObject().put("ok", false).put("error", error).toString()
+    }
+
+    private fun dispatch(method: String, request: JSONObject): JSONObject {
+        if (method == "ping") return JSONObject().put("version", 1)
+        val db = open_database()
+        try {
+            return when (method) {
+                "sign_up" -> sign_up(db, request)
+                "sign_in" -> sign_in(db, request)
+                "sign_out" -> sign_out(db, request)
+                "me" -> me(db, request)
+                "list_items" -> list_items(db, request)
+                "get_item" -> get_item(db, request)
+                "join_line" -> join_line(db, request)
+                "leave_line" -> leave_line(db, request)
+                "my_lines" -> my_lines(db, request)
+                else -> throw ApiError("bad_request", "That request is not supported.")
+            }
+        } finally {
+            db.close()
+        }
+    }
+
+    private fun not_ready() = ApiError("array_not_ready", "Open Peso Collector once, then try again.")
+
+    private fun open_database(): SQLiteDatabase {
+        val ctx = context ?: throw not_ready()
+        val file = ctx.getDatabasePath("peso_collector.db")
+        if (!file.exists()) throw not_ready()
+        val db = try {
+            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE)
+        } catch (e: SQLiteException) {
+            throw not_ready()
+        }
+        try {
+            db.setForeignKeyConstraintsEnabled(true)
+            db.rawQuery("PRAGMA busy_timeout = 5000", null).use { it.moveToFirst() }
+            if (db.version < 3) throw not_ready()
+        } catch (e: Exception) {
+            db.close()
+            if (e is ApiError) throw e
+            throw not_ready()
+        }
+        return db
+    }
+
+    private fun now(): Long = System.currentTimeMillis()
+
+    private inline fun <T> transaction(db: SQLiteDatabase, body: () -> T): T {
+        db.beginTransactionNonExclusive()
+        try {
+            val result = body()
+            db.setTransactionSuccessful()
+            return result
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun text(request: JSONObject, key: String): String =
+        if (request.isNull(key)) "" else request.optString(key, "")
+
+    private fun number(request: JSONObject, key: String): Long {
+        if (!request.has(key) || request.isNull(key)) {
+            throw ApiError("bad_request", "That request is not valid.")
+        }
+        return try {
+            request.getLong(key)
+        } catch (e: JSONException) {
+            throw ApiError("bad_request", "That request is not valid.")
+        }
+    }
+
+    private fun scalar(db: SQLiteDatabase, sql: String, vararg args: Any): Long =
+        db.rawQuery(sql, Array(args.size) { args[it].toString() }).use {
+            if (it.moveToFirst()) it.getLong(0) else 0L
+        }
+
+    private fun random_text(length: Int, flags: Int): String {
+        val bytes = ByteArray(length)
+        SecureRandom().nextBytes(bytes)
+        return Base64.encodeToString(bytes, flags)
+    }
+
+    private fun sha256(vararg parts: ByteArray): ByteArray {
+        val digest = MessageDigest.getInstance("SHA-256")
+        for (part in parts) digest.update(part)
+        return digest.digest()
+    }
+
+    private fun hash_password(password: String, salt: String): String {
+        val salt_bytes = salt.toByteArray(Charsets.UTF_8)
+        var digest = sha256("$salt:$password".toByteArray(Charsets.UTF_8))
+        for (i in 0 until 20000) {
+            digest = sha256(digest, salt_bytes)
+        }
+        return Base64.encodeToString(digest, Base64.URL_SAFE or Base64.NO_WRAP)
+    }
+
+    private fun new_session(db: SQLiteDatabase, user_id: Long): String {
+        val token = random_text(32, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+        val stamp = now()
+        db.execSQL(
+            "INSERT INTO sessions (token, user_id, created_at, last_used_at) VALUES (?, ?, ?, ?)",
+            arrayOf<Any>(token, user_id, stamp, stamp),
+        )
+        return token
+    }
+
+    private fun authorize(db: SQLiteDatabase, token: String, touch: Boolean): Long {
+        if (token.isEmpty()) throw ApiError("unauthorized", "Sign in again.")
+        val stamp = now()
+        val found = db.rawQuery(
+            "SELECT user_id, last_used_at FROM sessions WHERE token = ?",
+            arrayOf(token),
+        ).use {
+            if (it.moveToFirst()) Pair(it.getLong(0), it.getLong(1)) else null
+        } ?: throw ApiError("unauthorized", "Sign in again.")
+        if (stamp - found.second > SESSION_MILLIS) {
+            db.execSQL("DELETE FROM sessions WHERE token = ?", arrayOf<Any>(token))
+            throw ApiError("unauthorized", "Sign in again.")
+        }
+        if (touch) {
+            db.execSQL(
+                "UPDATE sessions SET last_used_at = ? WHERE token = ?",
+                arrayOf<Any>(stamp, token),
+            )
+        }
+        return found.first
+    }
+
+    private fun user_json(db: SQLiteDatabase, user_id: Long): JSONObject =
+        db.rawQuery(
+            "SELECT id, full_name, email, mobile FROM users WHERE id = ?",
+            arrayOf(user_id.toString()),
+        ).use {
+            if (!it.moveToFirst()) throw ApiError("unauthorized", "Sign in again.")
+            JSONObject()
+                .put("id", it.getLong(0))
+                .put("full_name", it.getString(1))
+                .put("email", it.getString(2))
+                .put("mobile", it.getString(3))
+        }
+
+    private fun sign_up(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val full_name = text(request, "full_name").trim()
+        val email = text(request, "email").trim().lowercase()
+        val mobile = text(request, "mobile").trim()
+        val password = text(request, "password")
+        if (full_name.isEmpty()) throw ApiError("bad_request", "Enter your full name.")
+        if (!email_pattern.matches(email)) throw ApiError("bad_request", "Enter a valid email address.")
+        if (mobile.count { it.isDigit() } < 10) {
+            throw ApiError("bad_request", "Enter a valid mobile number.")
+        }
+        if (password.length < 8) {
+            throw ApiError("bad_request", "Use a password with at least 8 characters.")
+        }
+        return transaction(db) {
+            if (scalar(db, "SELECT COUNT(*) FROM users WHERE email = ?", email) > 0) {
+                throw ApiError("conflict", "An account with this email already exists.")
+            }
+            val salt = random_text(16, Base64.URL_SAFE or Base64.NO_WRAP)
+            db.execSQL(
+                "INSERT INTO users (full_name, email, mobile, salt, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                arrayOf<Any>(full_name, email, mobile, salt, hash_password(password, salt), now()),
+            )
+            val user_id = scalar(db, "SELECT id FROM users WHERE email = ?", email)
+            val token = new_session(db, user_id)
+            JSONObject().put("token", token).put("user", user_json(db, user_id))
+        }
+    }
+
+    private fun sign_in(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val email = text(request, "email").trim().lowercase()
+        val password = text(request, "password")
+        if (email.isEmpty() || password.isEmpty()) {
+            throw ApiError("bad_request", "Enter your email and password.")
+        }
+        val stamp = now()
+        val state = db.rawQuery(
+            "SELECT fails, locked_until FROM auth_attempts WHERE email = ?",
+            arrayOf(email),
+        ).use {
+            if (it.moveToFirst()) Pair(it.getLong(0), it.getLong(1)) else Pair(0L, 0L)
+        }
+        if (state.second > stamp) throw locked_error(state.second - stamp)
+        val row = db.rawQuery(
+            "SELECT id, salt, password_hash FROM users WHERE email = ?",
+            arrayOf(email),
+        ).use {
+            if (it.moveToFirst()) Triple(it.getLong(0), it.getString(1), it.getString(2)) else null
+        }
+        val ok = row != null && MessageDigest.isEqual(
+            hash_password(password, row.second).toByteArray(Charsets.UTF_8),
+            row.third.toByteArray(Charsets.UTF_8),
+        )
+        if (!ok) {
+            val fails = state.first + 1
+            val locked = fails >= MAX_FAILS
+            transaction(db) {
+                db.execSQL(
+                    "INSERT OR REPLACE INTO auth_attempts (email, fails, locked_until) VALUES (?, ?, ?)",
+                    arrayOf<Any>(email, if (locked) 0L else fails, if (locked) stamp + LOCK_MILLIS else 0L),
+                )
+            }
+            if (locked) throw locked_error(LOCK_MILLIS)
+            throw ApiError("unauthorized", "Wrong email or password.")
+        }
+        return transaction(db) {
+            db.execSQL("DELETE FROM auth_attempts WHERE email = ?", arrayOf<Any>(email))
+            db.execSQL(
+                "DELETE FROM sessions WHERE last_used_at < ?",
+                arrayOf<Any>(stamp - SESSION_MILLIS),
+            )
+            val token = new_session(db, row!!.first)
+            JSONObject().put("token", token).put("user", user_json(db, row.first))
+        }
+    }
+
+    private fun locked_error(remaining: Long): ApiError {
+        val seconds = (remaining + 999) / 1000
+        return ApiError("locked", "Too many tries. Try again in $seconds seconds.")
+    }
+
+    private fun sign_out(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val token = text(request, "token")
+        if (token.isNotEmpty()) {
+            db.execSQL("DELETE FROM sessions WHERE token = ?", arrayOf<Any>(token))
+        }
+        return JSONObject()
+    }
+
+    private fun me(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val user_id = authorize(db, text(request, "token"), true)
+        return JSONObject().put("user", user_json(db, user_id))
+    }
+
+    private fun advance(db: SQLiteDatabase, listing_id: Long) {
+        if (db.inTransaction()) {
+            advance_rows(db, listing_id)
+        } else {
+            transaction(db) { advance_rows(db, listing_id) }
+        }
+    }
+
+    private fun advance_rows(db: SQLiteDatabase, listing_id: Long) {
+        val stamp = now()
+        db.execSQL(
+            "UPDATE line_entries SET status = 'expired', updated_at = ? WHERE listing_id = ? AND status = 'turn' AND turn_until < ?",
+            arrayOf<Any>(stamp, listing_id, stamp),
+        )
+        val active = db.rawQuery(
+            "SELECT status FROM listings WHERE id = ?",
+            arrayOf(listing_id.toString()),
+        ).use { it.moveToFirst() && it.getString(0) == "active" }
+        if (!active) {
+            db.execSQL(
+                "UPDATE line_entries SET status = 'closed', updated_at = ? WHERE listing_id = ? AND status IN ('waiting', 'turn')",
+                arrayOf<Any>(stamp, listing_id),
+            )
+            db.execSQL(
+                "UPDATE line_entries SET status = 'done', updated_at = ? WHERE listing_id = ? AND status = 'availed'",
+                arrayOf<Any>(stamp, listing_id),
+            )
+            return
+        }
+        if (scalar(db, "SELECT COUNT(*) FROM line_entries WHERE listing_id = ? AND status = 'turn'", listing_id) > 0) {
+            return
+        }
+        if (scalar(db, "SELECT COUNT(*) FROM orders WHERE listing_id = ? AND status IN ('pending', 'paid')", listing_id) > 0) {
+            return
+        }
+        val next = db.rawQuery(
+            "SELECT seq FROM line_entries WHERE listing_id = ? AND status = 'waiting' ORDER BY seq ASC LIMIT 1",
+            arrayOf(listing_id.toString()),
+        ).use { if (it.moveToFirst()) it.getLong(0) else null } ?: return
+        db.execSQL(
+            "UPDATE line_entries SET status = 'turn', turn_at = ?, turn_until = ?, updated_at = ? WHERE seq = ?",
+            arrayOf<Any>(stamp, stamp + TURN_MILLIS, stamp, next),
+        )
+    }
+
+    private fun advance_all(db: SQLiteDatabase) {
+        val ids = ArrayList<Long>()
+        db.rawQuery(
+            "SELECT DISTINCT listing_id FROM line_entries WHERE status IN ('waiting', 'turn', 'availed')",
+            null,
+        ).use { while (it.moveToNext()) ids.add(it.getLong(0)) }
+        for (id in ids) advance(db, id)
+    }
+
+    private fun photo_file(name: String?): File? {
+        val ctx = context ?: return null
+        if (name.isNullOrEmpty()) return null
+        val dir = File(ctx.getDir("flutter", Context.MODE_PRIVATE), "photos")
+        val file = File(dir, name)
+        return if (file.canonicalPath.startsWith(dir.canonicalPath + File.separator)) file else null
+    }
+
+    private val item_columns = """
+        l.id, l.seller_id, u.full_name AS owner_name, l.denomination, l.slot_index, l.series, l.year,
+        l.item_condition, l.price, l.offer, l.serial, l.notes, l.is_rare, l.front_photo, l.back_photo,
+        (SELECT COUNT(*) FROM line_entries e WHERE e.listing_id = l.id AND e.status IN ('waiting', 'turn')) AS line_length
+    """
+
+    private fun item_json(c: Cursor): JSONObject {
+        fun col(name: String) = c.getColumnIndexOrThrow(name)
+        val offer = c.getString(col("offer"))
+        val front = if (c.isNull(col("front_photo"))) null else c.getString(col("front_photo"))
+        val back = if (c.isNull(col("back_photo"))) null else c.getString(col("back_photo"))
+        return JSONObject()
+            .put("id", c.getLong(col("id")))
+            .put("owner_id", c.getLong(col("seller_id")))
+            .put("owner_name", c.getString(col("owner_name")))
+            .put("denomination", c.getString(col("denomination")))
+            .put("slot_index", c.getInt(col("slot_index")))
+            .put("series", c.getString(col("series")))
+            .put("year", c.getInt(col("year")))
+            .put("condition", c.getString(col("item_condition")))
+            .put("price", if (offer == "swap") 0 else c.getLong(col("price")))
+            .put("offer", offer)
+            .put("serial", c.getString(col("serial")))
+            .put("notes", c.getString(col("notes")))
+            .put("is_rare", c.getInt(col("is_rare")) != 0)
+            .put("line_length", c.getInt(col("line_length")))
+            .put("has_front_photo", photo_file(front)?.exists() == true)
+            .put("has_back_photo", photo_file(back)?.exists() == true)
+    }
+
+    private fun like_pattern(query: String): String {
+        val escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        return "%$escaped%"
+    }
+
+    private fun list_items(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val user_id = authorize(db, text(request, "token"), true)
+        advance_all(db)
+        val limit = (if (request.has("limit") && !request.isNull("limit")) request.optInt("limit", 30) else 30)
+            .coerceIn(1, 100)
+        val offset = (if (request.has("offset") && !request.isNull("offset")) request.optInt("offset", 0) else 0)
+            .coerceAtLeast(0)
+        val args = ArrayList<String>()
+        val where = StringBuilder("l.status = 'active' AND l.seller_id != ?")
+        args.add(user_id.toString())
+        if (request.has("slot_index") && !request.isNull("slot_index")) {
+            where.append(" AND l.slot_index = ?")
+            args.add(request.optInt("slot_index", -1).toString())
+        }
+        val query = text(request, "query").trim()
+        if (query.isNotEmpty()) {
+            where.append(
+                """ AND (l.denomination LIKE ? ESCAPE '\' OR l.series LIKE ? ESCAPE '\' OR CAST(l.year AS TEXT) LIKE ? ESCAPE '\' OR l.notes LIKE ? ESCAPE '\')""",
+            )
+            val pattern = like_pattern(query)
+            repeat(4) { args.add(pattern) }
+        }
+        val sql = "SELECT $item_columns FROM listings l JOIN users u ON u.id = l.seller_id WHERE $where ORDER BY l.created_at DESC, l.id DESC LIMIT $limit OFFSET $offset"
+        val items = JSONArray()
+        db.rawQuery(sql, args.toTypedArray()).use { while (it.moveToNext()) items.put(item_json(it)) }
+        return JSONObject().put("items", items)
+    }
+
+    private fun load_item(db: SQLiteDatabase, item_id: Long): JSONObject? =
+        db.rawQuery(
+            "SELECT $item_columns, l.status AS status FROM listings l JOIN users u ON u.id = l.seller_id WHERE l.id = ?",
+            arrayOf(item_id.toString()),
+        ).use {
+            if (!it.moveToFirst()) {
+                null
+            } else {
+                item_json(it).put("status", it.getString(it.getColumnIndexOrThrow("status")))
+            }
+        }
+
+    private fun entry_json(c: Cursor): JSONObject {
+        fun nullable(name: String): Any {
+            val index = c.getColumnIndexOrThrow(name)
+            return if (c.isNull(index)) JSONObject.NULL else c.getLong(index)
+        }
+        return JSONObject()
+            .put("id", c.getLong(c.getColumnIndexOrThrow("seq")))
+            .put("item_id", c.getLong(c.getColumnIndexOrThrow("listing_id")))
+            .put("status", c.getString(c.getColumnIndexOrThrow("status")))
+            .put("joined_at", c.getLong(c.getColumnIndexOrThrow("joined_at")))
+            .put("turn_at", nullable("turn_at"))
+            .put("turn_until", nullable("turn_until"))
+    }
+
+    private fun position_of(db: SQLiteDatabase, listing_id: Long, seq: Long): Long =
+        scalar(
+            db,
+            "SELECT COUNT(*) FROM line_entries WHERE listing_id = ? AND status IN ('waiting', 'turn') AND seq <= ?",
+            listing_id,
+            seq,
+        )
+
+    private fun line_info(db: SQLiteDatabase, listing_id: Long, user_id: Long): JSONObject {
+        val length = scalar(
+            db,
+            "SELECT COUNT(*) FROM line_entries WHERE listing_id = ? AND status IN ('waiting', 'turn')",
+            listing_id,
+        )
+        var entry: JSONObject? = null
+        var position: Any = JSONObject.NULL
+        db.rawQuery(
+            "SELECT seq, listing_id, status, joined_at, turn_at, turn_until FROM line_entries WHERE listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn', 'availed') LIMIT 1",
+            arrayOf(listing_id.toString(), user_id.toString()),
+        ).use {
+            if (it.moveToFirst()) {
+                entry = entry_json(it)
+                if (it.getString(it.getColumnIndexOrThrow("status")) != "availed") {
+                    position = position_of(db, listing_id, it.getLong(it.getColumnIndexOrThrow("seq")))
+                }
+            }
+        }
+        return JSONObject()
+            .put("length", length)
+            .put("my_entry", entry ?: JSONObject.NULL)
+            .put("position", position)
+            .put("turn_hours", 24)
+    }
+
+    private fun get_item(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val user_id = authorize(db, text(request, "token"), true)
+        val item_id = number(request, "item_id")
+        advance(db, item_id)
+        val item = load_item(db, item_id) ?: throw ApiError("not_found", "That item was not found.")
+        if (item.getString("status") != "active") {
+            throw ApiError("item_unavailable", "This item is no longer available.")
+        }
+        item.remove("status")
+        return JSONObject().put("item", item).put("line", line_info(db, item_id, user_id))
+    }
+
+    private fun avail_block(db: SQLiteDatabase, user_id: Long, item: JSONObject): String? {
+        val slot = item.getInt("slot_index")
+        val dup = scalar(
+            db,
+            "SELECT COUNT(*) FROM listings WHERE seller_id = ? AND slot_index = ? AND LOWER(series) = LOWER(?) AND year = ? AND status != 'sold'",
+            user_id,
+            slot,
+            item.getString("series"),
+            item.getInt("year"),
+        )
+        if (dup > 0) return "You already own this series and year, so you cannot avail it."
+        if (slot < 0 || slot >= slot_cells.size) return null
+        val taken = scalar(
+            db,
+            "SELECT COUNT(*) FROM listings WHERE seller_id = ? AND slot_index = ? AND status != 'sold'",
+            user_id,
+            slot,
+        )
+        if (taken >= slot_cells[slot]) return "Your ${slot_titles[slot]} slot is full. Make room first."
+        return null
+    }
+
+    private fun join_line(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val user_id = authorize(db, text(request, "token"), true)
+        val item_id = number(request, "item_id")
+        return transaction(db) {
+            advance(db, item_id)
+            val item = load_item(db, item_id) ?: throw ApiError("not_found", "That item was not found.")
+            if (item.getString("status") != "active") {
+                throw ApiError("item_unavailable", "This item is no longer available.")
+            }
+            if (item.getLong("owner_id") == user_id) {
+                throw ApiError("own_item", "This is your own item.")
+            }
+            val live = scalar(
+                db,
+                "SELECT COUNT(*) FROM line_entries WHERE listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn', 'availed')",
+                item_id,
+                user_id,
+            )
+            if (live > 0) throw ApiError("already_in_line", "You are already in line for this item.")
+            val block = avail_block(db, user_id, item)
+            if (block != null) throw ApiError("item_unavailable", block)
+            val stamp = now()
+            db.execSQL(
+                "INSERT INTO line_entries (listing_id, user_id, status, joined_at, updated_at) VALUES (?, ?, 'waiting', ?, ?)",
+                arrayOf<Any>(item_id, user_id, stamp, stamp),
+            )
+            advance(db, item_id)
+            JSONObject().put("line", line_info(db, item_id, user_id))
+        }
+    }
+
+    private fun leave_line(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val user_id = authorize(db, text(request, "token"), true)
+        val item_id = number(request, "item_id")
+        return transaction(db) {
+            val seq = db.rawQuery(
+                "SELECT seq FROM line_entries WHERE listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn') LIMIT 1",
+                arrayOf(item_id.toString(), user_id.toString()),
+            ).use { if (it.moveToFirst()) it.getLong(0) else null }
+                ?: throw ApiError("not_in_line", "You are not in line for this item.")
+            db.execSQL(
+                "UPDATE line_entries SET status = 'left', updated_at = ? WHERE seq = ?",
+                arrayOf<Any>(now(), seq),
+            )
+            advance(db, item_id)
+            JSONObject().put("line", line_info(db, item_id, user_id))
+        }
+    }
+
+    private fun my_lines(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val user_id = authorize(db, text(request, "token"), true)
+        advance_all(db)
+        val rows = ArrayList<JSONObject>()
+        val ids = ArrayList<Long>()
+        db.rawQuery(
+            "SELECT seq, listing_id, status, joined_at, turn_at, turn_until FROM line_entries WHERE user_id = ? AND status IN ('waiting', 'turn', 'availed') ORDER BY joined_at ASC, seq ASC",
+            arrayOf(user_id.toString()),
+        ).use {
+            while (it.moveToNext()) {
+                val entry = entry_json(it)
+                entry.put(
+                    "position",
+                    if (entry.getString("status") == "availed") {
+                        JSONObject.NULL
+                    } else {
+                        position_of(db, entry.getLong("item_id"), entry.getLong("id"))
+                    },
+                )
+                rows.add(entry)
+                ids.add(entry.getLong("item_id"))
+            }
+        }
+        val entries = JSONArray()
+        for (i in rows.indices) {
+            val item = load_item(db, ids[i]) ?: continue
+            item.remove("status")
+            entries.put(rows[i].put("item", item))
+        }
+        return JSONObject().put("entries", entries)
+    }
+
+    companion object {
+        private const val SESSION_MILLIS = 30L * 24 * 3600 * 1000
+        private const val TURN_MILLIS = 24L * 3600 * 1000
+        private const val LOCK_MILLIS = 60L * 1000
+        private const val MAX_FAILS = 5L
+    }
+}
