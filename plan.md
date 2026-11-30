@@ -231,7 +231,7 @@ Branch: `queue`. Version after this track: 0.5.0.
 
 | ID | Task | Files | Needs | Status |
 | --- | --- | --- | --- | --- |
-| A0 | Add `queue` to the push branches of the array workflow | `.github/workflows/array_build_apk.yml` | none | todo |
+| A0 | Add `queue` to the push branches of the array workflow | `.github/workflows/array_build_apk.yml` | none | done |
 | A1 | Database version 3: the new tables, migration, `LineEntry` model | `array/lib/core/db/app_database.dart`, `array/lib/core/data/models.dart` | none | todo |
 | A2 | `LineRepository`: `advance`, `join`, `leave`, `line_for_item`, `entry_for`, gate helper. Wire it into `AppState` | `array/lib/core/data/line_repository.dart`, `array/lib/core/state/app_state.dart` | A1 | todo |
 | A3 | Gate `avail` and `avail_block`, mark `availed`, hook `advance` into cancel order, unlist, remove, mark sold | `array/lib/core/data/chat_repository.dart`, `array/lib/core/data/listing_repository.dart` | A2 | todo |
@@ -290,3 +290,4 @@ Add one line per request: date, who asks, which file and what change, then the o
 ## Log
 
 Each track appends one line per finished task: date, task ID, short note, commit.
+- 2026-12-01 A0 array workflow also builds the queue branch
