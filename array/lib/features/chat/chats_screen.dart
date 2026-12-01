@@ -117,7 +117,11 @@ class _ChatsScreenState extends State<ChatsScreen> {
       ),
       child: Row(
         children: [
-          UserAvatar(name: thread.other_name, size: 48),
+          UserAvatar(
+            name: thread.other_name,
+            size: 48,
+            photo: thread.other_avatar,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

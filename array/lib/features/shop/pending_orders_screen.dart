@@ -50,7 +50,11 @@ class PendingOrdersScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(12),
                   child: Row(
                     children: [
-                      UserAvatar(name: order.person_name, size: 46),
+                      UserAvatar(
+                        name: order.person_name,
+                        size: 46,
+                        photo: order.person_avatar,
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(

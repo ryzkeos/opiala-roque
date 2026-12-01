@@ -132,7 +132,7 @@ class ItemBuyersScreen extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
-          UserAvatar(name: buyer.name, size: 46),
+          UserAvatar(name: buyer.name, size: 46, photo: buyer.avatar),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
