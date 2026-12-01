@@ -314,7 +314,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 22),
           Text(
-            'Peso Stack 0.2.0. Read only. Your collection stays on this phone and your data stays in Peso Collector.',
+            'Peso Stack 0.2.2. Read only. Your collection stays on this phone and your data stays in Peso Collector.',
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: scheme.onSurfaceVariant),
