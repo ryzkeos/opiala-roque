@@ -37,7 +37,9 @@ class _MapScreenState extends State<MapScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _locate();
-      AppScope.read(context).refresh_sellers();
+      final state = AppScope.read(context);
+      state.refresh_sellers();
+      state.load_my_place();
     });
   }
 
@@ -198,6 +200,17 @@ class _MapScreenState extends State<MapScreen> {
                                   route_seller?.owner_id == seller.owner_id,
                             ),
                           ),
+                        ),
+                      if (state.my_place != null)
+                        Marker(
+                          point: LatLng(
+                            state.my_place!.lat,
+                            state.my_place!.lng,
+                          ),
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.topCenter,
+                          child: const PinMarker(),
                         ),
                       if (start != null)
                         Marker(
