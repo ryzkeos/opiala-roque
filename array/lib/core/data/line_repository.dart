@@ -136,10 +136,28 @@ class LineRepository {
     int listing_id,
     int user_id,
   ) async {
-    await db.rawUpdate(
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final changed = await db.rawUpdate(
       "UPDATE line_entries SET status = 'availed', updated_at = ? WHERE listing_id = ? AND user_id = ? AND status = 'turn'",
-      [DateTime.now().millisecondsSinceEpoch, listing_id, user_id],
+      [now, listing_id, user_id],
     );
+    if (changed > 0) return;
+    final live = await db.query(
+      'line_entries',
+      columns: ['seq'],
+      where: "listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn', 'availed')",
+      whereArgs: [listing_id, user_id],
+      limit: 1,
+    );
+    if (live.isNotEmpty) return;
+    // direct buy with no line: record the buyer so the seller sees them in Peso Queue
+    await db.insert('line_entries', {
+      'listing_id': listing_id,
+      'user_id': user_id,
+      'status': LineStatus.availed.name,
+      'joined_at': now,
+      'updated_at': now,
+    });
   }
 
   static Future<void> finish_availed(

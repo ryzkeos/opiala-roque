@@ -198,7 +198,7 @@ The provider runs it in `get_item`, `join_line` and `leave_line` for that item. 
 | Where | What |
 | --- | --- |
 | Avail check and avail | advance first. If someone is `waiting` or in `turn` and the buyer's entry is not `turn` or `availed`, stop with `Someone is ahead of you in line. Join the line in Peso Queue.` |
-| After a new or reopened order | change the buyer's `turn` entry to `availed` |
+| After a new or reopened order | change the buyer's `turn` entry to `availed`. If the buyer has no live entry (nobody was in line), add an `availed` entry so the seller sees the buyer in Peso Queue |
 | Cancel order | change the buyer's `availed` entry to `done`, then advance |
 | Mark as sold from chat | mark the item and orders, then advance. Also change the buyer's `availed` entry to `done` |
 | Edit, unlist or mark sold from the item | advance after saving |
