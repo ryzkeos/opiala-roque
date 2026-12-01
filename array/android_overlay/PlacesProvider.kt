@@ -77,6 +77,7 @@ class PlacesProvider : ContentProvider() {
                 "set_place" -> set_place(db, user_id, request)
                 "clear_place" -> clear_place(db, user_id)
                 "list_places" -> list_places(db, user_id, request)
+                "seller_place" -> seller_place(db, request)
                 "place_items" -> place_items(db, request)
                 else -> throw PlaceError("bad_request", "That request is not supported.")
             }
@@ -214,6 +215,33 @@ class PlacesProvider : ContentProvider() {
             }
         }
         return JSONObject().put("places", places)
+    }
+
+    private fun seller_place(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        if (!request.has("owner_id") || request.isNull("owner_id")) {
+            throw PlaceError("bad_request", "That request is not valid.")
+        }
+        val owner_id = try {
+            request.getLong("owner_id")
+        } catch (e: JSONException) {
+            throw PlaceError("bad_request", "That request is not valid.")
+        }
+        val found = db.rawQuery(
+            """
+            SELECT p.user_id AS owner_id, u.full_name AS owner_name, p.lat, p.lng, p.label, p.updated_at,
+              (SELECT COUNT(*) FROM listings l WHERE l.seller_id = p.user_id AND l.status = 'active') AS item_count
+            FROM places p JOIN users u ON u.id = p.user_id
+            WHERE p.user_id = ?
+            """.trimIndent(),
+            arrayOf(owner_id.toString()),
+        ).use {
+            if (!it.moveToFirst()) null
+            else place_json(it)
+                .put("owner_id", it.getLong(it.getColumnIndexOrThrow("owner_id")))
+                .put("owner_name", it.getString(it.getColumnIndexOrThrow("owner_name")))
+                .put("item_count", it.getInt(it.getColumnIndexOrThrow("item_count")))
+        } ?: throw PlaceError("not_found", "That seller has no meeting point.")
+        return JSONObject().put("place", found)
     }
 
     private fun place_items(db: SQLiteDatabase, request: JSONObject): JSONObject {

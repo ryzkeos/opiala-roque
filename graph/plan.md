@@ -60,6 +60,7 @@ Track D does not edit `QueueProvider.kt`, the array screens, the array version o
 | `set_place` | `token`, `lat`, `lng`, optional `label` | `{"place": MyPlace}` |
 | `clear_place` | `token` | `{}` |
 | `list_places` | `token`, optional `limit` (default 50, max 100) | `{"places": [Place]}` |
+| `seller_place` | `token`, `owner_id` | `{"place": Place}` |
 | `place_items` | `token`, `owner_id`, optional `limit` (default 20, max 50) | `{"items": [PlaceItem]}` |
 
 Rules:
@@ -67,6 +68,7 @@ Rules:
 - `lat` is a number from -90 to 90 and `lng` from -180 to 180, otherwise `bad_request`. `label` is trimmed and cut to 60 characters, empty is allowed.
 - `set_place` replaces the caller's place. `clear_place` deletes it and works when there is none.
 - `list_places` returns the places of other users (never the caller's) whose owner has at least one item with status `active`, newest update first.
+- `seller_place` returns the place of one user by `owner_id` with the count of `active` items, and `not_found` when that user has no place.
 - `place_items` returns the `active` items of `owner_id`, newest first, and `not_found` when that user does not exist.
 
 `MyPlace`:
