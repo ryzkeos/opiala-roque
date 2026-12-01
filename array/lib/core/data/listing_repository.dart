@@ -441,6 +441,10 @@ JOIN users u ON u.id = l.seller_id
     );
   }
 
+  Future<CollectionCounts> collection_counts(int owner_id) async {
+    return CollectionCounts.from_listings(await by_seller(owner_id));
+  }
+
   void require_owner(Listing listing, int user_id) {
     if (listing.seller_id != user_id) {
       throw const AppException('This item belongs to another collector.');
