@@ -34,6 +34,12 @@ Open Peso Collector once and sign up or log in. Open Peso Queue and log in with 
 
 ## Version history
 
+### v0.2.1 (2026-12-02)
+
+- Selling shows who a reserved item is for instead of serving the next buyer.
+- Profile photos refresh when the app resumes.
+- Requires Peso Collector 0.7.1.
+
 ### v0.2.0 (2026-12-02)
 
 - Selling tab shows a serve panel: only the first buyer in line, with an optional message and Approve or Reject buttons. Approve confirms the buyer and opens payment, Reject sends a message and moves the line on.

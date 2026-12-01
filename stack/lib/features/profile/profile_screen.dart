@@ -24,6 +24,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Set<String> _ids = const {};
   bool _ready = false;
   Future<String?>? _avatar;
+  String? _avatar_key;
 
   @override
   void initState() {
@@ -31,19 +32,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _load();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final user = AppScope.of(context).user;
+    final key = user == null || !user.has_avatar
+        ? ''
+        : '${user.id}_${user.avatar}';
+    if (key == _avatar_key) return;
+    _avatar_key = key;
+    _avatar = _load_avatar();
+  }
+
   Future<String?> _load_avatar() async {
     final state = AppScope.read(context);
     final user = state.user;
     if (user == null || !user.has_avatar) return null;
     try {
-      return await state.client.avatar_path(user.id);
+      return await state.client.avatar_path(user.id, user.avatar);
     } catch (_) {
       return null;
     }
   }
 
   Future<void> _load() async {
-    _avatar = _load_avatar();
     final ids = await load_collected();
     if (!mounted) return;
     setState(() {
@@ -302,7 +314,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 22),
           Text(
-            'Peso Stack 0.2.0. Read only. Your collection stays on this phone and your data stays in Peso Collector.',
+            'Peso Stack 0.2.2. Read only. Your collection stays on this phone and your data stays in Peso Collector.',
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: scheme.onSurfaceVariant),

@@ -197,18 +197,10 @@ class ProviderArrayClient implements ArrayClient {
   }
 
   @override
-  Future<AppUser> set_avatar(String token, String? avatar) async {
-    final data = await _call('set_avatar', {
-      'token': token,
-      'avatar': avatar ?? '',
-    });
-    return AppUser.from_json(_map(data['user'] ?? data));
-  }
-
-  @override
-  Future<String?> avatar_path(String token, int user_id) async {
+  Future<String?> avatar_path(String token, int user_id,
+      [String? version]) async {
     final uri =
-        '$base_uri/avatar/$user_id?token=${Uri.encodeQueryComponent(token)}';
+        '$base_uri/avatar/$user_id?token=${Uri.encodeQueryComponent(token)}&v=${Uri.encodeQueryComponent(version ?? '')}';
     try {
       return await _channel.invokeMethod<String>('read_photo', {'uri': uri});
     } on PlatformException {

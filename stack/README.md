@@ -40,6 +40,10 @@ Open Peso Stack and land on the Catalog. Pick an era, then a series, a class, a 
 
 ## Version history
 
+### v0.2.2 (2026-12-02)
+
+- The profile photo refreshes when the app resumes.
+
 ### v0.2.1 (2026-12-02)
 
 - Centered profile header matching Peso Collector, with the photo avatar, edit badge and photo upload wired into Peso Collector.

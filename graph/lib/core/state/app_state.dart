@@ -162,6 +162,19 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<void> refresh_user() async {
+    final current = token;
+    if (current == null) return;
+    try {
+      final next = await authed(client.me);
+      if (token != current) return;
+      user = next;
+      notifyListeners();
+    } on AppException {
+      return;
+    }
+  }
+
   Future<void> refresh_sellers() async {
     sellers_loading = true;
     sellers_error = null;

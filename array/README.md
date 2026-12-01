@@ -38,10 +38,18 @@ The code sits in `lib/core` for the data, the database, the security, the storag
 
 ## Version history
 
+### v0.7.1 (2026-12-02)
+
+- A buyer whose turn is rejected cannot join the line or avail that item for 24 hours.
+- Approve is blocked while another buyer holds an open order.
+- Profile photos now show on the seller card, chats, buyers and pending orders.
+- Changing or resetting the password ends sister app sessions.
+- Removed the unused `set_avatar` provider method and the duplicate remove photo button.
+
 ### v0.7.0 (2026-12-02)
 
 - Centered profile header with a photo avatar, an edit badge at the lower right of the circle and a photo upload sheet, rewired into every sister app.
-- New provider APIs for every sister app: `set_avatar`, `approve_buyer`, `reject_buyer` and an `avatar/<user_id>` photo path.
+- New provider APIs for every sister app: `approve_buyer`, `reject_buyer` and an `avatar/<user_id>` photo path.
 - FIFO serving is now explicit in Peso Queue: only the first buyer in line can be approved or rejected, each action sends a chat message, and a `rejected` line status was added.
 - The `users` table gains an `avatar` column, database version 5.
 

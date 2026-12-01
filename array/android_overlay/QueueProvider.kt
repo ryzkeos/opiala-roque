@@ -156,7 +156,6 @@ class QueueProvider : ContentProvider() {
                 "leave_line" -> leave_line(db, request)
                 "my_lines" -> my_lines(db, request)
                 "owner_lines" -> owner_lines(db, request)
-                "set_avatar" -> set_avatar(db, request)
                 "approve_buyer" -> approve_buyer(db, request)
                 "reject_buyer" -> reject_buyer(db, request)
                 "list_collectors" -> list_collectors(db, request)
@@ -639,6 +638,16 @@ class QueueProvider : ContentProvider() {
                 user_id,
             )
             if (live > 0) throw ApiError("already_in_line", "You are already in line for this item.")
+            val rejected = scalar(
+                db,
+                "SELECT COUNT(*) FROM line_entries WHERE listing_id = ? AND user_id = ? AND status = 'rejected' AND updated_at > ?",
+                item_id,
+                user_id,
+                now() - TURN_MILLIS,
+            )
+            if (rejected > 0) {
+                throw ApiError("item_unavailable", "The seller did not approve your turn. Try again after 24 hours.")
+            }
             val block = avail_block(db, user_id, item)
             if (block != null) throw ApiError("item_unavailable", block)
             val stamp = now()
@@ -700,18 +709,6 @@ class QueueProvider : ContentProvider() {
         return JSONObject().put("entries", entries)
     }
 
-    private fun set_avatar(db: SQLiteDatabase, request: JSONObject): JSONObject {
-        val user_id = authorize(db, text(request, "token"), true)
-        val raw = request.optString("avatar", "")
-        val name = if (raw.isEmpty() || raw == "null") null else raw
-        if (name != null) {
-            val file = photo_file(name) ?: throw ApiError("bad_photo", "That photo was not found.")
-            if (!file.exists()) throw ApiError("bad_photo", "That photo was not found.")
-        }
-        db.execSQL("UPDATE users SET avatar = ? WHERE id = ?", arrayOf<Any?>(name, user_id))
-        return user_json(db, user_id)
-    }
-
     private fun first_waiting(db: SQLiteDatabase, listing_id: Long, user_id: Long): Pair<Long, String>? =
         db.rawQuery(
             "SELECT seq, status FROM line_entries WHERE listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn') ORDER BY seq ASC LIMIT 1",
@@ -734,7 +731,7 @@ class QueueProvider : ContentProvider() {
         values.put("last_at", stamp)
         values.put("buyer_unread", 0)
         values.put("seller_unread", 0)
-        return db.insert("threads", null, values)
+        return db.insertOrThrow("threads", null, values)
     }
 
     private fun add_system_message(db: SQLiteDatabase, thread_id: Long, sender_id: Long, body: String) {
@@ -745,7 +742,7 @@ class QueueProvider : ContentProvider() {
         values.put("body", body)
         values.putNull("photo")
         values.put("created_at", stamp)
-        db.insert("messages", null, values)
+        db.insertOrThrow("messages", null, values)
         val buyer_id = scalar(db, "SELECT buyer_id FROM threads WHERE id = ?", thread_id)
         val unread_column = if (sender_id == buyer_id) "seller_unread" else "buyer_unread"
         db.execSQL(
@@ -785,6 +782,15 @@ class QueueProvider : ContentProvider() {
         val message = text(request, "message").trim()
         return transaction(db) {
             serve_checks(db, seller_id, item_id, buyer_id)
+            val reserved = scalar(
+                db,
+                "SELECT COUNT(*) FROM orders WHERE listing_id = ? AND buyer_id != ? AND status IN ('pending', 'paid')",
+                item_id,
+                buyer_id,
+            )
+            if (reserved > 0) {
+                throw ApiError("item_unavailable", "This item is reserved by another buyer. Cancel that order first.")
+            }
             val item = load_item(db, item_id, seller_id)
             val block = if (item == null) null else avail_block(db, buyer_id, item)
             if (block != null) throw ApiError("item_unavailable", block)
@@ -800,7 +806,7 @@ class QueueProvider : ContentProvider() {
                 values.put("status", "pending")
                 values.put("created_at", stamp)
                 values.put("updated_at", stamp)
-                db.insert("orders", null, values)
+                db.insertOrThrow("orders", null, values)
             } else if (order.second == "cancelled") {
                 db.execSQL(
                     "UPDATE orders SET status = 'pending', updated_at = ? WHERE id = ?",
@@ -873,7 +879,16 @@ class QueueProvider : ContentProvider() {
                     entries.put(entry)
                 }
             }
-            lines.put(JSONObject().put("item", item).put("entries", entries))
+            val reserved_name = db.rawQuery(
+                "SELECT u.full_name FROM orders o JOIN users u ON u.id = o.buyer_id WHERE o.listing_id = ? AND o.status IN ('pending', 'paid') ORDER BY o.updated_at DESC LIMIT 1",
+                arrayOf(id.toString()),
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            lines.put(
+                JSONObject()
+                    .put("item", item)
+                    .put("reserved_name", reserved_name ?: JSONObject.NULL)
+                    .put("entries", entries),
+            )
         }
         return JSONObject().put("lines", lines)
     }

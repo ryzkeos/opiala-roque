@@ -312,7 +312,11 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                       ),
                 child: Row(
                   children: [
-                    UserAvatar(name: listing.seller_name, size: 46),
+                    UserAvatar(
+                      name: listing.seller_name,
+                      size: 46,
+                      photo: listing.seller_avatar,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

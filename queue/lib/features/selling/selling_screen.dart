@@ -50,6 +50,7 @@ class SellingScreen extends StatelessWidget {
                     itemCount: lines.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, index) => _OwnerCard(
+                      key: ValueKey(lines[index].item.id),
                       line: lines[index],
                       on_served: refresh,
                     ),
@@ -62,7 +63,11 @@ class SellingScreen extends StatelessWidget {
 }
 
 class _OwnerCard extends StatefulWidget {
-  const _OwnerCard({required this.line, required this.on_served});
+  const _OwnerCard({
+    super.key,
+    required this.line,
+    required this.on_served,
+  });
 
   final OwnerLine line;
   final Future<void> Function() on_served;
@@ -94,6 +99,7 @@ class _OwnerCardState extends State<_OwnerCard> {
       .toList();
 
   OwnerEntry? get _front {
+    if (widget.line.reserved_name != null) return null;
     final live = _live;
     if (live.isEmpty) return null;
     final turn = live.where((e) => e.entry.status == EntryStatus.turn);
@@ -140,6 +146,7 @@ class _OwnerCardState extends State<_OwnerCard> {
     final front = _front;
     final live = _live;
     final availed = _availed;
+    final reserved_name = widget.line.reserved_name;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,6 +177,16 @@ class _OwnerCardState extends State<_OwnerCard> {
                   TextStyle(fontWeight: FontWeight.w900, color: scheme.primary),
             ),
           ),
+          if (reserved_name != null) ...[
+            const SizedBox(height: 10),
+            LabelText(
+              'Reserved For ${short_name(reserved_name)}',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: scheme.primary,
+              ),
+            ),
+          ],
           if (front != null) ...[
             const SizedBox(height: 10),
             Container(
@@ -185,7 +202,9 @@ class _OwnerCardState extends State<_OwnerCard> {
                   Row(
                     children: [
                       _PersonAvatar(
+                          key: ValueKey(front.person_id),
                           person_id: front.person_id,
+                          version: front.person_avatar,
                           name: front.person_name,
                           has_avatar: front.has_avatar),
                       const SizedBox(width: 10),
@@ -307,12 +326,15 @@ class _OwnerCardState extends State<_OwnerCard> {
 
 class _PersonAvatar extends StatefulWidget {
   const _PersonAvatar({
+    super.key,
     required this.person_id,
+    required this.version,
     required this.name,
     required this.has_avatar,
   });
 
   final int person_id;
+  final String? version;
   final String name;
   final bool has_avatar;
 
@@ -329,11 +351,22 @@ class _PersonAvatarState extends State<_PersonAvatar> {
     _photo = _load();
   }
 
+  @override
+  void didUpdateWidget(covariant _PersonAvatar old_widget) {
+    super.didUpdateWidget(old_widget);
+    if (old_widget.person_id != widget.person_id ||
+        old_widget.version != widget.version ||
+        old_widget.has_avatar != widget.has_avatar) {
+      _photo = _load();
+    }
+  }
+
   Future<String?> _load() async {
     if (!widget.has_avatar) return null;
     final state = AppScope.read(context);
     try {
-      return await state.client.avatar_path(state.token, widget.person_id);
+      return await state.client
+          .avatar_path(state.token, widget.person_id, widget.version);
     } catch (_) {
       return null;
     }

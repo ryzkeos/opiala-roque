@@ -60,7 +60,10 @@ class MainActivity : FlutterActivity() {
         val parts = parsed.pathSegments
         val name = when {
             parts.size == 3 && parts[0] == "photo" -> "photo_${parts[1]}_${parts[2]}.img"
-            parts.size == 2 && parts[0] == "avatar" -> "avatar_${parts[1]}.img"
+            parts.size == 2 && parts[0] == "avatar" -> {
+                val version = parsed.getQueryParameter("v").orEmpty().replace(Regex("[^A-Za-z0-9._-]"), "_")
+                "avatar_${parts[1]}_$version.img"
+            }
             else -> return null
         }
         val dir = File(cacheDir, "photos")

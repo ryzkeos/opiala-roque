@@ -486,11 +486,6 @@ class _AvatarHeaderState extends State<_AvatarHeader> {
     }
   }
 
-  Future<void> _remove_photo() async {
-    final state = AppScope.read(context);
-    await state.set_avatar(null);
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -564,13 +559,6 @@ class _AvatarHeaderState extends State<_AvatarHeader> {
             icon: const Icon(Icons.photo_camera_outlined, size: 18),
             label: LabelText(photo == null ? 'Upload Photo' : 'Change Photo'),
           ),
-          if (photo != null)
-            TextButton.icon(
-              onPressed: _busy ? null : _remove_photo,
-              icon: const Icon(Icons.delete_outline_rounded, size: 18),
-              label: const LabelText('Remove Photo'),
-              style: TextButton.styleFrom(foregroundColor: scheme.error),
-            ),
         ],
       ),
     );

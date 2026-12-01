@@ -21,14 +21,26 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   Future<String?>? _avatar;
+  String? _avatar_key;
 
   @override
   void initState() {
     super.initState();
-    _avatar = _load_avatar();
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => AppScope.read(context).load_my_place(),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final user = AppScope.of(context).user;
+    final key = user == null || !user.has_avatar
+        ? ''
+        : '${user.id}_${user.avatar}';
+    if (key == _avatar_key) return;
+    _avatar_key = key;
+    _avatar = _load_avatar();
   }
 
   Future<String?> _load_avatar() async {
@@ -36,7 +48,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = state.user;
     if (user == null || !user.has_avatar) return null;
     try {
-      return await state.client.avatar_path(state.token ?? '', user.id);
+      return await state.client
+          .avatar_path(state.token ?? '', user.id, user.avatar);
     } catch (_) {
       return null;
     }
