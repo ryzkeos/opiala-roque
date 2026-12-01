@@ -31,7 +31,10 @@ class _MapScreenState extends State<MapScreen> {
   final RoutePlanner _planner = RoutePlanner();
   bool _ready = false;
   bool _planning = false;
-  RouteResult? _route;
+  List<RouteResult> _options = const [];
+  int _pick = 0;
+
+  RouteResult? get _route => _options.isEmpty ? null : _options[_pick];
   String? _error;
 
   @override
@@ -81,10 +84,11 @@ class _MapScreenState extends State<MapScreen> {
     setState(() {
       _planning = true;
       _error = null;
-      _route = null;
+      _options = const [];
+      _pick = 0;
     });
     try {
-      final result = await _planner.plan(from, [
+      final result = await _planner.plan_options(from, [
         for (final seller in sellers)
           RouteTarget(
             owner_id: seller.owner_id,
@@ -93,8 +97,8 @@ class _MapScreenState extends State<MapScreen> {
           ),
       ]);
       if (!mounted) return;
-      setState(() => _route = result);
-      _fit(result.points);
+      setState(() => _options = result);
+      _fit(result.first.points);
     } on RouteException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
@@ -120,7 +124,8 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _clear() => setState(() {
-    _route = null;
+    _options = const [];
+    _pick = 0;
     _error = null;
   });
 
@@ -203,7 +208,10 @@ class _MapScreenState extends State<MapScreen> {
                   onMapReady: () => _ready = true,
                   onLongPress: (_, point) {
                     state.set_manual_start(point);
-                    setState(() => _route = null);
+                    setState(() {
+                      _options = const [];
+                      _pick = 0;
+                    });
                   },
                 ),
                 children: [
@@ -211,6 +219,13 @@ class _MapScreenState extends State<MapScreen> {
                   if (route != null)
                     PolylineLayer(
                       polylines: [
+                        for (var i = 0; i < _options.length; i++)
+                          if (i != _pick)
+                            Polyline(
+                              points: _options[i].points,
+                              strokeWidth: 4,
+                              color: AppColors.accent.withAlpha(110),
+                            ),
                         Polyline(
                           points: route.points,
                           strokeWidth: 6,
@@ -300,6 +315,9 @@ class _MapScreenState extends State<MapScreen> {
                         place_text: route_seller.place_text,
                         item_count: route_seller.item_count,
                         route: route,
+                        options: _options,
+                        picked: _pick,
+                        on_pick: (index) => setState(() => _pick = index),
                         on_clear: _clear,
                       ),
                       const SizedBox(height: 12),
