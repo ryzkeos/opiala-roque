@@ -377,6 +377,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                   'Visibility',
                   SegmentedButton<_Mode>(
                     showSelectedIcon: false,
+                    expandedInsets: EdgeInsets.zero,
                     segments: const [
                       ButtonSegment(value: _Mode.keep, label: LabelText('Keep')),
                       ButtonSegment(
