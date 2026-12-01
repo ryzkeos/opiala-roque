@@ -95,6 +95,7 @@ Error codes: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`
 | `join_line` | `token`, `item_id` | `{"line": LineInfo}` |
 | `leave_line` | `token`, `item_id` | `{"line": LineInfo}` |
 | `my_lines` | `token` | `{"entries": [MyLine]}` |
+| `owner_lines` | `token` | `{"lines": [{"item": Item, "entries": [OwnerEntry]}]}`. Additive, added by Peso Queue. `OwnerEntry` is an entry plus `person_name` and `position` (null when availed). Only the caller's active items, entries waiting, on turn or availed |
 
 Rules for the methods:
 
@@ -309,20 +310,20 @@ Branch: `queue`. App name: Peso Queue. Application id `com.ryzkeos.peso_queue`.
 
 | ID | Task | Files | Needs | Status |
 | --- | --- | --- | --- | --- |
-| B0 | Remove the old queue app. New Flutter project: `pubspec.yaml`, `scripts/setup_android.sh` (like array, label Peso Queue, `--org com.ryzkeos --project-name peso_queue`), `analysis_options.yaml`, folder layout like array | `queue/**` | none | todo |
-| B1 | CI workflow like the array one, for `queue/**`, artifact `PesoQueue-apk` | `.github/workflows/queue_build_apk.yml` | B0 | todo |
-| B2 | Copy the theme and the shared widgets from array. Same text rules | `queue/lib/core/theme/**`, `queue/lib/core/widgets/**`, `queue/lib/core/format/**` | B0 | todo |
-| B3 | `LineQueue<T>`: FIFO queue with `enqueue`, `dequeue`, `peek`, `remove_where`, `index_of`, `length`, `is_empty`, iteration. Pure Dart with unit tests | `queue/lib/core/structures/line_queue.dart`, `queue/test/line_queue_test.dart` | B0 | todo |
-| B4 | Models from the contract, `ArrayClient` interface, `FakeArrayClient` (in memory, follows the Line rules) and its tests | `queue/lib/core/data/**` | B0 | todo |
-| B5 | Kotlin `MainActivity` with the `peso_queue/array` channel, `<queries>` in the manifest, `ProviderArrayClient` calling it. Overlay files copied by the setup script | `queue/android_overlay/**`, `queue/lib/core/data/provider_array_client.dart`, `queue/scripts/setup_android.sh` | B4 | todo |
-| B6 | App state, login and sign up screens, session token kept in shared preferences, the not installed screen | `queue/lib/core/state/**`, `queue/lib/features/auth/**`, `queue/lib/app.dart`, `queue/lib/main.dart` | B2, B4 | todo |
-| B7 | Market tab: search, filter pills, item rows with line length. Item details with photos, join and leave line, position and people ahead from `LineQueue` | `queue/lib/features/market/**`, `queue/lib/features/item/**` | B3, B6 | todo |
-| B8 | My Lines tab: position, people ahead, your turn with a countdown and an Open Peso Collector button. Profile and settings with theme and log out. Bottom navigation shell | `queue/lib/features/lines/**`, `queue/lib/features/profile/**`, `queue/lib/shell/**` | B7 | todo |
-| B9 | Switch the app from the fake client to the provider client. Tests, `queue/README.md` in the repo format, root `README.md` and `INSTALLATION.md` | `queue/README.md`, `README.md`, `INSTALLATION.md`, `queue/test/**` | B8, A5 | todo |
+| B0 | Remove the old queue app. New Flutter project: `pubspec.yaml`, `scripts/setup_android.sh` (like array, label Peso Queue, `--org com.ryzkeos --project-name peso_queue`), `analysis_options.yaml`, folder layout like array | `queue/**` | none | done |
+| B1 | CI workflow like the array one, for `queue/**`, artifact `PesoQueue-apk` | `.github/workflows/queue_build_apk.yml` | B0 | done |
+| B2 | Copy the theme and the shared widgets from array. Same text rules | `queue/lib/core/theme/**`, `queue/lib/core/widgets/**`, `queue/lib/core/format/**` | B0 | done |
+| B3 | `LineQueue<T>`: FIFO queue with `enqueue`, `dequeue`, `peek`, `remove_where`, `index_of`, `length`, `is_empty`, iteration. Pure Dart with unit tests | `queue/lib/core/structures/line_queue.dart`, `queue/test/line_queue_test.dart` | B0 | done |
+| B4 | Models from the contract, `ArrayClient` interface, and the `ProviderArrayClient` with a transport seam, tested with canned answers | `queue/lib/core/data/**` | B0 | done |
+| B5 | Kotlin `MainActivity` with the `peso_queue/array` channel, `<queries>` in the manifest, `ProviderArrayClient` calling it. Overlay files copied by the setup script | `queue/android_overlay/**`, `queue/lib/core/data/provider_array_client.dart`, `queue/scripts/setup_android.sh` | B4 | done |
+| B6 | App state, login and sign up screens, session token kept in shared preferences, the not installed screen | `queue/lib/core/state/**`, `queue/lib/features/auth/**`, `queue/lib/app.dart`, `queue/lib/main.dart` | B2, B4 | done |
+| B7 | Market tab: search, filter pills, item rows with line length. Item details with photos, join and leave line, position and people ahead from `LineQueue` | `queue/lib/features/market/**`, `queue/lib/features/item/**` | B3, B6 | done |
+| B8 | My Lines tab: position, people ahead, your turn with a countdown and an Open Peso Collector button. Profile and settings with theme and log out. Bottom navigation shell | `queue/lib/features/lines/**`, `queue/lib/features/profile/**`, `queue/lib/shell/**` | B7 | done |
+| B9 | Tests, `queue/README.md` in the repo format, root `README.md` and `INSTALLATION.md` | `queue/README.md`, `README.md`, `INSTALLATION.md`, `queue/test/**` | B8, A5 | done |
 
 Notes:
 
-- Build everything against `FakeArrayClient` first. A client is chosen in one place (`queue/lib/core/data/array_client_factory.dart`), so B9 only changes that file.
+- There is no fake client. The app uses `ProviderArrayClient` only. Tests inject a transport with canned answers.
 - README format for both apps: header, tagline, About in human prose, Usage, Credits, dated version history. No Installation section (setup lives in `INSTALLATION.md`).
 
 ## Track C: Peso Stack app (`stack/`)
@@ -385,7 +386,7 @@ Add one line per request: date, who asks, which file and what change, then the o
 
 - 2026-12-01 Track C asks Track A (A8, branch `array_v2`): implement Contract v2 in `array/android_overlay/QueueProvider.kt`: the methods `list_collectors`, `get_collection`, `get_slot`, the `total` and `owner_id` on `list_items`, the `status` and `cell_index` on `Item`, photos for `collected` items, `ping` returning version 2. Add a Dart unit test for the collection counts. Status: todo
 - 2026-12-01 Track C asks Track A (A8): make `get_item` also return `collected` items, so an item frame can load by id. Peso Stack falls back to the cells of `get_slot` until then. Status: todo
-- 2026-12-01 Track C asks Track B (B9): add the Peso Stack rows to the root `README.md` and `INSTALLATION.md`, in the same format as the queue rows. Status: todo
+- 2026-12-01 Track C asks Track B (B9): add the Peso Stack rows to the root `README.md` and `INSTALLATION.md`, in the same format as the queue rows. Status: done
 - 2026-12-01 Track D (graph, plan in `graph/plan.md`) tells Track A: Track D adds the new file `array/android_overlay/PlacesProvider.kt`, the places table (database version 4) in `array/lib/core/db/app_database.dart` and the second `<provider>` line in `array/scripts/setup_android.sh`. `QueueProvider.kt` is not touched. Track A: when merging, add the Peso Graph line to the array README and bump the version. Status: todo
 
 ## Log
@@ -411,3 +412,5 @@ Each track appends one line per finished task: date, task ID, short note, commit
 - 2026-12-01 C8 collectors, collector, slot and item screens with loading, empty and error states (e1c20ba)
 - 2026-12-01 C9 stack tab, recently viewed, profile, readme and tests. Provider checkpoint still waits for A8 and a phone test (b1daa7a)
 - 2026-12-01 plan: Track D added for the Peso Graph app, its own plan is in graph/plan.md
+- 2026-12-01 B0 to B9 queue app finished: provider client, state, auth, market, item, lines, selling, profile, shell, tests, readme. The fake client was removed. Added `owner_lines` to `QueueProvider.kt` (additive, ping stays 1). Rows for queue, stack and graph added to the root README and INSTALLATION. Phone checkpoint not run yet, notes in finished.md
+- 2026-12-01 Track C request to Track B (stack rows in the root README and INSTALLATION) done
