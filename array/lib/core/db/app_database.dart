@@ -8,7 +8,7 @@ class AppDatabase {
 
   final Database db;
 
-  static const int _version = 3;
+  static const int _version = 4;
 
   static const String _cell_index =
       "CREATE UNIQUE INDEX idx_listings_cell ON listings(seller_id, slot_index, series_index) WHERE status != 'sold'";
@@ -128,6 +128,18 @@ CREATE TABLE auth_attempts (
 ''',
   ];
 
+  static const List<String> _place_schema = [
+    '''
+CREATE TABLE places (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL
+)
+''',
+  ];
+
   static Future<AppDatabase> open() async {
     final path = p.join(await getDatabasesPath(), 'peso_collector.db');
     final db = await openDatabase(
@@ -143,6 +155,9 @@ CREATE TABLE auth_attempts (
         for (final statement in _line_schema) {
           await db.execute(statement);
         }
+        for (final statement in _place_schema) {
+          await db.execute(statement);
+        }
       },
       onUpgrade: (db, old_version, new_version) async {
         if (old_version < 2) {
@@ -150,6 +165,11 @@ CREATE TABLE auth_attempts (
         }
         if (old_version < 3) {
           for (final statement in _line_schema) {
+            await db.execute(statement);
+          }
+        }
+        if (old_version < 4) {
+          for (final statement in _place_schema) {
             await db.execute(statement);
           }
         }

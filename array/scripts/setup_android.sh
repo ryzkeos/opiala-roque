@@ -17,8 +17,12 @@ if ! grep -q 'com.ryzkeos.peso_collector.queue' "$manifest"; then
   sed -i 's#</application>#    <provider android:name=".QueueProvider" android:authorities="com.ryzkeos.peso_collector.queue" android:exported="true" />\n    </application>#' "$manifest"
 fi
 
+if ! grep -q 'com.ryzkeos.peso_collector.places' "$manifest"; then
+  sed -i 's#</application>#    <provider android:name=".PlacesProvider" android:authorities="com.ryzkeos.peso_collector.places" android:exported="true" />\n    </application>#' "$manifest"
+fi
+
 rm -f test/widget_test.dart
 
 grep -n 'android:label' "$manifest"
-grep -n 'QueueProvider' "$manifest"
+grep -n 'Provider' "$manifest"
 ls "$kotlin_dir"
