@@ -772,6 +772,15 @@ class QueueProvider : ContentProvider() {
         val message = text(request, "message").trim()
         return transaction(db) {
             serve_checks(db, seller_id, item_id, buyer_id)
+            val reserved = scalar(
+                db,
+                "SELECT COUNT(*) FROM orders WHERE listing_id = ? AND buyer_id != ? AND status IN ('pending', 'paid')",
+                item_id,
+                buyer_id,
+            )
+            if (reserved > 0) {
+                throw ApiError("item_unavailable", "This item is reserved by another buyer. Cancel that order first.")
+            }
             val item = load_item(db, item_id, seller_id)
             val block = if (item == null) null else avail_block(db, buyer_id, item)
             if (block != null) throw ApiError("item_unavailable", block)
