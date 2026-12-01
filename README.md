@@ -12,6 +12,14 @@ There are no roles: everyone collects and anyone can sell. The collection tab sh
 
 The chat is per item, with photo messages, unread dots, the mark as paid and the mark as sold or swapped. The payment is manual, a gcash or a bank transfer arranged in the chat, and the owner confirms it. The forgot password and the change password match the email and the mobile and are stored locally. The light and the dark theme use a deep green and gold palette.
 
+## Sister Apps
+
+- Peso Queue (`queue`): a first in, first out line per item for sale. Buyers join the line and take their turn. Sellers see who is lined up.
+- Peso Stack (`stack`): a read only viewer of every collection, page by page, driven by a last in, first out stack of screens.
+- Peso Graph (`graph`): sellers and buyers on an OpenStreetMap map, with the shortest road path from a buyer to a seller.
+
+They share the Peso Collector accounts and data through its content providers. The plan for all of them is in `plan.md`, and the notes for the next agent are in `finished.md`.
+
 ## Credits
 
 - Author: ryzkeos

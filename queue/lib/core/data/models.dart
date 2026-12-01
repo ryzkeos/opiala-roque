@@ -240,3 +240,44 @@ class MyLine {
     );
   }
 }
+
+class OwnerEntry {
+  const OwnerEntry({
+    required this.entry,
+    required this.person_name,
+    required this.position,
+  });
+
+  final Entry entry;
+  final String person_name;
+  final int? position;
+
+  factory OwnerEntry.from_json(Map<String, dynamic> json) {
+    return OwnerEntry(
+      entry: Entry.from_json(json),
+      person_name: _text(json['person_name']),
+      position: _int_or_null(json['position']),
+    );
+  }
+}
+
+class OwnerLine {
+  const OwnerLine({required this.item, required this.entries});
+
+  final Item item;
+  final List<OwnerEntry> entries;
+
+  int get live_count => entries.where((e) => e.entry.status.is_live).length;
+
+  factory OwnerLine.from_json(Map<String, dynamic> json) {
+    final raw = json['entries'];
+    return OwnerLine(
+      item: Item.from_json(json['item'] as Map<String, dynamic>),
+      entries: [
+        if (raw is List)
+          for (final entry in raw)
+            OwnerEntry.from_json(entry as Map<String, dynamic>),
+      ],
+    );
+  }
+}
