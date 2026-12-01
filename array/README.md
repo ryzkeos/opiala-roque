@@ -22,6 +22,7 @@ Features:
 - reserve lock: the first buyer to tap buy now owns the item. everyone else sees it as reserved. it reopens only if the buyer (before payment) or the owner cancels the order. while reserved, the owner cannot edit, unlist or remove the item
 - forgot password (email and mobile match) and change password, all stored locally
 - settings screen holds edit profile, wishlist, manage purchases, appearance and log out
+- profile has a meeting point card where a seller sets a name, latitude and longitude. Peso Graph shows it on its map
 - text rules: labels are title case, titles stay on one line and slide back and forth when too long, long descriptions and chat messages stop at three lines with an ellipsis, button and filter rows fill the parent width and scroll sideways when too narrow
 - light and dark theme, deep green and gold palette
 

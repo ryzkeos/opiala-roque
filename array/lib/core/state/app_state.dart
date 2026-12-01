@@ -5,6 +5,7 @@ import '../data/chat_repository.dart';
 import '../data/line_repository.dart';
 import '../data/listing_repository.dart';
 import '../data/models.dart';
+import '../data/place_repository.dart';
 import '../data/user_repository.dart';
 import '../db/app_database.dart';
 import '../storage/photo_store.dart';
@@ -17,6 +18,7 @@ class AppState extends ChangeNotifier {
   late ListingRepository listings;
   late ChatRepository chats;
   late LineRepository lines;
+  late PlaceRepository places;
   SharedPreferences? _prefs;
 
   bool ready = false;
@@ -39,6 +41,7 @@ class AppState extends ChangeNotifier {
       listings = ListingRepository(database.db, _changed);
       chats = ChatRepository(database.db, _changed);
       lines = LineRepository(database.db);
+      places = PlaceRepository(database.db, _changed);
       final saved_theme = prefs.getString(_theme_key);
       theme_mode = ThemeMode.values.firstWhere(
         (mode) => mode.name == saved_theme,

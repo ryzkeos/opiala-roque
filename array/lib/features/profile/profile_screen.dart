@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/widgets/marquee_text.dart';
 import '../../core/data/models.dart';
+import '../../core/data/place_repository.dart';
 import '../../core/data/slots.dart';
 import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
@@ -19,6 +20,7 @@ import '../../core/widgets/user_avatar.dart';
 import '../chat/chat_screen.dart';
 import '../listing/my_listings_screen.dart';
 import '../shop/pending_orders_screen.dart';
+import 'meeting_point_screen.dart';
 import 'settings_screen.dart';
 
 class _ProfileData {
@@ -26,11 +28,13 @@ class _ProfileData {
     required this.purchases,
     required this.stats,
     required this.listings,
+    required this.place,
   });
 
   final List<OrderEntry> purchases;
   final ShopStats stats;
   final List<Listing> listings;
+  final MyPlace? place;
 }
 
 class ProfileScreen extends StatelessWidget {
@@ -42,7 +46,13 @@ class ProfileScreen extends StatelessWidget {
     final purchases = await state.chats.purchases_for_buyer(uid);
     final stats = await state.listings.shop_stats(uid);
     final listings = await state.listings.by_seller(uid);
-    return _ProfileData(purchases: purchases, stats: stats, listings: listings);
+    final place = await state.places.mine(uid);
+    return _ProfileData(
+      purchases: purchases,
+      stats: stats,
+      listings: listings,
+      place: place,
+    );
   }
 
   @override
@@ -117,7 +127,36 @@ class ProfileScreen extends StatelessWidget {
         .take(2)
         .toList();
     final recent = data.purchases.take(3).toList();
+    final place = data.place;
     return [
+      const SectionHeader(title: 'Meeting Point'),
+      const SizedBox(height: 8),
+      AppCard(
+        on_tap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => MeetingPointScreen(place: place)),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              place == null
+                  ? Icons.add_location_alt_outlined
+                  : Icons.location_on_rounded,
+              color: scheme.primary,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: LabelText(
+                place == null
+                    ? 'Set Where Buyers Meet You'
+                    : (place.label.isEmpty ? 'Meeting Point Set' : place.label),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+          ],
+        ),
+      ),
+      const SizedBox(height: 18),
       Row(
         children: [
           Expanded(
