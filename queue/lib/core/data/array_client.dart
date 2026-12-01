@@ -36,5 +36,7 @@ abstract class ArrayClient {
 
   Future<List<MyLine>> my_lines(String token);
 
+  Future<List<OwnerLine>> owner_lines(String token);
+
   Future<String?> photo_path(String token, int item_id, PhotoSide side);
 }
