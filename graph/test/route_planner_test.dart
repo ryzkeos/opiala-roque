@@ -67,8 +67,7 @@ void main() {
     final result = RoutePlanner.solve(river_graph(), buyer, [near_by_air])!;
     expect(result.owner_id, 1);
     expect(result.meters, greaterThan(900));
-    expect(result.via.first, 'East Road');
-    expect(result.via.length, 3);
+    expect(result.via, ['Bridge Road', 'East Road', 'Dead End']);
   });
 
   test('solve gives nothing when no target can be reached', () {
