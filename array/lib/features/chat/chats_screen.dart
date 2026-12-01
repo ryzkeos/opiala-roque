@@ -10,7 +10,6 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/filter_pills.dart';
 import '../../core/widgets/label_text.dart';
 import '../../core/widgets/marquee_text.dart';
-import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/user_avatar.dart';
 import 'chat_screen.dart';
 
@@ -56,7 +55,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
           TextField(
             onChanged: (value) => setState(() => _query = value),
             decoration: InputDecoration(
-              hintText: 'Search conversations',
+              hintText: 'Search Conversations',
               prefixIcon: const Icon(Icons.search_rounded),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(999),
@@ -131,21 +130,17 @@ class _ChatsScreenState extends State<ChatsScreen> {
                     fontSize: 16,
                   ),
                 ),
-                const SizedBox(height: 1),
-                MarqueeText(
-                  '${thread.as_seller ? 'Selling' : 'Buying'}: ${title_case(thread.label)}',
-                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   thread.last_message.isEmpty
                       ? 'No messages yet'
                       : thread.last_message,
-                  maxLines: 3,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: thread.unread ? FontWeight.w800 : FontWeight.w400,
+                    fontWeight:
+                        thread.unread ? FontWeight.w800 : FontWeight.w400,
                     color: thread.unread
                         ? scheme.onSurface
                         : scheme.onSurfaceVariant,
@@ -181,38 +176,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-              StatusChip(label: _tag_label(thread.tag), tone: _tag_tone(thread.tag)),
             ],
           ),
         ],
       ),
     );
-  }
-
-  String _tag_label(ChatTag tag) {
-    switch (tag) {
-      case ChatTag.inquiry:
-        return 'Inquiry';
-      case ChatTag.availed:
-        return 'Availed';
-      case ChatTag.paid:
-        return 'Paid';
-      case ChatTag.sold:
-        return 'Sold';
-    }
-  }
-
-  ChipTone _tag_tone(ChatTag tag) {
-    switch (tag) {
-      case ChatTag.inquiry:
-        return ChipTone.info;
-      case ChatTag.availed:
-        return ChipTone.warning;
-      case ChatTag.paid:
-        return ChipTone.success;
-      case ChatTag.sold:
-        return ChipTone.neutral;
-    }
   }
 }

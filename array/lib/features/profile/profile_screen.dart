@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/widgets/marquee_text.dart';
 import '../../core/data/models.dart';
 import '../../core/data/place_repository.dart';
-import '../../core/data/slots.dart';
 import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
@@ -149,7 +148,8 @@ class ProfileScreen extends StatelessWidget {
                 place == null
                     ? 'Set Where Buyers Meet You'
                     : (place.label.isEmpty ? 'Meeting Point Set' : place.label),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
             Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
@@ -161,7 +161,7 @@ class ProfileScreen extends StatelessWidget {
         children: [
           Expanded(
             child: StatTile(
-              value: '${stats.collected}/${Slots.total_cells}',
+              value: '${stats.collected}',
               label: 'Collected',
               on_tap: () => AppScope.read(context).go_to_tab(1),
             ),
@@ -312,7 +312,8 @@ class PurchasesScreen extends StatelessWidget {
               child: EmptyState(
                 icon: Icons.receipt_long_outlined,
                 title: 'No Purchases Yet',
-                message: 'Items you avail appear here with their payment status.',
+                message:
+                    'Items you avail appear here with their payment status.',
               ),
             );
           }
@@ -349,10 +350,10 @@ class PurchaseRow extends StatelessWidget {
       on_tap: purchase.thread_id == null
           ? null
           : () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ChatScreen(thread_id: purchase.thread_id!),
+                MaterialPageRoute(
+                  builder: (_) => ChatScreen(thread_id: purchase.thread_id!),
+                ),
               ),
-            ),
       child: Row(
         children: [
           PhotoBox(
@@ -385,12 +386,14 @@ class PurchaseRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 LabelText(
                   'Seller: ${short_name(purchase.person_name)}',
-                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                  style:
+                      TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                 ),
               ],
             ),
           ),
-          StatusChip(label: _label(purchase.status), tone: _tone(purchase.status)),
+          StatusChip(
+              label: _label(purchase.status), tone: _tone(purchase.status)),
         ],
       ),
     );

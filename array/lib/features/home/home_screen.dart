@@ -106,7 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
           TextField(
             onChanged: (value) => setState(() => _query = value),
             decoration: InputDecoration(
-              hintText: 'Search denomination, year, series...',
+              hintText: 'Search Denomination, Year, Series...',
               prefixIcon: const Icon(Icons.search_rounded),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(999),
@@ -260,21 +260,28 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 3),
                 MarqueeText(
                   '${title_case(listing.condition)} - Seller: ${short_name(listing.seller_name)}',
-                  style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                  style:
+                      TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 4),
-                MarqueeText(
-                  listing.price_text,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 17,
-                    color: scheme.primary,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: MarqueeText(
+                        listing.price_text,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                    ReservedChip(listing: listing),
+                  ],
                 ),
               ],
             ),
           ),
-          ReservedChip(listing: listing),
         ],
       ),
     );
