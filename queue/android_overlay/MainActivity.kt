@@ -74,7 +74,10 @@ class MainActivity : FlutterActivity() {
         val segments = parsed.pathSegments
         val name = when {
             segments.size == 3 && segments[0] == "photo" -> "photo_${segments[1]}_${segments[2]}.img"
-            segments.size == 2 && segments[0] == "avatar" -> "avatar_${segments[1]}.img"
+            segments.size == 2 && segments[0] == "avatar" -> {
+                val version = parsed.getQueryParameter("v").orEmpty().replace(Regex("[^A-Za-z0-9._-]"), "_")
+                "avatar_${segments[1]}_$version.img"
+            }
             else -> return null
         }
         val folder = File(cacheDir, "photos")

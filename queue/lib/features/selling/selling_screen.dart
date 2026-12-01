@@ -186,6 +186,7 @@ class _OwnerCardState extends State<_OwnerCard> {
                     children: [
                       _PersonAvatar(
                           person_id: front.person_id,
+                          version: front.person_avatar,
                           name: front.person_name,
                           has_avatar: front.has_avatar),
                       const SizedBox(width: 10),
@@ -308,11 +309,13 @@ class _OwnerCardState extends State<_OwnerCard> {
 class _PersonAvatar extends StatefulWidget {
   const _PersonAvatar({
     required this.person_id,
+    required this.version,
     required this.name,
     required this.has_avatar,
   });
 
   final int person_id;
+  final String? version;
   final String name;
   final bool has_avatar;
 
@@ -333,7 +336,8 @@ class _PersonAvatarState extends State<_PersonAvatar> {
     if (!widget.has_avatar) return null;
     final state = AppScope.read(context);
     try {
-      return await state.client.avatar_path(state.token, widget.person_id);
+      return await state.client
+          .avatar_path(state.token, widget.person_id, widget.version);
     } catch (_) {
       return null;
     }
