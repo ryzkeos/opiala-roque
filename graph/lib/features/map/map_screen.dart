@@ -1,0 +1,310 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../../core/data/models.dart';
+import '../../core/geo/geo.dart';
+import '../../core/routing/overpass_client.dart';
+import '../../core/routing/route_planner.dart';
+import '../../core/state/app_state.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/fit_row.dart';
+import '../../core/widgets/justify_row.dart';
+import '../../core/widgets/map_markers.dart';
+import '../../core/widgets/map_pill.dart';
+import '../../core/widgets/seller_sheet.dart';
+import 'map_defaults.dart';
+import 'osm_layers.dart';
+import 'route_card.dart';
+
+class MapScreen extends StatefulWidget {
+  const MapScreen({super.key});
+
+  @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
+  final MapController _map = MapController();
+  final RoutePlanner _planner = RoutePlanner();
+  bool _ready = false;
+  bool _planning = false;
+  RouteResult? _route;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _locate();
+      AppScope.read(context).refresh_sellers();
+    });
+  }
+
+  @override
+  void dispose() {
+    _map.dispose();
+    super.dispose();
+  }
+
+  void _move(LatLng point, double zoom) {
+    if (!_ready) return;
+    _map.move(point, zoom);
+  }
+
+  Future<void> _locate() async {
+    final state = AppScope.read(context);
+    await state.locate();
+    if (!mounted) return;
+    final point = state.start_point;
+    if (point != null) _move(point, MapDefaults.focus_zoom);
+  }
+
+  void _fit(List<LatLng> points) {
+    if (!_ready || points.length < 2) return;
+    _map.fitCamera(
+      CameraFit.bounds(
+        bounds: LatLngBounds.fromPoints(points),
+        padding: const EdgeInsets.all(56),
+      ),
+    );
+  }
+
+  Future<void> _plan(List<SellerPlace> sellers) async {
+    final state = AppScope.read(context);
+    final from = state.start_point;
+    if (from == null || sellers.isEmpty) return;
+    setState(() {
+      _planning = true;
+      _error = null;
+      _route = null;
+    });
+    try {
+      final result = await _planner.plan(from, [
+        for (final seller in sellers)
+          RouteTarget(
+            owner_id: seller.owner_id,
+            lat: seller.lat,
+            lng: seller.lng,
+          ),
+      ]);
+      if (!mounted) return;
+      setState(() => _route = result);
+      _fit(result.points);
+    } on RouteException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'The path could not be found.');
+    } finally {
+      if (mounted) setState(() => _planning = false);
+    }
+  }
+
+  Future<void> _open_seller(SellerPlace seller) async {
+    final state = AppScope.read(context);
+    final from = state.start_point;
+    final straight = from == null
+        ? null
+        : distance_m(from.latitude, from.longitude, seller.lat, seller.lng);
+    final route_it = await show_seller_sheet(
+      context,
+      seller: seller,
+      straight_m: straight,
+      can_route: from != null,
+    );
+    if (route_it && mounted) await _plan([seller]);
+  }
+
+  void _clear() => setState(() {
+    _route = null;
+    _error = null;
+  });
+
+  SellerPlace? _route_seller(List<SellerPlace> sellers) {
+    final route = _route;
+    if (route == null) return null;
+    for (final seller in sellers) {
+      if (seller.owner_id == route.owner_id) return seller;
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final sellers = state.sellers;
+    final start = state.start_point;
+    final route = _route;
+    final route_seller = _route_seller(sellers);
+    final first_center =
+        start ??
+        (sellers.isNotEmpty
+            ? LatLng(sellers.first.lat, sellers.first.lng)
+            : MapDefaults.center);
+    final start_text = start == null
+        ? 'No Start Point'
+        : (state.start_is_manual ? 'Manual Start' : 'My Location');
+    final problem = state.location_problem ?? _error ?? state.sellers_error;
+    return Column(
+      children: [
+        Expanded(
+          child: Stack(
+            children: [
+              FlutterMap(
+                mapController: _map,
+                options: MapOptions(
+                  initialCenter: first_center,
+                  initialZoom: start == null
+                      ? MapDefaults.zoom
+                      : MapDefaults.focus_zoom,
+                  minZoom: 3,
+                  maxZoom: 19,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                  ),
+                  onMapReady: () => _ready = true,
+                  onLongPress: (_, point) {
+                    state.set_manual_start(point);
+                    setState(() => _route = null);
+                  },
+                ),
+                children: [
+                  const OsmTileLayer(),
+                  if (route != null)
+                    PolylineLayer(
+                      polylines: [
+                        Polyline(
+                          points: route.points,
+                          strokeWidth: 6,
+                          color: AppColors.accent,
+                          borderStrokeWidth: 2,
+                          borderColor: AppColors.primary_dark,
+                        ),
+                      ],
+                    ),
+                  MarkerLayer(
+                    markers: [
+                      for (final seller in sellers)
+                        Marker(
+                          point: LatLng(seller.lat, seller.lng),
+                          width: 56,
+                          height: 56,
+                          child: GestureDetector(
+                            onTap: () => _open_seller(seller),
+                            child: SellerMarker(
+                              count: seller.item_count,
+                              selected:
+                                  route_seller?.owner_id == seller.owner_id,
+                            ),
+                          ),
+                        ),
+                      if (start != null)
+                        Marker(
+                          point: start,
+                          width: 28,
+                          height: 28,
+                          child: const StartMarker(),
+                        ),
+                    ],
+                  ),
+                  const OsmAttribution(),
+                ],
+              ),
+              Positioned(
+                top: 12,
+                left: 12,
+                right: 12,
+                child: SafeArea(
+                  bottom: false,
+                  child: JustifyRow(
+                    gap: 8,
+                    children: [
+                      MapPill(
+                        label: '${sellers.length} Sellers',
+                        icon: Icons.storefront_rounded,
+                      ),
+                      MapPill(label: start_text, icon: Icons.person_pin_circle_rounded),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Material(
+          color: scheme.surface,
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: scheme.outline)),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (route != null && route_seller != null) ...[
+                  RouteCard(
+                    seller_name: route_seller.owner_name,
+                    place_text: route_seller.place_text,
+                    item_count: route_seller.item_count,
+                    route: route,
+                    on_clear: _clear,
+                  ),
+                  const SizedBox(height: 10),
+                ] else ...[
+                  Text(
+                    problem ??
+                        (sellers.isEmpty
+                            ? 'No seller has a meeting point yet.'
+                            : 'Tap a seller, or find the nearest one. Long press to move your start.'),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: problem == null
+                          ? scheme.onSurfaceVariant
+                          : scheme.error,
+                      fontWeight: problem == null
+                          ? FontWeight.w500
+                          : FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                FitRow(
+                  actions: [
+                    FitAction(
+                      label: 'Nearest',
+                      icon: Icons.near_me_rounded,
+                      busy: _planning,
+                      on_pressed:
+                          (_planning || start == null || sellers.isEmpty)
+                          ? null
+                          : () => _plan(sellers),
+                    ),
+                    FitAction(
+                      label: 'Locate',
+                      icon: Icons.my_location_rounded,
+                      outlined: true,
+                      busy: state.locating,
+                      on_pressed: state.locating ? null : _locate,
+                    ),
+                    FitAction(
+                      label: 'Refresh',
+                      icon: Icons.refresh_rounded,
+                      outlined: true,
+                      busy: state.sellers_loading,
+                      on_pressed: state.sellers_loading
+                          ? null
+                          : state.refresh_sellers,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
