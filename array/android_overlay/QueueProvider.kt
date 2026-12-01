@@ -156,7 +156,6 @@ class QueueProvider : ContentProvider() {
                 "leave_line" -> leave_line(db, request)
                 "my_lines" -> my_lines(db, request)
                 "owner_lines" -> owner_lines(db, request)
-                "set_avatar" -> set_avatar(db, request)
                 "approve_buyer" -> approve_buyer(db, request)
                 "reject_buyer" -> reject_buyer(db, request)
                 "list_collectors" -> list_collectors(db, request)
@@ -698,18 +697,6 @@ class QueueProvider : ContentProvider() {
             entries.put(rows[i].put("item", item))
         }
         return JSONObject().put("entries", entries)
-    }
-
-    private fun set_avatar(db: SQLiteDatabase, request: JSONObject): JSONObject {
-        val user_id = authorize(db, text(request, "token"), true)
-        val raw = request.optString("avatar", "")
-        val name = if (raw.isEmpty() || raw == "null") null else raw
-        if (name != null) {
-            val file = photo_file(name) ?: throw ApiError("bad_photo", "That photo was not found.")
-            if (!file.exists()) throw ApiError("bad_photo", "That photo was not found.")
-        }
-        db.execSQL("UPDATE users SET avatar = ? WHERE id = ?", arrayOf<Any?>(name, user_id))
-        return user_json(db, user_id)
     }
 
     private fun first_waiting(db: SQLiteDatabase, listing_id: Long, user_id: Long): Pair<Long, String>? =
