@@ -15,9 +15,13 @@ class ReservedChip extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final mine = listing.reserved_by == AppScope.of(context).user_id;
-    return StatusChip(
-      label: mine ? 'Your Order' : 'Reserved',
-      tone: mine ? ChipTone.success : ChipTone.warning,
-    );
+    if (mine) {
+      return Icon(
+        Icons.shopping_cart_rounded,
+        size: 20,
+        color: Theme.of(context).colorScheme.primary,
+      );
+    }
+    return StatusChip(label: 'Reserved', tone: ChipTone.warning);
   }
 }
