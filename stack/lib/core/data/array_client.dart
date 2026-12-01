@@ -163,11 +163,11 @@ class ArrayClient {
   Future<Item> get_item(int item_id) async =>
       Item.from_json((await _call('get_item', {'item_id': item_id}))['item']);
 
-  Future<String?> avatar_path(int user_id) async {
+  Future<String?> avatar_path(int user_id, [String? version]) async {
     final current = token;
     if (current == null || current.isEmpty) return null;
     final uri =
-        '$base_uri/avatar/$user_id?token=${Uri.encodeQueryComponent(current)}';
+        '$base_uri/avatar/$user_id?token=${Uri.encodeQueryComponent(current)}&v=${Uri.encodeQueryComponent(version ?? '')}';
     try {
       return await _channel.invokeMethod<String>('read_photo', {'uri': uri});
     } on PlatformException {

@@ -36,6 +36,7 @@ class _PesoGraphAppState extends State<PesoGraphApp>
     }
     if (lifecycle == AppLifecycleState.resumed && _state.signed_in) {
       _state.refresh_sellers();
+      _state.refresh_user();
     }
   }
 

@@ -149,7 +149,23 @@ class AppState extends ChangeNotifier {
   }
 
   void resumed() {
-    if (status == AppStatus.signed_in) repository.clear();
+    if (status != AppStatus.signed_in) return;
+    repository.clear();
+    refresh_user();
+  }
+
+  Future<void> refresh_user() async {
+    final current = client.token;
+    try {
+      final next = await client.me();
+      if (client.token != current || status != AppStatus.signed_in) return;
+      user = next;
+      notifyListeners();
+    } on ArrayException catch (error) {
+      if (error.code == 'unauthorized' && client.token == current) {
+        await session_expired();
+      }
+    }
   }
 
   Future<void> set_theme_mode(ThemeMode mode) async {
