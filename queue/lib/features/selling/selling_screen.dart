@@ -50,6 +50,7 @@ class SellingScreen extends StatelessWidget {
                     itemCount: lines.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, index) => _OwnerCard(
+                      key: ValueKey(lines[index].item.id),
                       line: lines[index],
                       on_served: refresh,
                     ),
@@ -62,7 +63,11 @@ class SellingScreen extends StatelessWidget {
 }
 
 class _OwnerCard extends StatefulWidget {
-  const _OwnerCard({required this.line, required this.on_served});
+  const _OwnerCard({
+    super.key,
+    required this.line,
+    required this.on_served,
+  });
 
   final OwnerLine line;
   final Future<void> Function() on_served;
@@ -197,6 +202,7 @@ class _OwnerCardState extends State<_OwnerCard> {
                   Row(
                     children: [
                       _PersonAvatar(
+                          key: ValueKey(front.person_id),
                           person_id: front.person_id,
                           version: front.person_avatar,
                           name: front.person_name,
@@ -320,6 +326,7 @@ class _OwnerCardState extends State<_OwnerCard> {
 
 class _PersonAvatar extends StatefulWidget {
   const _PersonAvatar({
+    super.key,
     required this.person_id,
     required this.version,
     required this.name,
@@ -342,6 +349,16 @@ class _PersonAvatarState extends State<_PersonAvatar> {
   void initState() {
     super.initState();
     _photo = _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PersonAvatar old_widget) {
+    super.didUpdateWidget(old_widget);
+    if (old_widget.person_id != widget.person_id ||
+        old_widget.version != widget.version ||
+        old_widget.has_avatar != widget.has_avatar) {
+      _photo = _load();
+    }
   }
 
   Future<String?> _load() async {
