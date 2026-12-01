@@ -91,7 +91,7 @@ class StackScreen extends StatelessWidget {
                     on_pressed: nav.can_go_back
                         ? () {
                             nav.back();
-                            state.go_to_tab(0);
+                            state.go_to_tab(1);
                           }
                         : null,
                   ),
@@ -112,7 +112,7 @@ class StackScreen extends StatelessWidget {
                   is_top: i == 0,
                   on_tap: () {
                     nav.pop_to(frames[i]);
-                    state.go_to_tab(0);
+                    state.go_to_tab(1);
                   },
                 ),
                 const SizedBox(height: 8),
@@ -136,7 +136,7 @@ class StackScreen extends StatelessWidget {
                     entry: entry,
                     on_tap: () {
                       nav.open(ItemFrame(item_id: entry.item_id, label: entry.label));
-                      state.go_to_tab(0);
+                      state.go_to_tab(1);
                     },
                   ),
                   const SizedBox(height: 8),
