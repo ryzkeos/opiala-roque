@@ -5,7 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models.dart';
 import '../data/provider_client.dart';
 import '../errors/app_exception.dart';
+import '../geo/geo.dart';
 import '../location/location_service.dart';
+import '../routing/local_roads.dart';
+import '../routing/route_planner.dart';
+import '../structures/road_graph.dart';
 
 enum Gate { loading, not_installed, outdated, not_ready, signed_out, signed_in }
 
@@ -29,6 +33,11 @@ class AppState extends ChangeNotifier {
   bool sellers_loading = false;
   String? sellers_error;
 
+  RoadGraph? roads;
+  bool roads_loaded = false;
+  Map<int, RouteResult> road_ranks = const {};
+  int? route_request;
+
   LatLng? start_point;
   bool start_is_manual = false;
   bool locating = false;
@@ -45,6 +54,7 @@ class AppState extends ChangeNotifier {
       orElse: () => ThemeMode.system,
     );
     token = prefs.getString(_token_key);
+    load_roads();
     await check_provider();
   }
 
@@ -98,6 +108,8 @@ class AppState extends ChangeNotifier {
     my_place = null;
     sellers = const [];
     sellers_error = null;
+    road_ranks = const {};
+    route_request = null;
     tab_index = 0;
     await _prefs?.remove(_token_key);
   }
@@ -187,6 +199,7 @@ class AppState extends ChangeNotifier {
       sellers_error = 'The sellers could not be loaded.';
     }
     sellers_loading = false;
+    rank_by_road();
     revision++;
     notifyListeners();
   }
@@ -225,6 +238,7 @@ class AppState extends ChangeNotifier {
     if (result.point != null) {
       start_point = result.point;
       start_is_manual = false;
+      rank_by_road();
     } else {
       location_problem = result.problem;
     }
@@ -236,6 +250,7 @@ class AppState extends ChangeNotifier {
     start_point = point;
     start_is_manual = true;
     location_problem = null;
+    rank_by_road();
     notifyListeners();
   }
 
@@ -243,6 +258,68 @@ class AppState extends ChangeNotifier {
     theme_mode = mode;
     await _prefs?.setString(_theme_key, mode.name);
     notifyListeners();
+  }
+
+  Future<void> load_roads() async {
+    roads = await LocalRoads.graph();
+    roads_loaded = true;
+    rank_by_road();
+    notifyListeners();
+  }
+
+  void rank_by_road() {
+    final graph = roads;
+    final from = start_point;
+    if (graph == null || from == null || sellers.isEmpty) {
+      road_ranks = const {};
+      return;
+    }
+    final ranked = RoutePlanner.rank(
+      graph,
+      from,
+      [
+        for (final seller in sellers)
+          RouteTarget(owner_id: seller.owner_id, lat: seller.lat, lng: seller.lng),
+      ],
+      max_snap_m: LocalRoads.snap_limit_m,
+    );
+    road_ranks = {for (final result in ranked) result.owner_id: result};
+  }
+
+  double? straight_to(SellerPlace seller) {
+    final from = start_point;
+    if (from == null) return null;
+    return distance_m(from.latitude, from.longitude, seller.lat, seller.lng);
+  }
+
+  List<SellerPlace> sellers_by_distance() {
+    final list = List<SellerPlace>.of(sellers);
+    list.sort((a, b) {
+      final road_a = road_ranks[a.owner_id]?.meters;
+      final road_b = road_ranks[b.owner_id]?.meters;
+      if (road_a != null && road_b != null) return road_a.compareTo(road_b);
+      if (road_a != null) return -1;
+      if (road_b != null) return 1;
+      final straight_a = straight_to(a);
+      final straight_b = straight_to(b);
+      if (straight_a != null && straight_b != null) {
+        return straight_a.compareTo(straight_b);
+      }
+      return a.owner_name.toLowerCase().compareTo(b.owner_name.toLowerCase());
+    });
+    return list;
+  }
+
+  void request_route(int owner_id) {
+    route_request = owner_id;
+    tab_index = 1;
+    notifyListeners();
+  }
+
+  int? take_route_request() {
+    final id = route_request;
+    route_request = null;
+    return id;
   }
 
   void go_to_tab(int index) {
