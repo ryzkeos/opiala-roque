@@ -13,7 +13,7 @@ class ListingRepository {
   final void Function() _notify;
 
   static const String _select = '''
-SELECT l.*, u.full_name AS seller_name,
+SELECT l.*, u.full_name AS seller_name, u.avatar AS seller_avatar,
   (SELECT COUNT(*) FROM listings s WHERE s.seller_id = l.seller_id AND s.status = 'sold') AS seller_sales,
   (SELECT COUNT(*) FROM threads t WHERE t.listing_id = l.id) AS buyer_count,
   (SELECT COUNT(*) FROM saves v WHERE v.listing_id = l.id) AS saved_count,

@@ -138,6 +138,7 @@ class Listing {
     required this.front_photo,
     required this.back_photo,
     required this.reserved_by,
+    this.seller_avatar,
   });
 
   final int id;
@@ -162,6 +163,7 @@ class Listing {
   final String? front_photo;
   final String? back_photo;
   final int? reserved_by;
+  final String? seller_avatar;
 
   bool get is_reserved => reserved_by != null;
 
@@ -201,6 +203,7 @@ class Listing {
       back_photo: map['back_photo'] as String?,
       reserved_by:
           map['reserved_by'] == null ? null : as_int(map['reserved_by']),
+      seller_avatar: as_text_or_null(map['seller_avatar']),
     );
   }
 }
@@ -236,6 +239,7 @@ class ChatThread {
     required this.unread,
     required this.tag,
     required this.as_seller,
+    this.other_avatar,
   });
 
   final int id;
@@ -249,6 +253,7 @@ class ChatThread {
   final bool unread;
   final ChatTag tag;
   final bool as_seller;
+  final String? other_avatar;
 }
 
 class ChatMessage {
@@ -292,6 +297,8 @@ class ThreadInfo {
     required this.listing_status,
     required this.order_status,
     required this.offer,
+    this.buyer_avatar,
+    this.seller_avatar,
   });
 
   final int id;
@@ -307,6 +314,8 @@ class ThreadInfo {
   final ListingStatus listing_status;
   final OrderStatus? order_status;
   final ListingOffer offer;
+  final String? buyer_avatar;
+  final String? seller_avatar;
 }
 
 class BuyerEntry {
@@ -316,6 +325,7 @@ class BuyerEntry {
     required this.name,
     required this.created_at,
     required this.order_status,
+    this.avatar,
   });
 
   final int thread_id;
@@ -323,6 +333,7 @@ class BuyerEntry {
   final String name;
   final int created_at;
   final OrderStatus? order_status;
+  final String? avatar;
 }
 
 class OrderEntry {
@@ -337,6 +348,7 @@ class OrderEntry {
     required this.status,
     required this.person_name,
     required this.created_at,
+    this.person_avatar,
   });
 
   final int order_id;
@@ -349,6 +361,7 @@ class OrderEntry {
   final OrderStatus status;
   final String person_name;
   final int created_at;
+  final String? person_avatar;
 }
 
 class LineEntry {

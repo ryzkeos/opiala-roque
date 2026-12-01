@@ -230,7 +230,11 @@ class _ChatScreenState extends State<ChatScreen> {
         titleSpacing: 0,
         title: Row(
           children: [
-            UserAvatar(name: other_name, size: 40),
+            UserAvatar(
+              name: other_name,
+              size: 40,
+              photo: me_seller ? info.buyer_avatar : info.seller_avatar,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
