@@ -6,9 +6,9 @@ Handoff log for the next agent. Read this file and `plan.md` (shared rules and t
 
 | Piece | Where | State |
 | --- | --- | --- |
-| Peso Collector (array) | `array/` | done, v0.5.0, queue provider and places provider inside |
+| Peso Collector (array) | `array/` | done, v0.6.0, contract v2 queue provider and places provider inside |
 | Peso Graph | `graph/` | done, merged to develop, CI green |
-| Peso Stack | `stack/` | built, waits for provider contract v2 (A8, branch `array_v2`) |
+| Peso Stack | `stack/` | built, ready for phone test with v0.6.0 |
 | Peso Queue | `queue/` | finished in code on branch `queue`, build and phone test not verified |
 
 Nothing was run on a phone. The owner debugs on device.
@@ -50,3 +50,4 @@ Nothing was run on a phone. The owner debugs on device.
 ## Log
 
 - 2026-12-01 queue app finished in code (B0 to B9), fake client removed, `owner_lines` added to the provider, docs and handoff written
+- 2026-12-01 array upgraded to v0.6.0 (A8): Contract v2 implemented in `QueueProvider.kt` for Peso Stack, collection counts test added, `array/README.md` and `plan.md` updated for all four systems
