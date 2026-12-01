@@ -869,7 +869,16 @@ class QueueProvider : ContentProvider() {
                     entries.put(entry)
                 }
             }
-            lines.put(JSONObject().put("item", item).put("entries", entries))
+            val reserved_name = db.rawQuery(
+                "SELECT u.full_name FROM orders o JOIN users u ON u.id = o.buyer_id WHERE o.listing_id = ? AND o.status IN ('pending', 'paid') ORDER BY o.updated_at DESC LIMIT 1",
+                arrayOf(id.toString()),
+            ).use { if (it.moveToFirst()) it.getString(0) else null }
+            lines.put(
+                JSONObject()
+                    .put("item", item)
+                    .put("reserved_name", reserved_name ?: JSONObject.NULL)
+                    .put("entries", entries),
+            )
         }
         return JSONObject().put("lines", lines)
     }

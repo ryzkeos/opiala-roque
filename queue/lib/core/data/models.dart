@@ -281,15 +281,21 @@ class OwnerEntry {
 }
 
 class OwnerLine {
-  const OwnerLine({required this.item, required this.entries});
+  const OwnerLine({
+    required this.item,
+    required this.entries,
+    this.reserved_name,
+  });
 
   final Item item;
   final List<OwnerEntry> entries;
+  final String? reserved_name;
 
   int get live_count => entries.where((e) => e.entry.status.is_live).length;
 
   factory OwnerLine.from_json(Map<String, dynamic> json) {
     final raw = json['entries'];
+    final reserved = json['reserved_name'];
     return OwnerLine(
       item: Item.from_json(json['item'] as Map<String, dynamic>),
       entries: [
@@ -297,6 +303,7 @@ class OwnerLine {
           for (final entry in raw)
             OwnerEntry.from_json(entry as Map<String, dynamic>),
       ],
+      reserved_name: reserved is String && reserved.isNotEmpty ? reserved : null,
     );
   }
 }
