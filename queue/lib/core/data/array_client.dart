@@ -46,7 +46,6 @@ abstract class ArrayClient {
     String message = '',
   });
 
-  Future<AppUser> set_avatar(String token, String? avatar);
 
   Future<String?> avatar_path(String token, int user_id);
 
