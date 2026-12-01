@@ -32,6 +32,24 @@ abstract class ArrayClient {
 
   Future<LineInfo> join_line(String token, int item_id);
 
+  Future<LineInfo> approve_buyer(
+    String token,
+    int item_id,
+    int buyer_id, {
+    String message = '',
+  });
+
+  Future<LineInfo> reject_buyer(
+    String token,
+    int item_id,
+    int buyer_id, {
+    String message = '',
+  });
+
+  Future<AppUser> set_avatar(String token, String? avatar);
+
+  Future<String?> avatar_path(String token, int user_id);
+
   Future<LineInfo> leave_line(String token, int item_id);
 
   Future<List<MyLine>> my_lines(String token);

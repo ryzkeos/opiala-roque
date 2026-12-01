@@ -32,6 +32,8 @@ String status_label(EntryStatus status) {
       return 'Expired';
     case EntryStatus.closed:
       return 'Closed';
+    case EntryStatus.rejected:
+      return 'Not Approved';
   }
 }
 

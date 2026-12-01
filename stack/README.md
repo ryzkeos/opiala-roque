@@ -40,6 +40,10 @@ Open Peso Stack and land on the Catalog. Pick an era, then a series, a class, a 
 
 ## Version history
 
+### v0.2.1 (2026-12-02)
+
+- Centered profile header matching Peso Collector, with the photo avatar, edit badge and photo upload wired into Peso Collector.
+
 ### v0.2.0 (2026-12-02)
 
 - Added the old money catalog: six levels of Philippine numismatics with years, material, rarity, status and collector notes.

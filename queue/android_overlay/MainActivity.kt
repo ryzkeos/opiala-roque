@@ -72,10 +72,14 @@ class MainActivity : FlutterActivity() {
     private fun read_photo(uri: String): String? {
         val parsed = Uri.parse(uri)
         val segments = parsed.pathSegments
-        if (segments.size != 3) return null
+        val name = when {
+            segments.size == 3 && segments[0] == "photo" -> "photo_${segments[1]}_${segments[2]}.img"
+            segments.size == 2 && segments[0] == "avatar" -> "avatar_${segments[1]}.img"
+            else -> return null
+        }
         val folder = File(cacheDir, "photos")
         folder.mkdirs()
-        val target = File(folder, "photo_${segments[1]}_${segments[2]}.img")
+        val target = File(folder, name)
         return try {
             contentResolver.openInputStream(parsed)?.use { input ->
                 target.outputStream().use { output -> input.copyTo(output) }

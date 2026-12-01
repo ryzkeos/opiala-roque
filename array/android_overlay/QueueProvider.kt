@@ -49,14 +49,10 @@ class QueueProvider : ContentProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
         if (mode != "r") throw FileNotFoundException("read only")
         val parts = uri.pathSegments
-        if (parts.size != 3 || parts[0] != "photo") throw FileNotFoundException("bad path")
-        val item_id = parts[1].toLongOrNull() ?: throw FileNotFoundException("bad item")
-        val column = when (parts[2]) {
-            "front" -> "front_photo"
-            "back" -> "back_photo"
-            else -> throw FileNotFoundException("bad side")
-        }
         val token = uri.getQueryParameter("token") ?: throw FileNotFoundException("no token")
+        val is_item_photo = parts.size == 3 && parts[0] == "photo"
+        val is_avatar = parts.size == 2 && parts[0] == "avatar"
+        if (!is_item_photo && !is_avatar) throw FileNotFoundException("bad path")
         val db = try {
             open_database()
         } catch (e: ApiError) {
@@ -68,15 +64,32 @@ class QueueProvider : ContentProvider() {
             } catch (e: ApiError) {
                 throw FileNotFoundException("unauthorized")
             }
-            val name = db.rawQuery(
-                "SELECT $column, status FROM listings WHERE id = ?",
-                arrayOf(item_id.toString()),
-            ).use {
-                if (!it.moveToFirst()) throw FileNotFoundException("no item")
-                val status = it.getString(1)
-                val visible = status == "active" || status == "collected"
-                if (!visible || it.isNull(0)) throw FileNotFoundException("no photo")
-                it.getString(0)
+            val name = if (is_avatar) {
+                val user_id = parts[1].toLongOrNull() ?: throw FileNotFoundException("bad user")
+                db.rawQuery(
+                    "SELECT avatar FROM users WHERE id = ?",
+                    arrayOf(user_id.toString()),
+                ).use {
+                    if (!it.moveToFirst() || it.isNull(0)) throw FileNotFoundException("no photo")
+                    it.getString(0)
+                }
+            } else {
+                val item_id = parts[1].toLongOrNull() ?: throw FileNotFoundException("bad item")
+                val column = when (parts[2]) {
+                    "front" -> "front_photo"
+                    "back" -> "back_photo"
+                    else -> throw FileNotFoundException("bad side")
+                }
+                db.rawQuery(
+                    "SELECT $column, status FROM listings WHERE id = ?",
+                    arrayOf(item_id.toString()),
+                ).use {
+                    if (!it.moveToFirst()) throw FileNotFoundException("no item")
+                    val status = it.getString(1)
+                    val visible = status == "active" || status == "collected"
+                    if (!visible || it.isNull(0)) throw FileNotFoundException("no photo")
+                    it.getString(0)
+                }
             }
             val file = photo_file(name) ?: throw FileNotFoundException("no photo")
             if (!file.exists()) throw FileNotFoundException("no photo")
@@ -129,7 +142,7 @@ class QueueProvider : ContentProvider() {
     }
 
     private fun dispatch(method: String, request: JSONObject): JSONObject {
-        if (method == "ping") return JSONObject().put("version", 2)
+        if (method == "ping") return JSONObject().put("version", 3)
         val db = open_database()
         try {
             return when (method) {
@@ -143,6 +156,9 @@ class QueueProvider : ContentProvider() {
                 "leave_line" -> leave_line(db, request)
                 "my_lines" -> my_lines(db, request)
                 "owner_lines" -> owner_lines(db, request)
+                "set_avatar" -> set_avatar(db, request)
+                "approve_buyer" -> approve_buyer(db, request)
+                "reject_buyer" -> reject_buyer(db, request)
                 "list_collectors" -> list_collectors(db, request)
                 "get_collection" -> get_collection(db, request)
                 "get_slot" -> get_slot(db, request)
@@ -263,15 +279,21 @@ class QueueProvider : ContentProvider() {
 
     private fun user_json(db: SQLiteDatabase, user_id: Long): JSONObject =
         db.rawQuery(
-            "SELECT id, full_name, email, mobile FROM users WHERE id = ?",
+            "SELECT id, full_name, email, mobile, avatar FROM users WHERE id = ?",
             arrayOf(user_id.toString()),
         ).use {
             if (!it.moveToFirst()) throw ApiError("unauthorized", "Sign in again.")
-            JSONObject()
+            val avatar = if (it.isNull(4)) null else it.getString(4)
+            val photo = avatar?.let { name -> photo_file(name) }
+            val json = JSONObject()
                 .put("id", it.getLong(0))
                 .put("full_name", it.getString(1))
                 .put("email", it.getString(2))
                 .put("mobile", it.getString(3))
+                .put("avatar", avatar ?: JSONObject.NULL)
+                .put("has_avatar", photo != null && photo.exists())
+            if (photo != null && photo.exists()) json.put("avatar_uri", Uri.encode(avatar ?: ""))
+            json
         }
 
     private fun sign_up(db: SQLiteDatabase, request: JSONObject): JSONObject {
@@ -678,6 +700,144 @@ class QueueProvider : ContentProvider() {
         return JSONObject().put("entries", entries)
     }
 
+    private fun set_avatar(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val user_id = authorize(db, text(request, "token"), true)
+        val raw = request.optString("avatar", "")
+        val name = if (raw.isEmpty() || raw == "null") null else raw
+        if (name != null) {
+            val file = photo_file(name) ?: throw ApiError("bad_photo", "That photo was not found.")
+            if (!file.exists()) throw ApiError("bad_photo", "That photo was not found.")
+        }
+        db.execSQL("UPDATE users SET avatar = ? WHERE id = ?", arrayOf<Any?>(name, user_id))
+        return user_json(db, user_id)
+    }
+
+    private fun first_waiting(db: SQLiteDatabase, listing_id: Long, user_id: Long): Pair<Long, String>? =
+        db.rawQuery(
+            "SELECT seq, status FROM line_entries WHERE listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn') ORDER BY seq ASC LIMIT 1",
+            arrayOf(listing_id.toString(), user_id.toString()),
+        ).use { if (it.moveToFirst()) Pair(it.getLong(0), it.getString(1)) else null }
+
+    private fun ensure_thread(db: SQLiteDatabase, listing_id: Long, buyer_id: Long, seller_id: Long): Long {
+        val found = db.rawQuery(
+            "SELECT id FROM threads WHERE listing_id = ? AND buyer_id = ? LIMIT 1",
+            arrayOf(listing_id.toString(), buyer_id.toString()),
+        ).use { if (it.moveToFirst()) it.getLong(0) else null }
+        if (found != null) return found
+        val stamp = now()
+        val values = android.content.ContentValues()
+        values.put("listing_id", listing_id)
+        values.put("buyer_id", buyer_id)
+        values.put("seller_id", seller_id)
+        values.put("created_at", stamp)
+        values.put("last_message", "")
+        values.put("last_at", stamp)
+        values.put("buyer_unread", 0)
+        values.put("seller_unread", 0)
+        return db.insert("threads", null, values)
+    }
+
+    private fun add_system_message(db: SQLiteDatabase, thread_id: Long, sender_id: Long, body: String) {
+        val stamp = now()
+        val values = android.content.ContentValues()
+        values.put("thread_id", thread_id)
+        values.put("sender_id", sender_id)
+        values.put("body", body)
+        values.putNull("photo")
+        values.put("created_at", stamp)
+        db.insert("messages", null, values)
+        val buyer_id = scalar(db, "SELECT buyer_id FROM threads WHERE id = ?", thread_id)
+        val unread_column = if (sender_id == buyer_id) "seller_unread" else "buyer_unread"
+        db.execSQL(
+            "UPDATE threads SET last_message = ?, last_at = ?, $unread_column = $unread_column + 1 WHERE id = ?",
+            arrayOf<Any>(body, stamp, thread_id),
+        )
+    }
+
+    private fun serve_checks(db: SQLiteDatabase, seller_id: Long, item_id: Long, buyer_id: Long): Pair<Long, Long> {
+        advance(db, item_id)
+        val owner = scalar(db, "SELECT seller_id FROM listings WHERE id = ?", item_id)
+        if (owner != seller_id) throw ApiError("forbidden", "You are not the seller of this item.")
+        val item_status = db.rawQuery("SELECT status FROM listings WHERE id = ?", arrayOf(item_id.toString()))
+            .use { if (it.moveToFirst()) it.getString(0) else "gone" }
+        if (item_status != "active") throw ApiError("item_unavailable", "This item is no longer available.")
+        val front = db.rawQuery(
+            "SELECT user_id FROM line_entries WHERE listing_id = ? AND status IN ('waiting', 'turn') ORDER BY seq ASC LIMIT 1",
+            arrayOf(item_id.toString()),
+        ).use { if (it.moveToFirst()) it.getLong(0) else null }
+        if (front == null || front != buyer_id) {
+            throw ApiError("not_first", "Only the first buyer in line can be served.")
+        }
+        val live = scalar(
+            db,
+            "SELECT COUNT(*) FROM line_entries WHERE listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn')",
+            item_id,
+            buyer_id,
+        )
+        if (live == 0L) throw ApiError("not_in_line", "That buyer is not in line anymore.")
+        return Pair(item_id, buyer_id)
+    }
+
+    private fun approve_buyer(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val seller_id = authorize(db, text(request, "token"), true)
+        val item_id = number(request, "item_id")
+        val buyer_id = number(request, "buyer_id")
+        val message = text(request, "message").trim()
+        return transaction(db) {
+            serve_checks(db, seller_id, item_id, buyer_id)
+            val item = load_item(db, item_id, seller_id)
+            val block = if (item == null) null else avail_block(db, buyer_id, item)
+            if (block != null) throw ApiError("item_unavailable", block)
+            val stamp = now()
+            val order = db.rawQuery(
+                "SELECT id, status FROM orders WHERE listing_id = ? AND buyer_id = ?",
+                arrayOf(item_id.toString(), buyer_id.toString()),
+            ).use { if (it.moveToFirst()) Pair(it.getLong(0), it.getString(1)) else null }
+            if (order == null) {
+                val values = android.content.ContentValues()
+                values.put("listing_id", item_id)
+                values.put("buyer_id", buyer_id)
+                values.put("status", "pending")
+                values.put("created_at", stamp)
+                values.put("updated_at", stamp)
+                db.insert("orders", null, values)
+            } else if (order.second == "cancelled") {
+                db.execSQL(
+                    "UPDATE orders SET status = 'pending', updated_at = ? WHERE id = ?",
+                    arrayOf<Any>(stamp, order.first),
+                )
+            }
+            db.execSQL(
+                "UPDATE line_entries SET status = 'availed', updated_at = ? WHERE listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn')",
+                arrayOf<Any>(stamp, item_id, buyer_id),
+            )
+            val thread_id = ensure_thread(db, item_id, buyer_id, seller_id)
+            val body = message.ifEmpty { "Your turn is approved. Please proceed to payment." }
+            add_system_message(db, thread_id, seller_id, body)
+            line_info(db, item_id, seller_id)
+        }
+    }
+
+    private fun reject_buyer(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val seller_id = authorize(db, text(request, "token"), true)
+        val item_id = number(request, "item_id")
+        val buyer_id = number(request, "buyer_id")
+        val message = text(request, "message").trim()
+        return transaction(db) {
+            serve_checks(db, seller_id, item_id, buyer_id)
+            val stamp = now()
+            db.execSQL(
+                "UPDATE line_entries SET status = 'rejected', updated_at = ? WHERE listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn')",
+                arrayOf<Any>(stamp, item_id, buyer_id),
+            )
+            val thread_id = ensure_thread(db, item_id, buyer_id, seller_id)
+            val body = message.ifEmpty { "Your turn was not approved this time. The line has moved on." }
+            add_system_message(db, thread_id, seller_id, body)
+            advance(db, item_id)
+            line_info(db, item_id, seller_id)
+        }
+    }
+
     private fun owner_lines(db: SQLiteDatabase, request: JSONObject): JSONObject {
         val user_id = authorize(db, text(request, "token"), true)
         advance_all(db)
@@ -691,11 +851,17 @@ class QueueProvider : ContentProvider() {
             val item = load_item(db, id, user_id) ?: continue
             val entries = JSONArray()
             db.rawQuery(
-                "SELECT e.seq, e.listing_id, e.status, e.joined_at, e.turn_at, e.turn_until, u.full_name AS person_name FROM line_entries e JOIN users u ON u.id = e.user_id WHERE e.listing_id = ? AND e.status IN ('waiting', 'turn', 'availed') ORDER BY e.seq ASC",
+                "SELECT e.seq, e.listing_id, e.status, e.joined_at, e.turn_at, e.turn_until, e.user_id, u.full_name AS person_name, u.avatar AS person_avatar FROM line_entries e JOIN users u ON u.id = e.user_id WHERE e.listing_id = ? AND e.status IN ('waiting', 'turn', 'availed') ORDER BY e.seq ASC",
                 arrayOf(id.toString()),
             ).use {
                 while (it.moveToNext()) {
                     val entry = entry_json(it).put("person_name", it.getString(it.getColumnIndexOrThrow("person_name")))
+                    val person_avatar_index = it.getColumnIndexOrThrow("person_avatar")
+                    val person_avatar = if (it.isNull(person_avatar_index)) null else it.getString(person_avatar_index)
+                    entry.put("person_id", it.getLong(it.getColumnIndexOrThrow("user_id")))
+                    val person_photo = person_avatar?.let { name -> photo_file(name) }
+                    entry.put("person_avatar", person_avatar ?: JSONObject.NULL)
+                    entry.put("has_avatar", person_photo != null && person_photo.exists())
                     entry.put(
                         "position",
                         if (entry.getString("status") == "availed") {

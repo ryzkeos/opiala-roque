@@ -23,6 +23,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   Set<String> _ids = const {};
   bool _ready = false;
+  Future<String?>? _avatar;
 
   @override
   void initState() {
@@ -30,7 +31,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _load();
   }
 
+  Future<String?> _load_avatar() async {
+    final state = AppScope.read(context);
+    final user = state.user;
+    if (user == null || !user.has_avatar) return null;
+    try {
+      return await state.client.avatar_path(user.id);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _load() async {
+    _avatar = _load_avatar();
     final ids = await load_collected();
     if (!mounted) return;
     setState(() {
@@ -68,27 +81,81 @@ class _ProfileScreenState extends State<ProfileScreen> {
           28,
         ),
         children: [
-          Row(
-            children: [
-              UserAvatar(name: user?.full_name ?? '', size: 84),
-              const SizedBox(width: 16),
-              Expanded(
+          FutureBuilder<String?>(
+            future: _avatar,
+            builder: (context, snapshot) {
+              final photo = snapshot.data;
+              return Center(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        UserAvatar(
+                          name: user?.full_name ?? '',
+                          size: 96,
+                          photo: photo,
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Tooltip(
+                            message: 'Edit Photo',
+                            child: InkWell(
+                              onTap: () => state.client.open_array(),
+                              borderRadius: BorderRadius.circular(999),
+                              child: Container(
+                                width: 32,
+                                height: 32,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: scheme.primary,
+                                  border: Border.all(
+                                    color: scheme.surface,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.edit_rounded,
+                                  size: 16,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
                     MarqueeText(
                       user?.full_name ?? '-',
-                      style: Theme.of(context).textTheme.titleLarge,
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                      text_align: TextAlign.center,
                     ),
                     const SizedBox(height: 2),
                     MarqueeText(
                       user?.email ?? '-',
                       style: TextStyle(color: scheme.onSurfaceVariant),
+                      text_align: TextAlign.center,
+                    ),
+                    const SizedBox(height: 6),
+                    TextButton.icon(
+                      onPressed: () => state.client.open_array(),
+                      icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                      label: LabelText(
+                        user?.has_avatar == true
+                            ? 'Change Photo'
+                            : 'Upload Photo',
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ],
+              );
+            },
           ),
           const SizedBox(height: 18),
           Row(
@@ -284,7 +351,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ],
                 selected: {state.theme_mode},
-                onSelectionChanged: (value) => state.set_theme_mode(value.first),
+                onSelectionChanged: (value) =>
+                    state.set_theme_mode(value.first),
               ),
             ],
           ),

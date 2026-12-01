@@ -52,6 +52,10 @@ To build it yourself: install Flutter 3.27, run `bash scripts/setup_android.sh` 
 
 ## Version history
 
+### v0.2.1 (2026-12-02)
+
+- Centered profile header matching Peso Collector, with the photo avatar, edit badge and photo upload wired into Peso Collector.
+
 ### v0.2.0 (2026-12-02)
 
 - restyled the map, the seller list and the profile in the Peso Collector look, with one status line above the map actions and the distance as the key figure of a seller row.

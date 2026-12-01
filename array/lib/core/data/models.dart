@@ -5,7 +5,16 @@ enum ListingStatus { collected, active, sold }
 
 enum ListingOffer { sale, swap }
 
-enum LineStatus { waiting, turn, availed, done, left, expired, closed }
+enum LineStatus {
+  waiting,
+  turn,
+  availed,
+  done,
+  left,
+  expired,
+  closed,
+  rejected
+}
 
 enum OrderStatus { pending, paid, completed, cancelled }
 
@@ -14,6 +23,11 @@ enum ChatTag { inquiry, availed, paid, sold }
 int as_int(Object? value) => (value as num?)?.toInt() ?? 0;
 
 String as_text(Object? value) => (value as String?) ?? '';
+
+String? as_text_or_null(Object? value) {
+  final text = value as String?;
+  return (text == null || text.isEmpty) ? null : text;
+}
 
 OrderStatus? as_order_status(Object? value) {
   if (value == null) return null;
@@ -26,12 +40,14 @@ class AppUser {
     required this.full_name,
     required this.email,
     required this.mobile,
+    this.avatar,
   });
 
   final int id;
   final String full_name;
   final String email;
   final String mobile;
+  final String? avatar;
 
   factory AppUser.fromMap(Map<String, Object?> map) {
     return AppUser(
@@ -39,15 +55,27 @@ class AppUser {
       full_name: as_text(map['full_name']),
       email: as_text(map['email']),
       mobile: as_text(map['mobile']),
+      avatar: as_text_or_null(map['avatar']),
     );
   }
 
-  AppUser copy_with({String? full_name, String? mobile}) {
+  AppUser copy_with({String? full_name, String? mobile, String? avatar}) {
     return AppUser(
       id: id,
       full_name: full_name ?? this.full_name,
       email: email,
       mobile: mobile ?? this.mobile,
+      avatar: avatar ?? this.avatar,
+    );
+  }
+
+  AppUser copy_with_avatar(String? avatar) {
+    return AppUser(
+      id: id,
+      full_name: full_name,
+      email: email,
+      mobile: mobile,
+      avatar: avatar,
     );
   }
 }
@@ -171,7 +199,8 @@ class Listing {
       buyer_count: as_int(map['buyer_count']),
       front_photo: map['front_photo'] as String?,
       back_photo: map['back_photo'] as String?,
-      reserved_by: map['reserved_by'] == null ? null : as_int(map['reserved_by']),
+      reserved_by:
+          map['reserved_by'] == null ? null : as_int(map['reserved_by']),
     );
   }
 }
@@ -341,8 +370,7 @@ class LineEntry {
   final int? turn_at;
   final int? turn_until;
 
-  bool get is_live =>
-      status == LineStatus.waiting || status == LineStatus.turn;
+  bool get is_live => status == LineStatus.waiting || status == LineStatus.turn;
 
   factory LineEntry.fromMap(Map<String, Object?> map) {
     return LineEntry(

@@ -102,8 +102,21 @@ class AppState extends ChangeNotifier {
       full_name: full_name,
       mobile: mobile,
     );
-    user = current.copy_with(full_name: full_name.trim(), mobile: mobile.trim());
+    user =
+        current.copy_with(full_name: full_name.trim(), mobile: mobile.trim());
     _changed();
+  }
+
+  Future<void> set_avatar(String? name) async {
+    final current = user;
+    if (current == null) return;
+    final old = current.avatar;
+    final updated = await users.set_avatar(current.id, name);
+    user = updated;
+    _changed();
+    if (old != null && old != name) {
+      await PhotoStore.delete(old);
+    }
   }
 
   Future<void> change_password({
@@ -141,7 +154,7 @@ class AppState extends ChangeNotifier {
 
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child})
-    : super(notifier: state);
+      : super(notifier: state);
 
   static AppState of(BuildContext context) {
     return context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;

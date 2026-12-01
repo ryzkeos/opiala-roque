@@ -5,12 +5,11 @@ import 'package:flutter/services.dart';
 import 'array_exception.dart';
 import 'models.dart';
 
-typedef ArrayTransport =
-    Future<String> Function(String method, String request);
+typedef ArrayTransport = Future<String> Function(String method, String request);
 
 class ArrayClient {
   ArrayClient({ArrayTransport? transport})
-    : _transport = transport ?? _channel_transport;
+      : _transport = transport ?? _channel_transport;
 
   static const MethodChannel _channel = MethodChannel('peso_stack/array');
   static const String base_uri = 'content://com.ryzkeos.peso_collector.queue';
@@ -20,7 +19,8 @@ class ArrayClient {
 
   String? token;
 
-  static Future<String> _channel_transport(String method, String request) async {
+  static Future<String> _channel_transport(
+      String method, String request) async {
     try {
       final result = await _channel.invokeMethod<String>('call', {
         'method': method,
@@ -93,13 +93,17 @@ class ArrayClient {
     );
   }
 
-  Future<int> ping() async => as_int((await _call('ping', {}, false))['version']);
+  Future<int> ping() async =>
+      as_int((await _call('ping', {}, false))['version']);
 
   Future<AppUser> sign_in(String email, String password) async {
-    final data = await _call('sign_in', {
-      'email': email.trim(),
-      'password': password,
-    }, false);
+    final data = await _call(
+        'sign_in',
+        {
+          'email': email.trim(),
+          'password': password,
+        },
+        false);
     token = as_text(data['token']);
     return AppUser.from_json(data['user']);
   }
@@ -110,12 +114,15 @@ class ArrayClient {
     required String mobile,
     required String password,
   }) async {
-    final data = await _call('sign_up', {
-      'full_name': full_name.trim(),
-      'email': email.trim(),
-      'mobile': mobile.trim(),
-      'password': password,
-    }, false);
+    final data = await _call(
+        'sign_up',
+        {
+          'full_name': full_name.trim(),
+          'email': email.trim(),
+          'mobile': mobile.trim(),
+          'password': password,
+        },
+        false);
     token = as_text(data['token']);
     return AppUser.from_json(data['user']);
   }
@@ -155,6 +162,20 @@ class ArrayClient {
 
   Future<Item> get_item(int item_id) async =>
       Item.from_json((await _call('get_item', {'item_id': item_id}))['item']);
+
+  Future<String?> avatar_path(int user_id) async {
+    final current = token;
+    if (current == null || current.isEmpty) return null;
+    final uri =
+        '$base_uri/avatar/$user_id?token=${Uri.encodeQueryComponent(current)}';
+    try {
+      return await _channel.invokeMethod<String>('read_photo', {'uri': uri});
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
 
   Future<String?> photo_path(int item_id, PhotoSide side) async {
     final current = token;

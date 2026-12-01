@@ -65,10 +65,14 @@ class MainActivity : FlutterActivity() {
     private fun read_photo(uri: String): String? {
         val parsed = Uri.parse(uri)
         val parts = parsed.pathSegments
-        if (parts.size != 3 || parts[0] != "photo") return null
+        val cache_name = when {
+            parts.size == 3 && parts[0] == "photo" -> parts[0] + "_" + parts[1] + "_" + parts[2] + ".img"
+            parts.size == 2 && parts[0] == "avatar" -> parts[0] + "_" + parts[1] + ".img"
+            else -> return null
+        }
         val dir = File(cacheDir, "photos")
         if (!dir.exists()) dir.mkdirs()
-        val target = File(dir, parts[1] + "_" + parts[2] + ".img")
+        val target = File(dir, cache_name)
         val fresh = target.exists() &&
             System.currentTimeMillis() - target.lastModified() < CACHE_MS
         if (fresh) return target.absolutePath

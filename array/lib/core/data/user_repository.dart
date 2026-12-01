@@ -50,6 +50,17 @@ class UserRepository {
     return created!;
   }
 
+  Future<AppUser> set_avatar(int id, String? avatar) async {
+    await _db.update(
+      'users',
+      {'avatar': avatar},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    final updated = await by_id(id);
+    return updated!;
+  }
+
   Future<AppUser> sign_in(String email, String password) async {
     final rows = await _db.query(
       'users',

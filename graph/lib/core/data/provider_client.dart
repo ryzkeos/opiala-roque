@@ -115,6 +115,18 @@ class ProviderClient {
     return AppUser.from_json(data['user'] as Map<String, dynamic>);
   }
 
+  Future<String?> avatar_path(String token, int user_id) async {
+    final uri =
+        'content://$queue_authority/avatar/$user_id?token=${Uri.encodeQueryComponent(token)}';
+    try {
+      return await _channel.invokeMethod<String>('read_photo', {'uri': uri});
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   Future<MyPlace?> my_place(String token) async {
     final data = await call(places_authority, 'my_place', {'token': token});
     final place = data['place'];
