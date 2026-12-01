@@ -157,60 +157,63 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: scheme.outline)),
               ),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
               child: SafeArea(
                 top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: _label,
-                      maxLength: 60,
-                      decoration: const InputDecoration(
-                        hintText: 'Name, e.g. Mall Entrance',
-                        counterText: '',
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: _label,
+                        maxLength: 60,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Place Label',
+                          hintText: 'Mall Entrance',
+                          counterText: '',
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _error ??
-                          'Tap the map to place the pin. Signed in buyers see it while you have an item for sale.',
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: _error == null
-                            ? scheme.onSurfaceVariant
-                            : scheme.error,
-                        fontSize: 13,
+                      const SizedBox(height: 8),
+                      Text(
+                        _error ?? 'Tap the map to place the pin.',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: _error == null
+                              ? scheme.onSurfaceVariant
+                              : scheme.error,
+                          fontSize: 13,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    FitRow(
-                      actions: [
-                        FitAction(
-                          label: 'Save',
-                          icon: Icons.check_rounded,
-                          busy: _busy,
-                          on_pressed: _busy ? null : _save,
-                        ),
-                        FitAction(
-                          label: 'Locate',
-                          icon: Icons.my_location_rounded,
-                          outlined: true,
-                          on_pressed: _busy ? null : _use_phone_location,
-                        ),
-                        FitAction(
-                          label: 'Clear',
-                          icon: Icons.delete_outline_rounded,
-                          outlined: true,
-                          on_pressed: (_busy || state.my_place == null)
-                              ? null
-                              : _clear,
-                        ),
-                      ],
-                    ),
-                  ],
+                      const SizedBox(height: 10),
+                      FitRow(
+                        actions: [
+                          FitAction(
+                            label: 'Save',
+                            icon: Icons.check_rounded,
+                            busy: _busy,
+                            on_pressed: _busy ? null : _save,
+                          ),
+                          FitAction(
+                            label: 'Locate',
+                            icon: Icons.my_location_rounded,
+                            outlined: true,
+                            on_pressed: _busy ? null : _use_phone_location,
+                          ),
+                          FitAction(
+                            label: 'Clear',
+                            icon: Icons.delete_outline_rounded,
+                            outlined: true,
+                            on_pressed: (_busy || state.my_place == null)
+                                ? null
+                                : _clear,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -10,8 +10,10 @@ import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/fit_row.dart';
 import '../../core/widgets/justify_row.dart';
+import '../../core/widgets/label_text.dart';
 import '../../core/widgets/map_markers.dart';
 import '../../core/widgets/map_pill.dart';
+import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/seller_sheet.dart';
 import 'map_defaults.dart';
 import 'osm_layers.dart';
@@ -148,6 +150,27 @@ class _MapScreenState extends State<MapScreen> {
         ? 'No Start Point'
         : (state.start_is_manual ? 'Manual Start' : 'My Location');
     final problem = state.location_problem ?? _error ?? state.sellers_error;
+    final status_icon = problem != null
+        ? Icons.error_outline_rounded
+        : sellers.isEmpty
+        ? Icons.storefront_outlined
+        : start == null
+        ? Icons.person_pin_circle_outlined
+        : Icons.touch_app_outlined;
+    final status_title = problem != null
+        ? 'Something Went Wrong'
+        : sellers.isEmpty
+        ? 'No Sellers Yet'
+        : start == null
+        ? 'Set A Start Point'
+        : 'Tap A Seller';
+    final status_body =
+        problem ??
+        (sellers.isEmpty
+            ? 'Sellers appear after they set a meeting point.'
+            : start == null
+            ? 'Allow location, or long press the map.'
+            : 'Tap a seller, or find the nearest one.');
     return Column(
       children: [
         Expanded(
@@ -251,40 +274,74 @@ class _MapScreenState extends State<MapScreen> {
             decoration: BoxDecoration(
               border: Border(top: BorderSide(color: scheme.outline)),
             ),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (route != null && route_seller != null) ...[
-                  RouteCard(
-                    seller_name: route_seller.owner_name,
-                    place_text: route_seller.place_text,
-                    item_count: route_seller.item_count,
-                    route: route,
-                    on_clear: _clear,
-                  ),
-                  const SizedBox(height: 10),
-                ] else ...[
-                  Text(
-                    problem ??
-                        (sellers.isEmpty
-                            ? 'No seller has a meeting point yet.'
-                            : 'Tap a seller, or find the nearest one. Long press to move your start.'),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: problem == null
-                          ? scheme.onSurfaceVariant
-                          : scheme.error,
-                      fontWeight: problem == null
-                          ? FontWeight.w500
-                          : FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                FitRow(
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (route != null && route_seller != null) ...[
+                      RouteCard(
+                        seller_name: route_seller.owner_name,
+                        place_text: route_seller.place_text,
+                        item_count: route_seller.item_count,
+                        route: route,
+                        on_clear: _clear,
+                      ),
+                      const SizedBox(height: 12),
+                    ] else ...[
+                      Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: problem == null
+                                  ? scheme.primaryContainer
+                                  : scheme.errorContainer,
+                            ),
+                            child: Icon(
+                              status_icon,
+                              size: 20,
+                              color: problem == null
+                                  ? scheme.primary
+                                  : scheme.onErrorContainer,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                MarqueeText(
+                                  status_title,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                LabelText(
+                                  status_body,
+                                  max_lines: 2,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: problem == null
+                                        ? scheme.onSurfaceVariant
+                                        : scheme.error,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    FitRow(
                   actions: [
                     FitAction(
                       label: 'Nearest',
@@ -317,7 +374,9 @@ class _MapScreenState extends State<MapScreen> {
             ),
           ),
         ),
-      ],
+      ),
+    ),
+  ],
     );
   }
 }
