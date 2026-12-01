@@ -46,7 +46,6 @@ abstract class ArrayClient {
     String message = '',
   });
 
-
   Future<String?> avatar_path(String token, int user_id, [String? version]);
 
   Future<LineInfo> leave_line(String token, int item_id);
