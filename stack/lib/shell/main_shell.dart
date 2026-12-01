@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../core/state/app_state.dart';
-import '../features/browse/browse_host.dart';
 import '../features/catalog/catalog_screen.dart';
 import '../features/profile/profile_screen.dart';
-import '../features/stack_view/stack_screen.dart';
 
 class MainShell extends StatelessWidget {
   const MainShell({super.key});
@@ -12,11 +10,11 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final nav = state.nav;
+    final nav = state.catalog;
     return ListenableBuilder(
       listenable: nav,
       builder: (context, _) {
-        final can_leave = state.tab_index == 0 && !nav.can_go_back;
+        final can_leave = state.tab_index == 0 && !nav.can_back;
         return PopScope(
           canPop: can_leave,
           onPopInvokedWithResult: (did_pop, result) {
@@ -31,35 +29,20 @@ class MainShell extends StatelessWidget {
             body: IndexedStack(
               key: ValueKey('shell_${state.user?.id}'),
               index: state.tab_index,
-              children: const [
-                CatalogScreen(),
-                BrowseHost(),
-                StackScreen(),
-                ProfileScreen(),
-              ],
+              children: const [CatalogScreen(), ProfileScreen()],
             ),
             bottomNavigationBar: NavigationBar(
               selectedIndex: state.tab_index,
               onDestinationSelected: state.go_to_tab,
               destinations: [
-                const NavigationDestination(
-                  icon: Icon(Icons.account_balance_outlined),
-                  selectedIcon: Icon(Icons.account_balance_rounded),
-                  label: 'Catalog',
-                ),
-                const NavigationDestination(
-                  icon: Icon(Icons.explore_outlined),
-                  selectedIcon: Icon(Icons.explore_rounded),
-                  label: 'Browse',
-                ),
                 NavigationDestination(
                   icon: Badge(
                     isLabelVisible: nav.depth > 1,
                     label: Text('${nav.depth}'),
-                    child: const Icon(Icons.layers_outlined),
+                    child: const Icon(Icons.account_balance_outlined),
                   ),
-                  selectedIcon: const Icon(Icons.layers_rounded),
-                  label: 'Stack',
+                  selectedIcon: const Icon(Icons.account_balance_rounded),
+                  label: 'Catalog',
                 ),
                 const NavigationDestination(
                   icon: Icon(Icons.person_outline_rounded),
