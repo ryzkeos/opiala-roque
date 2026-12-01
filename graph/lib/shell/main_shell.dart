@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/state/app_state.dart';
+import '../features/home/home_screen.dart';
 import '../features/map/map_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/sellers/sellers_screen.dart';
@@ -11,7 +12,12 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    const pages = <Widget>[MapScreen(), SellersScreen(), ProfileScreen()];
+    const pages = <Widget>[
+      HomeScreen(),
+      MapScreen(),
+      SellersScreen(),
+      ProfileScreen(),
+    ];
     return Scaffold(
       body: IndexedStack(
         key: ValueKey('stack_${state.user?.id}'),
@@ -22,6 +28,11 @@ class MainShell extends StatelessWidget {
         selectedIndex: state.tab_index,
         onDestinationSelected: state.go_to_tab,
         destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Home',
+          ),
           NavigationDestination(
             icon: Icon(Icons.map_outlined),
             selectedIcon: Icon(Icons.map_rounded),
