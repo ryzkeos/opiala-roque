@@ -212,7 +212,8 @@ WHERE id = ? AND ((buyer_id = ? AND buyer_unread > 0) OR (seller_id = ? AND sell
       '''
 SELECT t.id, t.listing_id, t.buyer_id, t.seller_id,
   l.denomination, l.year, l.series, l.price, l.offer, l.front_photo, l.status AS listing_status,
-  ub.full_name AS buyer_name, us.full_name AS seller_name, o.status AS order_status
+  ub.full_name AS buyer_name, us.full_name AS seller_name, o.status AS order_status,
+  ub.avatar AS buyer_avatar, us.avatar AS seller_avatar
 FROM threads t
 JOIN listings l ON l.id = t.listing_id
 JOIN users ub ON ub.id = t.buyer_id
@@ -241,6 +242,8 @@ WHERE t.id = ?
       ),
       order_status: as_order_status(row['order_status']),
       offer: ListingOffer.values.byName(as_text(row['offer'])),
+      buyer_avatar: as_text_or_null(row['buyer_avatar']),
+      seller_avatar: as_text_or_null(row['seller_avatar']),
     );
   }
 
@@ -250,7 +253,7 @@ WHERE t.id = ?
 SELECT t.id, t.listing_id, t.last_message, t.last_at,
   CASE WHEN t.seller_id = ? THEN t.seller_unread ELSE t.buyer_unread END AS unread,
   CASE WHEN t.seller_id = ? THEN 1 ELSE 0 END AS as_seller,
-  u.full_name AS other_name,
+  u.full_name AS other_name, u.avatar AS other_avatar,
   l.denomination, l.year, l.series, l.front_photo, l.status AS listing_status,
   o.status AS order_status
 FROM threads t
@@ -287,6 +290,7 @@ ORDER BY t.last_at DESC
         unread: as_int(row['unread']) > 0,
         tag: tag,
         as_seller: as_int(row['as_seller']) == 1,
+        other_avatar: as_text_or_null(row['other_avatar']),
       );
     }).toList();
   }
@@ -467,7 +471,7 @@ ORDER BY t.last_at DESC
   Future<List<BuyerEntry>> buyers_for_listing(int listing_id) async {
     final rows = await _db.rawQuery(
       '''
-SELECT t.id AS thread_id, u.id AS buyer_id, u.full_name, t.created_at, o.status AS order_status
+SELECT t.id AS thread_id, u.id AS buyer_id, u.full_name, u.avatar, t.created_at, o.status AS order_status
 FROM threads t
 JOIN users u ON u.id = t.buyer_id
 LEFT JOIN orders o ON o.listing_id = t.listing_id AND o.buyer_id = t.buyer_id
@@ -484,6 +488,7 @@ ORDER BY t.created_at DESC
             name: as_text(row['full_name']),
             created_at: as_int(row['created_at']),
             order_status: as_order_status(row['order_status']),
+            avatar: as_text_or_null(row['avatar']),
           ),
         )
         .toList();
@@ -513,7 +518,7 @@ ORDER BY t.created_at DESC
     final rows = await _db.rawQuery('''
 SELECT o.id AS order_id, o.listing_id, o.status, o.created_at,
   l.denomination, l.year, l.series, l.price, l.front_photo,
-  u.full_name AS person_name,
+  u.full_name AS person_name, u.avatar AS person_avatar,
   (SELECT t.id FROM threads t WHERE t.listing_id = o.listing_id AND t.buyer_id = o.buyer_id) AS thread_id
 FROM orders o
 JOIN listings l ON l.id = o.listing_id
@@ -537,6 +542,7 @@ ORDER BY o.created_at DESC
             status: OrderStatus.values.byName(as_text(row['status'])),
             person_name: as_text(row['person_name']),
             created_at: as_int(row['created_at']),
+            person_avatar: as_text_or_null(row['person_avatar']),
           ),
         )
         .toList();

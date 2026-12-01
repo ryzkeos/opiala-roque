@@ -16,10 +16,17 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   Future<String?>? _avatar;
+  String? _avatar_key;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final user = AppScope.of(context).user;
+    final key = user == null || !user.has_avatar
+        ? ''
+        : '${user.id}_${user.avatar}';
+    if (key == _avatar_key) return;
+    _avatar_key = key;
     _avatar = _load_avatar();
   }
 
@@ -28,7 +35,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = state.user;
     if (user == null || !user.has_avatar) return null;
     try {
-      return await state.client.avatar_path(state.token, user.id);
+      return await state.client
+          .avatar_path(state.token, user.id, user.avatar);
     } catch (_) {
       return null;
     }
@@ -171,7 +179,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 22),
           Text(
-            'Peso Queue 0.2.0. Your lines and account stay in Peso Collector.',
+            'Peso Queue 0.2.1. Your lines and account stay in Peso Collector.',
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: scheme.onSurfaceVariant),
