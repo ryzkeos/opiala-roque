@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/widgets/marquee_text.dart';
 import '../../core/data/models.dart';
+import '../../core/storage/photo_store.dart';
 import '../../core/data/place_repository.dart';
 import '../../core/format/format_utils.dart';
 import '../../core/state/app_state.dart';
@@ -57,7 +59,6 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final user = state.user!;
     return Scaffold(
       appBar: AppBar(
@@ -81,28 +82,8 @@ class ProfileScreen extends StatelessWidget {
           28,
         ),
         children: [
-          Row(
-            children: [
-              UserAvatar(name: user.full_name, size: 84),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    MarqueeText(
-                      user.full_name,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 2),
-                    MarqueeText(
-                      user.email,
-                      style: TextStyle(color: scheme.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          _AvatarHeader(
+              user_name: user.full_name, email: user.email, photo: user.avatar),
           const SizedBox(height: 18),
           DataLoader<_ProfileData>(
             load: () => _load(context),
@@ -423,5 +404,175 @@ class PurchaseRow extends StatelessWidget {
       case OrderStatus.cancelled:
         return ChipTone.neutral;
     }
+  }
+}
+
+class _AvatarHeader extends StatefulWidget {
+  const _AvatarHeader({
+    required this.user_name,
+    required this.email,
+    required this.photo,
+  });
+
+  final String user_name;
+  final String email;
+  final String? photo;
+
+  @override
+  State<_AvatarHeader> createState() => _AvatarHeaderState();
+}
+
+class _AvatarHeaderState extends State<_AvatarHeader> {
+  bool _busy = false;
+
+  Future<void> _edit_avatar() async {
+    if (_busy) return;
+    final state = AppScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Take a Photo'),
+              onTap: () => Navigator.of(sheet).pop('camera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from Gallery'),
+              onTap: () => Navigator.of(sheet).pop('gallery'),
+            ),
+            if (widget.photo != null)
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded),
+                title: const Text('Remove Photo'),
+                onTap: () => Navigator.of(sheet).pop('remove'),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      if (action == 'remove') {
+        await state.set_avatar(null);
+      } else {
+        final picked = await ImagePicker().pickImage(
+          source: action == 'camera' ? ImageSource.camera : ImageSource.gallery,
+          maxWidth: 1600,
+          imageQuality: 85,
+        );
+        if (picked == null) return;
+        final name = await PhotoStore.save(picked.path);
+        await state.set_avatar(name);
+      }
+      if (mounted) {
+        messenger.showSnackBar(const SnackBar(content: Text('Photo updated.')));
+      }
+    } catch (_) {
+      if (mounted) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Could not update the photo.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _remove_photo() async {
+    final state = AppScope.read(context);
+    await state.set_avatar(null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final photo = widget.photo;
+    return Center(
+      child: Column(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              UserAvatar(
+                name: widget.user_name,
+                size: 96,
+                photo: photo,
+              ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Tooltip(
+                  message: 'Edit Photo',
+                  child: InkWell(
+                    onTap: _busy ? null : _edit_avatar,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: scheme.primary,
+                        border: Border.all(color: scheme.surface, width: 2),
+                      ),
+                      child: _busy
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.edit_rounded,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          MarqueeText(
+            widget.user_name,
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
+            text_align: TextAlign.center,
+          ),
+          const SizedBox(height: 2),
+          MarqueeText(
+            widget.email,
+            style: TextStyle(color: scheme.onSurfaceVariant),
+            text_align: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          TextButton.icon(
+            onPressed: _busy ? null : _edit_avatar,
+            icon: const Icon(Icons.photo_camera_outlined, size: 18),
+            label: LabelText(photo == null ? 'Upload Photo' : 'Change Photo'),
+          ),
+          if (photo != null)
+            TextButton.icon(
+              onPressed: _busy ? null : _remove_photo,
+              icon: const Icon(Icons.delete_outline_rounded, size: 18),
+              label: const LabelText('Remove Photo'),
+              style: TextButton.styleFrom(foregroundColor: scheme.error),
+            ),
+        ],
+      ),
+    );
   }
 }

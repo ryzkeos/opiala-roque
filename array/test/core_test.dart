@@ -118,7 +118,7 @@ void main() {
       LineRepository.line_block_message,
       'Someone is ahead of you in line. Join the line in Peso Queue.',
     );
-    expect(LineStatus.values.length, 7);
+    expect(LineStatus.values.length, 8);
   });
 
   test('collection counts match filled, listed, sold, rare and slot totals', () {

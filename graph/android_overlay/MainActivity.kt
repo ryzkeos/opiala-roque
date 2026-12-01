@@ -9,6 +9,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONObject
+import java.io.File
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
@@ -43,7 +44,35 @@ class MainActivity : FlutterActivity() {
             }
             "is_installed" -> result.success(is_installed())
             "open_array" -> result.success(open_array())
+            "read_photo" -> {
+                val uri = call.argument<String>("uri") ?: ""
+                worker.execute {
+                    val path = read_photo(uri)
+                    runOnUiThread { result.success(path) }
+                }
+            }
             else -> result.notImplemented()
+        }
+    }
+
+    private fun read_photo(uri: String): String? {
+        val parsed = Uri.parse(uri)
+        val parts = parsed.pathSegments
+        val name = when {
+            parts.size == 3 && parts[0] == "photo" -> "photo_${parts[1]}_${parts[2]}.img"
+            parts.size == 2 && parts[0] == "avatar" -> "avatar_${parts[1]}.img"
+            else -> return null
+        }
+        val dir = File(cacheDir, "photos")
+        dir.mkdirs()
+        val target = File(dir, name)
+        return try {
+            contentResolver.openInputStream(parsed)?.use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            } ?: return null
+            target.absolutePath
+        } catch (error: Exception) {
+            null
         }
     }
 

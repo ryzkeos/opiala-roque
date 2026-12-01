@@ -27,15 +27,20 @@ class AppUser {
     required this.full_name,
     required this.email,
     required this.mobile,
+    this.avatar,
+    this.has_avatar = false,
   });
 
   factory AppUser.from_json(Object? raw) {
     final map = as_map(raw);
+    final avatar = map['avatar'];
     return AppUser(
       id: as_int(map['id']),
       full_name: as_text(map['full_name']),
       email: as_text(map['email']),
       mobile: as_text(map['mobile']),
+      avatar: avatar is String && avatar.isNotEmpty ? avatar : null,
+      has_avatar: map['has_avatar'] == true,
     );
   }
 
@@ -43,6 +48,8 @@ class AppUser {
   final String full_name;
   final String email;
   final String mobile;
+  final String? avatar;
+  final bool has_avatar;
 }
 
 class Item {
@@ -115,8 +122,9 @@ class Item {
 
   bool get is_swap => offer == 'swap';
 
-  String get headline =>
-      year > 0 ? '${title_case(denomination)} - $year' : title_case(denomination);
+  String get headline => year > 0
+      ? '${title_case(denomination)} - $year'
+      : title_case(denomination);
 
   String get status_text => is_active ? 'Listed' : 'Collected';
 
@@ -171,8 +179,9 @@ class Collector {
   final int rare;
   final int member_since;
 
-  double get progress =>
-      total_cells <= 0 ? 0 : (filled_cells / total_cells).clamp(0, 1).toDouble();
+  double get progress => total_cells <= 0
+      ? 0
+      : (filled_cells / total_cells).clamp(0, 1).toDouble();
 }
 
 class SlotSummary {
@@ -208,7 +217,8 @@ class SlotSummary {
 }
 
 class Cell {
-  const Cell({required this.cell_index, required this.label, required this.item});
+  const Cell(
+      {required this.cell_index, required this.label, required this.item});
 
   factory Cell.from_json(Object? raw) {
     final map = as_map(raw);

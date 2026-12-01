@@ -12,19 +12,26 @@ class AppUser {
     required this.full_name,
     required this.email,
     required this.mobile,
+    this.avatar,
+    this.has_avatar = false,
   });
 
   final int id;
   final String full_name;
   final String email;
   final String mobile;
+  final String? avatar;
+  final bool has_avatar;
 
   factory AppUser.from_json(Map<String, dynamic> json) {
+    final avatar = json['avatar'];
     return AppUser(
       id: _as_int(json['id']),
       full_name: _as_text(json['full_name']),
       email: _as_text(json['email']),
       mobile: _as_text(json['mobile']),
+      avatar: avatar is String && avatar.isNotEmpty ? avatar : null,
+      has_avatar: json['has_avatar'] == true,
     );
   }
 }

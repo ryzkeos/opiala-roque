@@ -34,6 +34,12 @@ Open Peso Collector once and sign up or log in. Open Peso Queue and log in with 
 
 ## Version history
 
+### v0.2.0 (2026-12-02)
+
+- Selling tab shows a serve panel: only the first buyer in line, with an optional message and Approve or Reject buttons. Approve confirms the buyer and opens payment, Reject sends a message and moves the line on.
+- Centered profile header matching Peso Collector, with the photo avatar, edit badge and photo upload wired into Peso Collector.
+- Requires Peso Collector 0.7.0.
+
 ### v0.1.0 (2026-12-01)
 
 - Added the first in, first out line per item with the join, leave and turn flow.

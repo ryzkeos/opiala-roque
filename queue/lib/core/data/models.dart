@@ -1,6 +1,7 @@
 int _int(dynamic value) => (value as num).toInt();
 
-int? _int_or_null(dynamic value) => value == null ? null : (value as num).toInt();
+int? _int_or_null(dynamic value) =>
+    value == null ? null : (value as num).toInt();
 
 String _text(dynamic value) => value?.toString() ?? '';
 
@@ -31,19 +32,26 @@ class AppUser {
     required this.full_name,
     required this.email,
     required this.mobile,
+    this.avatar,
+    this.has_avatar = false,
   });
 
   final int id;
   final String full_name;
   final String email;
   final String mobile;
+  final String? avatar;
+  final bool has_avatar;
 
   factory AppUser.from_json(Map<String, dynamic> json) {
+    final avatar = json['avatar'];
     return AppUser(
       id: _int(json['id']),
       full_name: _text(json['full_name']),
       email: _text(json['email']),
       mobile: _text(json['mobile']),
+      avatar: avatar is String && avatar.isNotEmpty ? avatar : null,
+      has_avatar: json['has_avatar'] == true,
     );
   }
 }
@@ -134,7 +142,8 @@ enum EntryStatus {
   done,
   left,
   expired,
-  closed;
+  closed,
+  rejected;
 
   static EntryStatus parse(String value) {
     return EntryStatus.values.firstWhere(
@@ -246,17 +255,27 @@ class OwnerEntry {
     required this.entry,
     required this.person_name,
     required this.position,
+    this.person_avatar,
+    this.has_avatar = false,
+    this.person_id = 0,
   });
 
   final Entry entry;
   final String person_name;
   final int? position;
+  final String? person_avatar;
+  final bool has_avatar;
+  final int person_id;
 
   factory OwnerEntry.from_json(Map<String, dynamic> json) {
+    final avatar = json['person_avatar'];
     return OwnerEntry(
       entry: Entry.from_json(json),
       person_name: _text(json['person_name']),
       position: _int_or_null(json['position']),
+      person_avatar: avatar is String && avatar.isNotEmpty ? avatar : null,
+      has_avatar: json['has_avatar'] == true,
+      person_id: _int_or_null(json['person_id'] ?? json['user_id']) ?? 0,
     );
   }
 }

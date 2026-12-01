@@ -20,12 +20,26 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  Future<String?>? _avatar;
+
   @override
   void initState() {
     super.initState();
+    _avatar = _load_avatar();
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => AppScope.read(context).load_my_place(),
     );
+  }
+
+  Future<String?> _load_avatar() async {
+    final state = AppScope.read(context);
+    final user = state.user;
+    if (user == null || !user.has_avatar) return null;
+    try {
+      return await state.client.avatar_path(state.token ?? '', user.id);
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _confirm_log_out() async {
@@ -88,27 +102,79 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         children: [
           if (user != null)
-            Row(
-              children: [
-                UserAvatar(name: user.full_name, size: 84),
-                const SizedBox(width: 16),
-                Expanded(
+            FutureBuilder<String?>(
+              future: _avatar,
+              builder: (context, snapshot) {
+                final photo = snapshot.data;
+                return Center(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          UserAvatar(
+                            name: user.full_name,
+                            size: 96,
+                            photo: photo,
+                          ),
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: Tooltip(
+                              message: 'Edit Photo',
+                              child: InkWell(
+                                onTap: () => state.client.open_array(),
+                                borderRadius: BorderRadius.circular(999),
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: scheme.primary,
+                                    border: Border.all(
+                                      color: scheme.surface,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.edit_rounded,
+                                    size: 16,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
                       MarqueeText(
                         user.full_name,
-                        style: Theme.of(context).textTheme.titleLarge,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                        text_align: TextAlign.center,
                       ),
                       const SizedBox(height: 2),
                       MarqueeText(
                         user.email,
                         style: TextStyle(color: scheme.onSurfaceVariant),
+                        text_align: TextAlign.center,
+                      ),
+                      const SizedBox(height: 6),
+                      TextButton.icon(
+                        onPressed: () => state.client.open_array(),
+                        icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                        label: LabelText(
+                          user.has_avatar ? 'Change Photo' : 'Upload Photo',
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                );
+              },
             ),
           const SizedBox(height: 18),
           Row(
@@ -139,9 +205,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           AppCard(
             on_tap: _open_place,
             color: place == null ? null : scheme.secondaryContainer,
-            border_color: place == null
-                ? null
-                : AppColors.accent.withAlpha(140),
+            border_color:
+                place == null ? null : AppColors.accent.withAlpha(140),
             child: Row(
               children: [
                 Container(
@@ -180,8 +245,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         place == null
                             ? 'Buyers see it while you have an item for sale.'
                             : (place.label.isEmpty
-                                  ? 'Pinned On The Map'
-                                  : place.label),
+                                ? 'Pinned On The Map'
+                                : place.label),
                         style: TextStyle(
                           fontSize: 12,
                           color: scheme.onSurfaceVariant,
@@ -190,7 +255,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+                Icon(Icons.chevron_right_rounded,
+                    color: scheme.onSurfaceVariant),
               ],
             ),
           ),
@@ -236,7 +302,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 20),
           Text(
-            'Peso Graph 0.2.0. Map data from OpenStreetMap contributors.',
+            'Peso Graph 0.2.1. Map data from OpenStreetMap contributors.',
             textAlign: TextAlign.center,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,

@@ -10,15 +10,16 @@ typedef ArrayTransport = Future<String> Function(String method, String request);
 
 class ProviderArrayClient implements ArrayClient {
   ProviderArrayClient({ArrayTransport? transport})
-    : _transport = transport ?? _channel_transport;
+      : _transport = transport ?? _channel_transport;
 
   static const MethodChannel _channel = MethodChannel('peso_queue/array');
   static const String base_uri = 'content://com.ryzkeos.peso_collector.queue';
-  static const int required_version = 1;
+  static const int required_version = 3;
 
   final ArrayTransport _transport;
 
-  static Future<String> _channel_transport(String method, String request) async {
+  static Future<String> _channel_transport(
+      String method, String request) async {
     try {
       final result = await _channel.invokeMethod<String>('call', {
         'method': method,
@@ -152,7 +153,8 @@ class ProviderArrayClient implements ArrayClient {
     });
     final raw = data['items'];
     return [
-      if (raw is List) for (final item in raw) Item.from_json(_map(item)),
+      if (raw is List)
+        for (final item in raw) Item.from_json(_map(item)),
     ];
   }
 
@@ -163,6 +165,60 @@ class ProviderArrayClient implements ArrayClient {
   }
 
   @override
+  Future<LineInfo> approve_buyer(
+    String token,
+    int item_id,
+    int buyer_id, {
+    String message = '',
+  }) async {
+    final data = await _call('approve_buyer', {
+      'token': token,
+      'item_id': item_id,
+      'buyer_id': buyer_id,
+      'message': message.trim(),
+    });
+    return LineInfo.from_json(_map(data['line'] ?? data));
+  }
+
+  @override
+  Future<LineInfo> reject_buyer(
+    String token,
+    int item_id,
+    int buyer_id, {
+    String message = '',
+  }) async {
+    final data = await _call('reject_buyer', {
+      'token': token,
+      'item_id': item_id,
+      'buyer_id': buyer_id,
+      'message': message.trim(),
+    });
+    return LineInfo.from_json(_map(data['line'] ?? data));
+  }
+
+  @override
+  Future<AppUser> set_avatar(String token, String? avatar) async {
+    final data = await _call('set_avatar', {
+      'token': token,
+      'avatar': avatar ?? '',
+    });
+    return AppUser.from_json(_map(data['user'] ?? data));
+  }
+
+  @override
+  Future<String?> avatar_path(String token, int user_id) async {
+    final uri =
+        '$base_uri/avatar/$user_id?token=${Uri.encodeQueryComponent(token)}';
+    try {
+      return await _channel.invokeMethod<String>('read_photo', {'uri': uri});
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  @override
   Future<LineInfo> join_line(String token, int item_id) async {
     final data = await _call('join_line', {'token': token, 'item_id': item_id});
     return LineInfo.from_json(_map(data['line'] ?? data));
@@ -170,7 +226,8 @@ class ProviderArrayClient implements ArrayClient {
 
   @override
   Future<LineInfo> leave_line(String token, int item_id) async {
-    final data = await _call('leave_line', {'token': token, 'item_id': item_id});
+    final data =
+        await _call('leave_line', {'token': token, 'item_id': item_id});
     return LineInfo.from_json(_map(data['line'] ?? data));
   }
 
@@ -179,7 +236,8 @@ class ProviderArrayClient implements ArrayClient {
     final data = await _call('my_lines', {'token': token});
     final raw = data['entries'];
     return [
-      if (raw is List) for (final entry in raw) MyLine.from_json(_map(entry)),
+      if (raw is List)
+        for (final entry in raw) MyLine.from_json(_map(entry)),
     ];
   }
 
@@ -188,7 +246,8 @@ class ProviderArrayClient implements ArrayClient {
     final data = await _call('owner_lines', {'token': token});
     final raw = data['lines'];
     return [
-      if (raw is List) for (final line in raw) OwnerLine.from_json(_map(line)),
+      if (raw is List)
+        for (final line in raw) OwnerLine.from_json(_map(line)),
     ];
   }
 

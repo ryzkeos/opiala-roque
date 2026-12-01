@@ -38,6 +38,13 @@ The code sits in `lib/core` for the data, the database, the security, the storag
 
 ## Version history
 
+### v0.7.0 (2026-12-02)
+
+- Centered profile header with a photo avatar, an edit badge at the lower right of the circle and a photo upload sheet, rewired into every sister app.
+- New provider APIs for every sister app: `set_avatar`, `approve_buyer`, `reject_buyer` and an `avatar/<user_id>` photo path.
+- FIFO serving is now explicit in Peso Queue: only the first buyer in line can be approved or rejected, each action sends a chat message, and a `rejected` line status was added.
+- The `users` table gains an `avatar` column, database version 5.
+
 ### v0.1 (2026-11-27)
 
 - Added the user interface prototype from the mid fidelity wireframes with the mock data and the apk build workflow.

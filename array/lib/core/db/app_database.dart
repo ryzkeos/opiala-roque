@@ -8,7 +8,7 @@ class AppDatabase {
 
   final Database db;
 
-  static const int _version = 4;
+  static const int _version = 5;
 
   static const String _cell_index =
       "CREATE UNIQUE INDEX idx_listings_cell ON listings(seller_id, slot_index, series_index) WHERE status != 'sold'";
@@ -23,6 +23,7 @@ CREATE TABLE users (
   salt TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   role TEXT,
+  avatar TEXT,
   created_at INTEGER NOT NULL
 )
 ''',
@@ -172,6 +173,11 @@ CREATE TABLE places (
           for (final statement in _place_schema) {
             await db.execute(statement);
           }
+        }
+        if (old_version < 5) {
+          await db.execute(
+            'ALTER TABLE users ADD COLUMN avatar TEXT',
+          );
         }
       },
     );
