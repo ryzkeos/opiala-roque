@@ -12,6 +12,9 @@ The graph data structure is part of the app. Roads from OpenStreetMap become a `
 
 Features:
 
+- home tab with the nearest seller by road, a Find Path button and the three closest sellers
+- local road graph bundled in the app (`assets/roads/local_roads.json`): every seller is ranked by road distance in one Dijkstra run, offline and instant, with the online Overpass roads as the fallback outside the local map
+- sellers tab and profile show road distance and estimated time per seller
 - login and sign up with the Peso Collector account, the same email and password work in both apps
 - map with OpenStreetMap tiles, sellers shown as gold markers with their item count, and your start point
 - start point from the phone location, or by a long press on the map when location is off
@@ -25,6 +28,16 @@ Features:
 - light and dark theme, deep green and gold palette like Peso Collector
 
 The code sits in `lib/core` for the structures, routing, data, state and theme, in `lib/features` for the auth, map, sellers and profile screens, and in `lib/shell` for the bottom navigation. The unit tests are in `test`, the Android setup script is in `scripts` and the Kotlin channel is in `android_overlay`. The plan, the places contract and the task split are in `plan.md`.
+
+## Local Roads
+
+The local road graph comes from one Overpass query, saved in `scripts/local_roads_query.txt` and covering Valenzuela City with a margin. Run it from the repository root, then rebuild the app:
+
+```
+curl -o graph/assets/roads/local_roads.json --data-urlencode data@graph/scripts/local_roads_query.txt https://overpass-api.de/api/interpreter
+```
+
+The file has the same format as the online road download, so the same parser reads both. An empty file turns the local map off and the app uses the online roads.
 
 ## Installation
 
@@ -51,6 +64,10 @@ To build it yourself: install Flutter 3.27, run `bash scripts/setup_android.sh` 
 - Map data from OpenStreetMap contributors, roads through the Overpass API
 
 ## Version history
+
+### v0.3.0 (2026-12-02)
+
+- Added the home tab, the local road graph with road ranking of sellers, and a profile page that follows the Peso Collector profile with a settings screen.
 
 ### v0.2.2 (2026-12-02)
 
