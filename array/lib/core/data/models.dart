@@ -1,4 +1,5 @@
 import '../format/format_utils.dart';
+import 'slots.dart';
 
 enum ListingStatus { collected, active, sold }
 
@@ -352,6 +353,89 @@ class LineEntry {
       joined_at: as_int(map['joined_at']),
       turn_at: map['turn_at'] == null ? null : as_int(map['turn_at']),
       turn_until: map['turn_until'] == null ? null : as_int(map['turn_until']),
+    );
+  }
+}
+
+class SlotCount {
+  const SlotCount({
+    required this.slot_index,
+    required this.denomination,
+    required this.cell_count,
+    required this.filled,
+    required this.listed,
+  });
+
+  final int slot_index;
+  final String denomination;
+  final int cell_count;
+  final int filled;
+  final int listed;
+}
+
+class CollectionCounts {
+  const CollectionCounts({
+    required this.filled_cells,
+    required this.total_cells,
+    required this.collected,
+    required this.listed,
+    required this.sold,
+    required this.rare,
+    required this.slots,
+  });
+
+  final int filled_cells;
+  final int total_cells;
+  final int collected;
+  final int listed;
+  final int sold;
+  final int rare;
+  final List<SlotCount> slots;
+
+  factory CollectionCounts.from_listings(List<Listing> listings) {
+    final filled_per_slot = List<int>.filled(Slots.all.length, 0);
+    final listed_per_slot = List<int>.filled(Slots.all.length, 0);
+    var filled_cells = 0;
+    var collected = 0;
+    var listed = 0;
+    var sold = 0;
+    var rare = 0;
+    for (final item in listings) {
+      if (item.status == ListingStatus.sold) {
+        sold++;
+        continue;
+      }
+      filled_cells++;
+      if (item.is_rare) rare++;
+      if (item.status == ListingStatus.active) {
+        listed++;
+      } else {
+        collected++;
+      }
+      if (item.slot_index >= 0 && item.slot_index < Slots.all.length) {
+        filled_per_slot[item.slot_index]++;
+        if (item.status == ListingStatus.active) {
+          listed_per_slot[item.slot_index]++;
+        }
+      }
+    }
+    return CollectionCounts(
+      filled_cells: filled_cells,
+      total_cells: Slots.total_cells,
+      collected: collected,
+      listed: listed,
+      sold: sold,
+      rare: rare,
+      slots: [
+        for (final slot in Slots.all)
+          SlotCount(
+            slot_index: slot.index,
+            denomination: slot.label,
+            cell_count: slot.cell_count,
+            filled: filled_per_slot[slot.index],
+            listed: listed_per_slot[slot.index],
+          ),
+      ],
     );
   }
 }

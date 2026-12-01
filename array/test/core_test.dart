@@ -120,4 +120,62 @@ void main() {
     );
     expect(LineStatus.values.length, 7);
   });
+
+  test('collection counts match filled, listed, sold, rare and slot totals', () {
+    Listing item({
+      required int id,
+      required int slot_index,
+      required ListingStatus status,
+      bool is_rare = false,
+    }) {
+      return Listing(
+        id: id,
+        seller_id: 1,
+        seller_name: 'Juan Dela Cruz',
+        seller_sales: 1,
+        denomination: Slots.all[slot_index].label,
+        slot_index: slot_index,
+        series_index: 0,
+        year: 2020,
+        series: 'New Generation',
+        condition: 'Uncirculated',
+        price: status == ListingStatus.collected ? 0 : 1000,
+        offer: ListingOffer.sale,
+        serial: '',
+        notes: '',
+        is_rare: is_rare,
+        status: status,
+        views: 0,
+        saved_count: 0,
+        buyer_count: 0,
+        front_photo: null,
+        back_photo: null,
+        reserved_by: null,
+      );
+    }
+
+    final counts = CollectionCounts.from_listings([
+      item(id: 1, slot_index: 1, status: ListingStatus.collected, is_rare: true),
+      item(id: 2, slot_index: 1, status: ListingStatus.active),
+      item(id: 3, slot_index: 10, status: ListingStatus.active, is_rare: true),
+      item(id: 4, slot_index: 1, status: ListingStatus.sold, is_rare: true),
+    ]);
+
+    expect(counts.total_cells, 84);
+    expect(counts.filled_cells, 3);
+    expect(counts.collected, 1);
+    expect(counts.listed, 2);
+    expect(counts.sold, 1);
+    expect(counts.rare, 2);
+    expect(counts.slots.length, 12);
+    expect(counts.slots[1].denomination, 'PHP 500');
+    expect(counts.slots[1].cell_count, 6);
+    expect(counts.slots[1].filled, 2);
+    expect(counts.slots[1].listed, 1);
+    expect(counts.slots[10].denomination, 'Commemorative');
+    expect(counts.slots[10].cell_count, 12);
+    expect(counts.slots[10].filled, 1);
+    expect(counts.slots[10].listed, 1);
+    expect(counts.slots[0].filled, 0);
+  });
 }
