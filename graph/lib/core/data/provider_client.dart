@@ -150,6 +150,14 @@ class ProviderClient {
         .toList();
   }
 
+  Future<SellerPlace> seller_place(String token, int owner_id) async {
+    final data = await call(places_authority, 'seller_place', {
+      'token': token,
+      'owner_id': owner_id,
+    });
+    return SellerPlace.from_json(data['place'] as Map<String, dynamic>);
+  }
+
   Future<List<PlaceItem>> place_items(String token, int owner_id) async {
     final data = await call(places_authority, 'place_items', {
       'token': token,
