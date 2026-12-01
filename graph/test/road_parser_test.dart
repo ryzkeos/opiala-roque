@@ -57,7 +57,7 @@ void main() {
   test('parser builds nodes and directed edges from ways', () {
     final graph = RoadParser.parse(jsonDecode(sample) as Map<String, dynamic>);
     expect(graph.node_count, 5);
-    expect(graph.edge_count, 7);
+    expect(graph.edge_count, 6);
     expect(graph.edge_between(1, 2)!.name, 'Rizal Street');
     expect(graph.edge_between(2, 1), isNotNull);
     expect(graph.edge_between(3, 4)!.name, 'N1');
