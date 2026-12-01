@@ -94,6 +94,7 @@ class _OwnerCardState extends State<_OwnerCard> {
       .toList();
 
   OwnerEntry? get _front {
+    if (widget.line.reserved_name != null) return null;
     final live = _live;
     if (live.isEmpty) return null;
     final turn = live.where((e) => e.entry.status == EntryStatus.turn);
@@ -140,6 +141,7 @@ class _OwnerCardState extends State<_OwnerCard> {
     final front = _front;
     final live = _live;
     final availed = _availed;
+    final reserved_name = widget.line.reserved_name;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,6 +172,16 @@ class _OwnerCardState extends State<_OwnerCard> {
                   TextStyle(fontWeight: FontWeight.w900, color: scheme.primary),
             ),
           ),
+          if (reserved_name != null) ...[
+            const SizedBox(height: 10),
+            LabelText(
+              'Reserved For ${short_name(reserved_name)}',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: scheme.primary,
+              ),
+            ),
+          ],
           if (front != null) ...[
             const SizedBox(height: 10),
             Container(
