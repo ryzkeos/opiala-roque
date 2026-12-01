@@ -1,7 +1,7 @@
 name: peso_graph
 description: find the nearest road path to a peso collector seller.
 publish_to: none
-version: 0.2.2+4
+version: 0.3.0+5
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -22,3 +22,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/roads/
