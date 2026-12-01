@@ -731,7 +731,7 @@ class QueueProvider : ContentProvider() {
         values.put("last_at", stamp)
         values.put("buyer_unread", 0)
         values.put("seller_unread", 0)
-        return db.insert("threads", null, values)
+        return db.insertOrThrow("threads", null, values)
     }
 
     private fun add_system_message(db: SQLiteDatabase, thread_id: Long, sender_id: Long, body: String) {
@@ -742,7 +742,7 @@ class QueueProvider : ContentProvider() {
         values.put("body", body)
         values.putNull("photo")
         values.put("created_at", stamp)
-        db.insert("messages", null, values)
+        db.insertOrThrow("messages", null, values)
         val buyer_id = scalar(db, "SELECT buyer_id FROM threads WHERE id = ?", thread_id)
         val unread_column = if (sender_id == buyer_id) "seller_unread" else "buyer_unread"
         db.execSQL(
@@ -806,7 +806,7 @@ class QueueProvider : ContentProvider() {
                 values.put("status", "pending")
                 values.put("created_at", stamp)
                 values.put("updated_at", stamp)
-                db.insert("orders", null, values)
+                db.insertOrThrow("orders", null, values)
             } else if (order.second == "cancelled") {
                 db.execSQL(
                     "UPDATE orders SET status = 'pending', updated_at = ? WHERE id = ?",
