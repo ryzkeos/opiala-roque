@@ -126,6 +126,53 @@ class RoutePlanner {
     return results;
   }
 
+  static List<RouteResult> alternatives(
+    RoadGraph graph,
+    LatLng from,
+    RouteTarget target, {
+    int count = 3,
+  }) {
+    final source = graph.nearest(from.latitude, from.longitude, need_out: true);
+    final end = graph.nearest(target.lat, target.lng, need_in: true);
+    if (source == null || end == null) return const [];
+    final used = <(int, int), int>{};
+    final accepted = <Set<(int, int)>>[];
+    final seen = <String>{};
+    final found = <RouteResult>[];
+    for (var attempt = 0; attempt < count * 3 && found.length < count; attempt++) {
+      final paths = ShortestPaths.run(
+        graph,
+        source.id,
+        targets: {end.id},
+        weight: (a, edge) =>
+            (edge.meters * math.pow(1.5, used[(a, edge.to)] ?? 0)).toDouble(),
+      );
+      final ids = paths.path_to(end.id);
+      if (ids == null) break;
+      final keys = <(int, int)>{};
+      var road = 0.0;
+      for (var i = 1; i < ids.length; i++) {
+        final key = (ids[i - 1], ids[i]);
+        keys.add(key);
+        used[key] = (used[key] ?? 0) + 1;
+        road += graph.edge_between(ids[i - 1], ids[i])?.meters ?? 0;
+      }
+      if (!seen.add(ids.join(','))) continue;
+      final total = road + source.meters + end.meters;
+      if (found.isNotEmpty && total > found.first.meters * 1.5) continue;
+      final overlaps = accepted.any(
+        (other) =>
+            keys.isNotEmpty &&
+            keys.where(other.contains).length / keys.length > 0.9,
+      );
+      if (overlaps) continue;
+      accepted.add(keys);
+      found.add(_build(graph, from, target, ids, total));
+    }
+    found.sort((a, b) => a.meters.compareTo(b.meters));
+    return found;
+  }
+
   static RouteResult? solve(
     RoadGraph graph,
     LatLng from,
@@ -133,6 +180,28 @@ class RoutePlanner {
   ) {
     final ranked = rank(graph, from, targets);
     return ranked.isEmpty ? null : ranked.first;
+  }
+
+  Future<List<RouteResult>> plan_options(
+    LatLng from,
+    List<RouteTarget> targets,
+  ) async {
+    final local = await LocalRoads.graph();
+    if (local != null) {
+      final ranked = rank(
+        local,
+        from,
+        targets,
+        max_snap_m: LocalRoads.snap_limit_m,
+      );
+      if (ranked.isNotEmpty) {
+        final best = ranked.first;
+        final target = targets.firstWhere((t) => t.owner_id == best.owner_id);
+        final options = alternatives(local, from, target);
+        return options.isEmpty ? [best] : options;
+      }
+    }
+    return [await plan(from, targets)];
   }
 
   Future<RouteResult> plan(LatLng from, List<RouteTarget> targets) async {
