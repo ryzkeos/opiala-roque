@@ -135,6 +135,7 @@ class QueueProvider : ContentProvider() {
                 "join_line" -> join_line(db, request)
                 "leave_line" -> leave_line(db, request)
                 "my_lines" -> my_lines(db, request)
+                "owner_lines" -> owner_lines(db, request)
                 else -> throw ApiError("bad_request", "That request is not supported.")
             }
         } finally {
@@ -654,6 +655,41 @@ class QueueProvider : ContentProvider() {
             entries.put(rows[i].put("item", item))
         }
         return JSONObject().put("entries", entries)
+    }
+
+    private fun owner_lines(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val user_id = authorize(db, text(request, "token"), true)
+        advance_all(db)
+        val ids = ArrayList<Long>()
+        db.rawQuery(
+            "SELECT id FROM listings WHERE seller_id = ? AND status = 'active' ORDER BY created_at DESC, id DESC LIMIT 100",
+            arrayOf(user_id.toString()),
+        ).use { while (it.moveToNext()) ids.add(it.getLong(0)) }
+        val lines = JSONArray()
+        for (id in ids) {
+            val item = load_item(db, id) ?: continue
+            item.remove("status")
+            val entries = JSONArray()
+            db.rawQuery(
+                "SELECT e.seq, e.listing_id, e.status, e.joined_at, e.turn_at, e.turn_until, u.full_name AS person_name FROM line_entries e JOIN users u ON u.id = e.user_id WHERE e.listing_id = ? AND e.status IN ('waiting', 'turn', 'availed') ORDER BY e.seq ASC",
+                arrayOf(id.toString()),
+            ).use {
+                while (it.moveToNext()) {
+                    val entry = entry_json(it).put("person_name", it.getString(it.getColumnIndexOrThrow("person_name")))
+                    entry.put(
+                        "position",
+                        if (entry.getString("status") == "availed") {
+                            JSONObject.NULL
+                        } else {
+                            position_of(db, id, entry.getLong("id"))
+                        },
+                    )
+                    entries.put(entry)
+                }
+            }
+            lines.put(JSONObject().put("item", item).put("entries", entries))
+        }
+        return JSONObject().put("lines", lines)
     }
 
     companion object {
