@@ -24,6 +24,9 @@ class LineRepository {
   static const String line_block_message =
       'Someone is ahead of you in line. Join the line in Peso Queue.';
 
+  static const String rejected_message =
+      'The seller did not approve your turn. Try again after 24 hours.';
+
   static Future<void> advance(DatabaseExecutor db, int listing_id) async {
     if (db is Database) {
       await db.transaction((txn) => _advance(txn, listing_id));
@@ -100,6 +103,17 @@ class LineRepository {
     int user_id,
   ) async {
     await advance(db, listing_id);
+    final since =
+        DateTime.now().millisecondsSinceEpoch - turn_hours * 3600 * 1000;
+    final rejected = await db.query(
+      'line_entries',
+      columns: ['seq'],
+      where:
+          "listing_id = ? AND user_id = ? AND status = 'rejected' AND updated_at > ?",
+      whereArgs: [listing_id, user_id, since],
+      limit: 1,
+    );
+    if (rejected.isNotEmpty) return rejected_message;
     final live = await db.query(
       'line_entries',
       where: "listing_id = ? AND status IN ('waiting', 'turn')",
