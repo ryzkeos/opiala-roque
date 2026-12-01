@@ -124,6 +124,7 @@ The manifest declares `<queries>` for the package and both authorities, and the 
 - Snapping: the buyer and each seller attach to the nearest graph node. The straight distance to that node is added to the path length.
 - Search: Dijkstra from the buyer node over a binary min heap. It stops when every target node is settled. The nearest seller is the target with the smallest road distance.
 - Corridor: for a target at straight distance `d`, the radius is `0.4 * d` between 1000 and 4000 meters. The query is a union of one `around` per target. One retry with double the radius when no target is reachable.
+- Local graph: `assets/roads/local_roads.json` is parsed once and tried first. Buyer and sellers must snap within 800 meters of a node, otherwise the online corridor query runs.
 - Estimate: distance divided by 25 km/h, shown as "Est." and rounded up to the minute.
 
 ## Track D tasks
@@ -160,3 +161,4 @@ Needs Peso Collector with D1 merged and opened once, and Peso Graph, on one phon
 - 2026-12-01 D1 database version 4 with places, PlacesProvider.kt and the second provider in the setup script (278b2a2)
 - 2026-12-01 D2 to D8 app project, structures, routing, provider client, auth, map, sellers and profile screens
 - 2026-12-01 D9 unit tests and README, pull request next
+- 2026-12-02 D10 local road graph asset with road ranking of every seller, home tab, profile page aligned with array, settings screen
