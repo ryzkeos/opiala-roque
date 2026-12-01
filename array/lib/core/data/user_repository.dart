@@ -147,6 +147,7 @@ class UserRepository {
       where: 'id = ?',
       whereArgs: [id],
     );
+    await _db.delete('sessions', where: 'user_id = ?', whereArgs: [id]);
   }
 
   String _digits(String value) {
