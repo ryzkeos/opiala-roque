@@ -31,7 +31,7 @@ The code sits in `lib/core` for the data, the database, the security, the storag
 
 - Author: ryzkeos
 - Published: November 28, 2026
-- Updated: November 29, 2026
+- Updated: December 1, 2026
 - Part of the Arkeos ecosystem
 - Built with: Flutter, Dart, Android, SQLite
 
@@ -88,4 +88,11 @@ The code sits in `lib/core` for the data, the database, the security, the storag
 - Availing an item with a line is blocked until it is your turn. The cancel and sale flows move the line along.
 - The item screen shows how many people are in line and who is next.
 - The database moves to version 3 with the line, session and sign-in attempt tables.
+
+### v0.6.0 (2026-12-01)
+
+- Upgraded the queue content provider to contract version 2 for Peso Stack: added `list_collectors`, `get_collection`, `get_slot`, `total` and `owner_id` filtering on `list_items`, `status` and `cell_index` on items, and read-only `get_item` and photo access for collected items.
+- Added `owner_lines` on the queue content provider so Peso Queue sellers can see everyone lined up per active item.
+- Integrated `PlacesProvider` and database version 4 (`places` table) so Peso Graph can read and store seller meeting points.
+- Added `CollectionCounts` and `SlotCount` models with unit tests for collection counts.
 

@@ -294,7 +294,7 @@ Branch: `queue` for A0 to A7, `array_v2` for A8. Version after A7: 0.5.0, after 
 | A5 | Setup script copies the overlay and adds the `<provider>` to the manifest, keeps the app label | `array/scripts/setup_android.sh` | A4 | done |
 | A6 | Owner view: the item screen shows the line length and who is at the front. Reload data when the app returns to the foreground | `array/lib/features/listing/my_listing_screen.dart`, `array/lib/features/listing/item_details_screen.dart`, `array/lib/app.dart` | A2 | done |
 | A7 | Unit tests for the model and the pure parts, version 0.5.0, `array/README.md` entry | `array/test/**`, `array/pubspec.yaml`, `array/README.md` | A3, A5 | done |
-| A8 | Contract v2 for Peso Stack, on the branch `array_v2`: `list_collectors`, `get_collection`, `get_slot`, `total` and `owner_id` on `list_items`, `status` and `cell_index` on `Item`, photos for collected items, `ping` version 2, a Dart unit test of the collection counts, version 0.6.0 | `array/android_overlay/QueueProvider.kt`, `array/test/**`, `array/pubspec.yaml`, `array/README.md` | A4 | todo |
+| A8 | Contract v2 for Peso Stack, on the branch `array_v2`: `list_collectors`, `get_collection`, `get_slot`, `total` and `owner_id` on `list_items`, `status` and `cell_index` on `Item`, photos for collected items, `ping` version 2, a Dart unit test of the collection counts, version 0.6.0 | `array/android_overlay/QueueProvider.kt`, `array/test/**`, `array/pubspec.yaml`, `array/README.md` | A4 | done |
 
 A4 notes:
 
@@ -384,10 +384,10 @@ Notes:
 
 Add one line per request: date, who asks, which file and what change, then the owner marks it done.
 
-- 2026-12-01 Track C asks Track A (A8, branch `array_v2`): implement Contract v2 in `array/android_overlay/QueueProvider.kt`: the methods `list_collectors`, `get_collection`, `get_slot`, the `total` and `owner_id` on `list_items`, the `status` and `cell_index` on `Item`, photos for `collected` items, `ping` returning version 2. Add a Dart unit test for the collection counts. Status: todo
-- 2026-12-01 Track C asks Track A (A8): make `get_item` also return `collected` items, so an item frame can load by id. Peso Stack falls back to the cells of `get_slot` until then. Status: todo
+- 2026-12-01 Track C asks Track A (A8, branch `array_v2`): implement Contract v2 in `array/android_overlay/QueueProvider.kt`: the methods `list_collectors`, `get_collection`, `get_slot`, the `total` and `owner_id` on `list_items`, the `status` and `cell_index` on `Item`, photos for `collected` items, `ping` returning version 2. Add a Dart unit test for the collection counts. Status: done
+- 2026-12-01 Track C asks Track A (A8): make `get_item` also return `collected` items, so an item frame can load by id. Peso Stack falls back to the cells of `get_slot` until then. Status: done
 - 2026-12-01 Track C asks Track B (B9): add the Peso Stack rows to the root `README.md` and `INSTALLATION.md`, in the same format as the queue rows. Status: done
-- 2026-12-01 Track D (graph, plan in `graph/plan.md`) tells Track A: Track D adds the new file `array/android_overlay/PlacesProvider.kt`, the places table (database version 4) in `array/lib/core/db/app_database.dart` and the second `<provider>` line in `array/scripts/setup_android.sh`. `QueueProvider.kt` is not touched. Track A: when merging, add the Peso Graph line to the array README and bump the version. Status: todo
+- 2026-12-01 Track D (graph, plan in `graph/plan.md`) tells Track A: Track D adds the new file `array/android_overlay/PlacesProvider.kt`, the places table (database version 4) in `array/lib/core/db/app_database.dart` and the second `<provider>` line in `array/scripts/setup_android.sh`. `QueueProvider.kt` is not touched. Track A: when merging, add the Peso Graph line to the array README and bump the version. Status: done
 
 ## Log
 
@@ -414,3 +414,4 @@ Each track appends one line per finished task: date, task ID, short note, commit
 - 2026-12-01 plan: Track D added for the Peso Graph app, its own plan is in graph/plan.md
 - 2026-12-01 B0 to B9 queue app finished: provider client, state, auth, market, item, lines, selling, profile, shell, tests, readme. The fake client was removed. Added `owner_lines` to `QueueProvider.kt` (additive, ping stays 1). Rows for queue, stack and graph added to the root README and INSTALLATION. Phone checkpoint not run yet, notes in finished.md
 - 2026-12-01 Track C request to Track B (stack rows in the root README and INSTALLATION) done
+- 2026-12-01 A8 Contract v2 implemented in `QueueProvider.kt` (`ping` v2, `list_collectors`, `get_collection`, `get_slot`, `total` and `owner_id` on `list_items`, `status` and `cell_index` on items, `get_item` and photos for collected items), `CollectionCounts` unit test added, `array` bumped to 0.6.0 with README updated for queue, stack and graph
