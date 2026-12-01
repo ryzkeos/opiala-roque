@@ -385,6 +385,7 @@ Add one line per request: date, who asks, which file and what change, then the o
 
 - 2026-12-01 Track C asks Track A (A8, branch `array_v2`): implement Contract v2 in `array/android_overlay/QueueProvider.kt`: the methods `list_collectors`, `get_collection`, `get_slot`, the `total` and `owner_id` on `list_items`, the `status` and `cell_index` on `Item`, photos for `collected` items, `ping` returning version 2. Add a Dart unit test for the collection counts. Status: todo
 - 2026-12-01 Track C asks Track B (B9): add the Peso Stack rows to the root `README.md` and `INSTALLATION.md`, in the same format as the queue rows. Status: todo
+- 2026-12-01 Track D (graph, plan in `graph/plan.md`) tells Track A: Track D adds the new file `array/android_overlay/PlacesProvider.kt`, the places table (database version 4) in `array/lib/core/db/app_database.dart` and the second `<provider>` line in `array/scripts/setup_android.sh`. `QueueProvider.kt` is not touched. Track A: when merging, add the Peso Graph line to the array README and bump the version. Status: todo
 
 ## Log
 
@@ -398,3 +399,4 @@ Each track appends one line per finished task: date, task ID, short note, commit
 - 2026-12-01 A6 owner item view shows the line, data reloads on app resume (cc90e3b)
 - 2026-12-01 A7 tests, version 0.5.0, array README entry
 - 2026-12-01 plan: Track C added for the Peso Stack app, with Contract v2 for collections and the change requests to Tracks A and B
+- 2026-12-01 plan: Track D added for the Peso Graph app, its own plan is in graph/plan.md
