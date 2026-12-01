@@ -109,7 +109,7 @@ Channel name: `peso_graph/array`, implemented in the `MainActivity` of the app.
 
 | Method | Arguments | Result |
 | --- | --- | --- |
-| `call` | `authority`, `method`, `request` (JSON string) | the `response` JSON string, or an error response with code `array_not_ready` when the provider cannot be reached |
+| `call` | `authority`, `method`, `request` (JSON string) | the `response` JSON string. An error response with code `array_not_ready` when the provider cannot be reached, or `array_outdated` when the authority is unknown (an old Peso Collector) |
 | `is_installed` | none | bool, true when Peso Collector is installed |
 | `open_array` | none | bool, true when Peso Collector was launched |
 
@@ -129,15 +129,15 @@ The manifest declares `<queries>` for the package and both authorities, and the 
 | ID | Task | Files | Needs | Status |
 | --- | --- | --- | --- | --- |
 | D0 | Plan, ownership and the change request | `graph/plan.md`, `plan.md` | none | done |
-| D1 | Array side: database version 4 with the places table, `PlacesProvider.kt` with every G1 method, the second provider in the setup script | `array/lib/core/db/app_database.dart`, `array/android_overlay/PlacesProvider.kt`, `array/scripts/setup_android.sh` | D0 | todo |
-| D2 | Project: `pubspec.yaml`, `analysis_options.yaml`, `scripts/setup_android.sh` (label Peso Graph, permissions, queries, overlay), `MainActivity.kt` with the channel, CI workflow | `graph/pubspec.yaml`, `graph/scripts/**`, `graph/android_overlay/**`, `.github/workflows/graph_build_apk.yml` | D0 | todo |
-| D3 | Theme, shared widgets and format helpers copied from array, plus `FitButton` | `graph/lib/core/theme/**`, `graph/lib/core/widgets/**`, `graph/lib/core/format/**` | D2 | todo |
-| D4 | Graph structures with unit tests: `MinHeap`, `RoadGraph`, `ShortestPaths` | `graph/lib/core/structures/**`, `graph/test/**` | D2 | todo |
-| D5 | Routing: Overpass client, parser, route planner with corridor, snapping, nearest target. Unit tests for the parser and the planner math | `graph/lib/core/routing/**`, `graph/lib/core/geo/**`, `graph/test/**` | D4 | todo |
-| D6 | Provider client, models, app state, location service, login, sign up, not installed and update screens | `graph/lib/core/data/**`, `graph/lib/core/state/**`, `graph/lib/core/location/**`, `graph/lib/features/auth/**`, `graph/lib/app.dart`, `graph/lib/main.dart` | D3, D1 | todo |
-| D7 | Map tab: tiles, markers, nearest and per seller routes, route card, seller sheet | `graph/lib/features/map/**`, `graph/lib/shell/**` | D5, D6 | todo |
-| D8 | Sellers tab, Profile tab with the meeting point picker, theme and log out | `graph/lib/features/sellers/**`, `graph/lib/features/profile/**` | D7 | todo |
-| D9 | README in the repo format, tests, pull request to `develop` | `graph/README.md`, `graph/test/**` | D8 | todo |
+| D1 | Array side: database version 4 with the places table, `PlacesProvider.kt` with every G1 method, the second provider in the setup script | `array/lib/core/db/app_database.dart`, `array/android_overlay/PlacesProvider.kt`, `array/scripts/setup_android.sh` | D0 | done |
+| D2 | Project: `pubspec.yaml`, `analysis_options.yaml`, `scripts/setup_android.sh` (label Peso Graph, permissions, queries, overlay), `MainActivity.kt` with the channel, CI workflow | `graph/pubspec.yaml`, `graph/scripts/**`, `graph/android_overlay/**`, `.github/workflows/graph_build_apk.yml` | D0 | done |
+| D3 | Theme, shared widgets and format helpers copied from array, plus `FitButton` | `graph/lib/core/theme/**`, `graph/lib/core/widgets/**`, `graph/lib/core/format/**` | D2 | done |
+| D4 | Graph structures with unit tests: `MinHeap`, `RoadGraph`, `ShortestPaths` | `graph/lib/core/structures/**`, `graph/test/**` | D2 | done |
+| D5 | Routing: Overpass client, parser, route planner with corridor, snapping, nearest target. Unit tests for the parser and the planner math | `graph/lib/core/routing/**`, `graph/lib/core/geo/**`, `graph/test/**` | D4 | done |
+| D6 | Provider client, models, app state, location service, login, sign up, not installed and update screens | `graph/lib/core/data/**`, `graph/lib/core/state/**`, `graph/lib/core/location/**`, `graph/lib/features/auth/**`, `graph/lib/app.dart`, `graph/lib/main.dart` | D3, D1 | done |
+| D7 | Map tab: tiles, markers, nearest and per seller routes, route card, seller sheet | `graph/lib/features/map/**`, `graph/lib/shell/**` | D5, D6 | done |
+| D8 | Sellers tab, Profile tab with the meeting point picker, theme and log out | `graph/lib/features/sellers/**`, `graph/lib/features/profile/**` | D7 | done |
+| D9 | README in the repo format, tests, pull request to `develop` | `graph/README.md`, `graph/test/**` | D8 | done |
 
 ## Integration checkpoint
 
@@ -155,3 +155,6 @@ Needs Peso Collector with D1 merged and opened once, and Peso Graph, on one phon
 ## Log
 
 - 2026-12-01 D0 plan written, places provider chosen so Track A files stay untouched
+- 2026-12-01 D1 database version 4 with places, PlacesProvider.kt and the second provider in the setup script (278b2a2)
+- 2026-12-01 D2 to D8 app project, structures, routing, provider client, auth, map, sellers and profile screens
+- 2026-12-01 D9 unit tests and README, pull request next
