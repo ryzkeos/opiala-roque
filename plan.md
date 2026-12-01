@@ -386,6 +386,7 @@ Add one line per request: date, who asks, which file and what change, then the o
 - 2026-12-01 Track C asks Track A (A8, branch `array_v2`): implement Contract v2 in `array/android_overlay/QueueProvider.kt`: the methods `list_collectors`, `get_collection`, `get_slot`, the `total` and `owner_id` on `list_items`, the `status` and `cell_index` on `Item`, photos for `collected` items, `ping` returning version 2. Add a Dart unit test for the collection counts. Status: todo
 - 2026-12-01 Track C asks Track A (A8): make `get_item` also return `collected` items, so an item frame can load by id. Peso Stack falls back to the cells of `get_slot` until then. Status: todo
 - 2026-12-01 Track C asks Track B (B9): add the Peso Stack rows to the root `README.md` and `INSTALLATION.md`, in the same format as the queue rows. Status: todo
+- 2026-12-01 Track D (graph, plan in `graph/plan.md`) tells Track A: Track D adds the new file `array/android_overlay/PlacesProvider.kt`, the places table (database version 4) in `array/lib/core/db/app_database.dart` and the second `<provider>` line in `array/scripts/setup_android.sh`. `QueueProvider.kt` is not touched. Track A: when merging, add the Peso Graph line to the array README and bump the version. Status: todo
 
 ## Log
 
@@ -409,3 +410,4 @@ Each track appends one line per finished task: date, task ID, short note, commit
 - 2026-12-01 C7 stack navigator, shell and system back (e1c20ba, b7817e9)
 - 2026-12-01 C8 collectors, collector, slot and item screens with loading, empty and error states (e1c20ba)
 - 2026-12-01 C9 stack tab, recently viewed, profile, readme and tests. Provider checkpoint still waits for A8 and a phone test (b1daa7a)
+- 2026-12-01 plan: Track D added for the Peso Graph app, its own plan is in graph/plan.md
