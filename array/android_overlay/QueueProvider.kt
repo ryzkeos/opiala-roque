@@ -638,6 +638,16 @@ class QueueProvider : ContentProvider() {
                 user_id,
             )
             if (live > 0) throw ApiError("already_in_line", "You are already in line for this item.")
+            val rejected = scalar(
+                db,
+                "SELECT COUNT(*) FROM line_entries WHERE listing_id = ? AND user_id = ? AND status = 'rejected' AND updated_at > ?",
+                item_id,
+                user_id,
+                now() - TURN_MILLIS,
+            )
+            if (rejected > 0) {
+                throw ApiError("item_unavailable", "The seller did not approve your turn. Try again after 24 hours.")
+            }
             val block = avail_block(db, user_id, item)
             if (block != null) throw ApiError("item_unavailable", block)
             val stamp = now()
