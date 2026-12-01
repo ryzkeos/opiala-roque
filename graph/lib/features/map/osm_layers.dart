@@ -21,9 +21,29 @@ class OsmAttribution extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SimpleAttributionWidget(
-      source: Text('OpenStreetMap contributors'),
+    final scheme = Theme.of(context).colorScheme;
+    return Align(
       alignment: Alignment.bottomLeft,
+      child: IgnorePointer(
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: scheme.surface.withAlpha(210),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Text(
+                '© OpenStreetMap',
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

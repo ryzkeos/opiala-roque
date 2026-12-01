@@ -85,67 +85,99 @@ class _SellersScreenState extends State<SellersScreen> {
         ],
       );
     } else {
-      body = ListView.separated(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.page_padding,
-          4,
-          AppTheme.page_padding,
-          24,
-        ),
-        itemCount: sellers.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          final seller = sellers[index];
-          final straight = _straight(state, seller);
-          return AppCard(
-            on_tap: () => _open(state, seller),
+      body = Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.page_padding,
+              0,
+              AppTheme.page_padding,
+              10,
+            ),
             child: Row(
               children: [
-                UserAvatar(name: seller.owner_name),
-                const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      MarqueeText(
-                        seller.owner_name,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      LabelText(
-                        seller.place_text,
-                        style: TextStyle(color: scheme.onSurfaceVariant),
-                      ),
-                    ],
+                  child: LabelText(
+                    '${sellers.length} ${sellers.length == 1 ? 'Seller' : 'Sellers'}',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    StatusChip(
-                      label: '${seller.item_count} Items',
-                      tone: ChipTone.accent,
-                    ),
-                    if (straight != null) ...[
-                      const SizedBox(height: 4),
-                      LabelText(
-                        format_distance(straight),
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.primary,
-                        ),
-                      ),
-                    ],
-                  ],
+                LabelText(
+                  'Nearest First',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
-          );
-        },
+          ),
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.page_padding,
+                0,
+                AppTheme.page_padding,
+                24,
+              ),
+              itemCount: sellers.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final seller = sellers[index];
+                final straight = _straight(state, seller);
+                return AppCard(
+                  on_tap: () => _open(state, seller),
+                  child: Row(
+                    children: [
+                      UserAvatar(name: seller.owner_name),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            MarqueeText(
+                              seller.owner_name,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            LabelText(
+                              seller.place_text,
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            if (straight != null) ...[
+                              const SizedBox(height: 4),
+                              MarqueeText(
+                                format_distance(straight),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: scheme.primary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      StatusChip(
+                        label: '${seller.item_count} ${seller.item_count == 1 ? 'Item' : 'Items'}',
+                        tone: ChipTone.accent,
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       );
     }
     return Scaffold(

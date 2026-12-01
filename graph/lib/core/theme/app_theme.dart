@@ -6,6 +6,7 @@ class AppTheme {
   AppTheme._();
 
   static const double radius_card = 16;
+  static const double radius_sheet = 20;
   static const double radius_control = 14;
   static const double radius_chip = 999;
   static const double page_padding = 20;
