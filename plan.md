@@ -337,16 +337,16 @@ Pages: lists load one page at a time with `limit` and `offset`, ten collectors p
 
 | ID | Task | Files | Needs | Status |
 | --- | --- | --- | --- | --- |
-| C0 | New Flutter project: `pubspec.yaml`, `scripts/setup_android.sh` (like array, label Peso Stack, `--org com.ryzkeos --project-name peso_stack`), `analysis_options.yaml`, folder layout like array | `stack/**` | none | in progress |
-| C1 | CI workflow like the array one, for `stack/**`, branch `stack`, artifact `PesoStack-apk` | `.github/workflows/stack_build_apk.yml` | C0 | in progress |
-| C2 | Copy the theme, the shared widgets and the format helpers from array. Add `FitButton`: a `FilledButton.icon` when its cell is at least 104 wide, an icon only `IconButton.filled` with a tooltip when it is narrower. Same text rules | `stack/lib/core/theme/**`, `stack/lib/core/widgets/**`, `stack/lib/core/format/**` | C0 | in progress |
-| C3 | `PageStack<T>`: LIFO with `push`, `pop`, `peek`, `length`, `is_empty`, `clear`, `pop_until`, `replace_top` and iteration from the top down. `Pager`: pure page math for total, page size, page count, the range of a page and the numbered window with gaps. Pure Dart with unit tests | `stack/lib/core/structures/**`, `stack/test/page_stack_test.dart`, `stack/test/pager_test.dart` | C0 | in progress |
-| C4 | Models from Contract v2, `ArrayClient` (provider calls only, no fake client) and tests for the models and the request and answer handling | `stack/lib/core/data/**` | C0 | in progress |
-| C5 | Kotlin `MainActivity` with the `peso_stack/array` channel, `<queries>` in the manifest, `ProviderArrayClient`. Same channel methods as the queue app. Overlay copied by the setup script. The client requires `ping` version 2 | `stack/android_overlay/**`, `stack/scripts/setup_android.sh` | C4 | in progress |
-| C6 | App state, login and sign up screens, session token in shared preferences, the not installed and the update screens | `stack/lib/core/state/**`, `stack/lib/features/auth/**`, `stack/lib/app.dart`, `stack/lib/main.dart` | C2, C4 | in progress |
-| C7 | The stack navigator: a `PageStack<StackFrame>` is the single source of navigation, the top frame is drawn, the system back pops it. Frames: collectors page, collector, slot, item. Bottom navigation shell with Browse, Stack and Profile | `stack/lib/shell/**`, `stack/lib/core/navigation/**` | C3, C6 | in progress |
-| C8 | Browse screens: collectors page with search and the pager, collector with the twelve slot tiles and counts, slot with its cells (filled and empty), item with every field, front and back photos, owner and line length. Loading, empty and error states | `stack/lib/features/browse/**` | C7 | in progress |
-| C9 | Stack tab: the live stack from the top down, tap a frame to pop down to it, clear. Recently Viewed stack. Profile and settings with theme and log out. Tests, `stack/README.md` in the repo format. There is no client to switch: the app uses the provider client only | `stack/lib/features/stack_view/**`, `stack/lib/features/profile/**`, `stack/README.md`, `stack/test/**` | C8, A8 | in progress |
+| C0 | New Flutter project: `pubspec.yaml`, `scripts/setup_android.sh` (like array, label Peso Stack, `--org com.ryzkeos --project-name peso_stack`), `analysis_options.yaml`, folder layout like array | `stack/**` | none | done |
+| C1 | CI workflow like the array one, for `stack/**`, branch `stack`, artifact `PesoStack-apk` | `.github/workflows/stack_build_apk.yml` | C0 | done |
+| C2 | Copy the theme, the shared widgets and the format helpers from array. Add `FitButton`: a `FilledButton.icon` when its cell is at least 104 wide, an icon only `IconButton.filled` with a tooltip when it is narrower. Same text rules | `stack/lib/core/theme/**`, `stack/lib/core/widgets/**`, `stack/lib/core/format/**` | C0 | done |
+| C3 | `PageStack<T>`: LIFO with `push`, `pop`, `peek`, `length`, `is_empty`, `clear`, `pop_until`, `replace_top` and iteration from the top down. `Pager`: pure page math for total, page size, page count, the range of a page and the numbered window with gaps. Pure Dart with unit tests | `stack/lib/core/structures/**`, `stack/test/page_stack_test.dart`, `stack/test/pager_test.dart` | C0 | done |
+| C4 | Models from Contract v2, `ArrayClient` (provider calls only, no fake client) and tests for the models and the request and answer handling | `stack/lib/core/data/**` | C0 | done |
+| C5 | Kotlin `MainActivity` with the `peso_stack/array` channel, `<queries>` in the manifest, `ProviderArrayClient`. Same channel methods as the queue app. Overlay copied by the setup script. The client requires `ping` version 2 | `stack/android_overlay/**`, `stack/scripts/setup_android.sh` | C4 | done |
+| C6 | App state, login and sign up screens, session token in shared preferences, the not installed and the update screens | `stack/lib/core/state/**`, `stack/lib/features/auth/**`, `stack/lib/app.dart`, `stack/lib/main.dart` | C2, C4 | done |
+| C7 | The stack navigator: a `PageStack<StackFrame>` is the single source of navigation, the top frame is drawn, the system back pops it. Frames: collectors page, collector, slot, item. Bottom navigation shell with Browse, Stack and Profile | `stack/lib/shell/**`, `stack/lib/core/navigation/**` | C3, C6 | done |
+| C8 | Browse screens: collectors page with search and the pager, collector with the twelve slot tiles and counts, slot with its cells (filled and empty), item with every field, front and back photos, owner and line length. Loading, empty and error states | `stack/lib/features/browse/**` | C7 | done |
+| C9 | Stack tab: the live stack from the top down, tap a frame to pop down to it, clear. Recently Viewed stack. Profile and settings with theme and log out. Tests, `stack/README.md` in the repo format. There is no client to switch: the app uses the provider client only | `stack/lib/features/stack_view/**`, `stack/lib/features/profile/**`, `stack/README.md`, `stack/test/**` | C8, A8 | done |
 
 Notes:
 
@@ -399,3 +399,13 @@ Each track appends one line per finished task: date, task ID, short note, commit
 - 2026-12-01 A6 owner item view shows the line, data reloads on app resume (cc90e3b)
 - 2026-12-01 A7 tests, version 0.5.0, array README entry
 - 2026-12-01 plan: Track C added for the Peso Stack app, with Contract v2 for collections and the change requests to Tracks A and B
+- 2026-12-01 C0 stack project, pubspec and setup script (c851c92)
+- 2026-12-01 C1 stack build workflow, artifact PesoStack-apk (ffcae07)
+- 2026-12-01 C2 theme, shared widgets and format helpers copied, FitButton and FitRow added (15f933f)
+- 2026-12-01 C3 PageStack and Pager with unit tests (8ef2f9e)
+- 2026-12-01 C4 Contract v2 models and ArrayClient with tests, no fake client (3da9552)
+- 2026-12-01 C5 MainActivity channel peso_stack/array and the manifest queries (20cfcf2)
+- 2026-12-01 C6 app state, login, sign up and the gate screens (e4609f6)
+- 2026-12-01 C7 stack navigator, shell and system back (e1c20ba, b7817e9)
+- 2026-12-01 C8 collectors, collector, slot and item screens with loading, empty and error states (e1c20ba)
+- 2026-12-01 C9 stack tab, recently viewed, profile, readme and tests. Provider checkpoint still waits for A8 and a phone test (b1daa7a)
