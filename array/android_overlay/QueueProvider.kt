@@ -30,6 +30,12 @@ class QueueProvider : ContentProvider() {
         "Commemorative", "Error / Misprint",
     )
 
+    private val slot_labels = listOf(
+        "PHP 1000", "PHP 500", "PHP 200", "PHP 100", "PHP 50", "PHP 20",
+        "20 peso coin", "10 peso coin", "5 peso coin", "1 peso coin",
+        "Commemorative", "Error / misprint",
+    )
+
     private val slot_cells = listOf(6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 12, 12)
 
     override fun onCreate(): Boolean = true
@@ -57,17 +63,18 @@ class QueueProvider : ContentProvider() {
             throw FileNotFoundException("not ready")
         }
         try {
-            val user_id = try {
+            try {
                 authorize(db, token, false)
             } catch (e: ApiError) {
                 throw FileNotFoundException("unauthorized")
             }
             val name = db.rawQuery(
-                "SELECT $column, seller_id, status FROM listings WHERE id = ?",
+                "SELECT $column, status FROM listings WHERE id = ?",
                 arrayOf(item_id.toString()),
             ).use {
                 if (!it.moveToFirst()) throw FileNotFoundException("no item")
-                val visible = it.getString(2) == "active" || it.getLong(1) == user_id
+                val status = it.getString(1)
+                val visible = status == "active" || status == "collected"
                 if (!visible || it.isNull(0)) throw FileNotFoundException("no photo")
                 it.getString(0)
             }
@@ -122,7 +129,7 @@ class QueueProvider : ContentProvider() {
     }
 
     private fun dispatch(method: String, request: JSONObject): JSONObject {
-        if (method == "ping") return JSONObject().put("version", 1)
+        if (method == "ping") return JSONObject().put("version", 2)
         val db = open_database()
         try {
             return when (method) {
@@ -136,6 +143,9 @@ class QueueProvider : ContentProvider() {
                 "leave_line" -> leave_line(db, request)
                 "my_lines" -> my_lines(db, request)
                 "owner_lines" -> owner_lines(db, request)
+                "list_collectors" -> list_collectors(db, request)
+                "get_collection" -> get_collection(db, request)
+                "get_slot" -> get_slot(db, request)
                 else -> throw ApiError("bad_request", "That request is not supported.")
             }
         } finally {
@@ -420,30 +430,36 @@ class QueueProvider : ContentProvider() {
     }
 
     private val item_columns = """
-        l.id, l.seller_id, u.full_name AS owner_name, l.denomination, l.slot_index, l.series, l.year,
-        l.item_condition, l.price, l.offer, l.serial, l.notes, l.is_rare, l.front_photo, l.back_photo,
+        l.id, l.seller_id, u.full_name AS owner_name, l.denomination, l.slot_index, l.series_index AS cell_index,
+        l.series, l.year, l.item_condition, l.price, l.offer, l.serial, l.notes, l.is_rare, l.status,
+        l.front_photo, l.back_photo,
         (SELECT COUNT(*) FROM line_entries e WHERE e.listing_id = l.id AND e.status IN ('waiting', 'turn')) AS line_length
     """
 
-    private fun item_json(c: Cursor): JSONObject {
+    private fun item_json(c: Cursor, viewer_id: Long): JSONObject {
         fun col(name: String) = c.getColumnIndexOrThrow(name)
+        val owner_id = c.getLong(col("seller_id"))
+        val status = c.getString(col("status"))
         val offer = c.getString(col("offer"))
         val front = if (c.isNull(col("front_photo"))) null else c.getString(col("front_photo"))
         val back = if (c.isNull(col("back_photo"))) null else c.getString(col("back_photo"))
+        val hide_private = status == "collected" && owner_id != viewer_id
         return JSONObject()
             .put("id", c.getLong(col("id")))
-            .put("owner_id", c.getLong(col("seller_id")))
+            .put("owner_id", owner_id)
             .put("owner_name", c.getString(col("owner_name")))
             .put("denomination", c.getString(col("denomination")))
             .put("slot_index", c.getInt(col("slot_index")))
+            .put("cell_index", c.getInt(col("cell_index")))
             .put("series", c.getString(col("series")))
             .put("year", c.getInt(col("year")))
             .put("condition", c.getString(col("item_condition")))
             .put("price", if (offer == "swap") 0 else c.getLong(col("price")))
             .put("offer", offer)
-            .put("serial", c.getString(col("serial")))
-            .put("notes", c.getString(col("notes")))
+            .put("serial", if (hide_private) "" else c.getString(col("serial")))
+            .put("notes", if (hide_private) "" else c.getString(col("notes")))
             .put("is_rare", c.getInt(col("is_rare")) != 0)
+            .put("status", status)
             .put("line_length", c.getInt(col("line_length")))
             .put("has_front_photo", photo_file(front)?.exists() == true)
             .put("has_back_photo", photo_file(back)?.exists() == true)
@@ -462,8 +478,14 @@ class QueueProvider : ContentProvider() {
         val offset = (if (request.has("offset") && !request.isNull("offset")) request.optInt("offset", 0) else 0)
             .coerceAtLeast(0)
         val args = ArrayList<String>()
-        val where = StringBuilder("l.status = 'active' AND l.seller_id != ?")
-        args.add(user_id.toString())
+        val where = StringBuilder("l.status = 'active'")
+        if (request.has("owner_id") && !request.isNull("owner_id")) {
+            where.append(" AND l.seller_id = ?")
+            args.add(number(request, "owner_id").toString())
+        } else {
+            where.append(" AND l.seller_id != ?")
+            args.add(user_id.toString())
+        }
         if (request.has("slot_index") && !request.isNull("slot_index")) {
             where.append(" AND l.slot_index = ?")
             args.add(request.optInt("slot_index", -1).toString())
@@ -476,22 +498,22 @@ class QueueProvider : ContentProvider() {
             val pattern = like_pattern(query)
             repeat(4) { args.add(pattern) }
         }
+        val arg_array = args.toTypedArray()
+        val total = db.rawQuery("SELECT COUNT(*) FROM listings l WHERE $where", arg_array).use {
+            if (it.moveToFirst()) it.getLong(0) else 0L
+        }
         val sql = "SELECT $item_columns FROM listings l JOIN users u ON u.id = l.seller_id WHERE $where ORDER BY l.created_at DESC, l.id DESC LIMIT $limit OFFSET $offset"
         val items = JSONArray()
-        db.rawQuery(sql, args.toTypedArray()).use { while (it.moveToNext()) items.put(item_json(it)) }
-        return JSONObject().put("items", items)
+        db.rawQuery(sql, arg_array).use { while (it.moveToNext()) items.put(item_json(it, user_id)) }
+        return JSONObject().put("items", items).put("total", total)
     }
 
-    private fun load_item(db: SQLiteDatabase, item_id: Long): JSONObject? =
+    private fun load_item(db: SQLiteDatabase, item_id: Long, viewer_id: Long): JSONObject? =
         db.rawQuery(
-            "SELECT $item_columns, l.status AS status FROM listings l JOIN users u ON u.id = l.seller_id WHERE l.id = ?",
+            "SELECT $item_columns FROM listings l JOIN users u ON u.id = l.seller_id WHERE l.id = ?",
             arrayOf(item_id.toString()),
         ).use {
-            if (!it.moveToFirst()) {
-                null
-            } else {
-                item_json(it).put("status", it.getString(it.getColumnIndexOrThrow("status")))
-            }
+            if (!it.moveToFirst()) null else item_json(it, viewer_id)
         }
 
     private fun entry_json(c: Cursor): JSONObject {
@@ -546,11 +568,11 @@ class QueueProvider : ContentProvider() {
         val user_id = authorize(db, text(request, "token"), true)
         val item_id = number(request, "item_id")
         advance(db, item_id)
-        val item = load_item(db, item_id) ?: throw ApiError("not_found", "That item was not found.")
-        if (item.getString("status") != "active") {
+        val item = load_item(db, item_id, user_id) ?: throw ApiError("not_found", "That item was not found.")
+        val status = item.getString("status")
+        if (status != "active" && status != "collected") {
             throw ApiError("item_unavailable", "This item is no longer available.")
         }
-        item.remove("status")
         return JSONObject().put("item", item).put("line", line_info(db, item_id, user_id))
     }
 
@@ -581,7 +603,7 @@ class QueueProvider : ContentProvider() {
         val item_id = number(request, "item_id")
         return transaction(db) {
             advance(db, item_id)
-            val item = load_item(db, item_id) ?: throw ApiError("not_found", "That item was not found.")
+            val item = load_item(db, item_id, user_id) ?: throw ApiError("not_found", "That item was not found.")
             if (item.getString("status") != "active") {
                 throw ApiError("item_unavailable", "This item is no longer available.")
             }
@@ -650,8 +672,7 @@ class QueueProvider : ContentProvider() {
         }
         val entries = JSONArray()
         for (i in rows.indices) {
-            val item = load_item(db, ids[i]) ?: continue
-            item.remove("status")
+            val item = load_item(db, ids[i], user_id) ?: continue
             entries.put(rows[i].put("item", item))
         }
         return JSONObject().put("entries", entries)
@@ -667,8 +688,7 @@ class QueueProvider : ContentProvider() {
         ).use { while (it.moveToNext()) ids.add(it.getLong(0)) }
         val lines = JSONArray()
         for (id in ids) {
-            val item = load_item(db, id) ?: continue
-            item.remove("status")
+            val item = load_item(db, id, user_id) ?: continue
             val entries = JSONArray()
             db.rawQuery(
                 "SELECT e.seq, e.listing_id, e.status, e.joined_at, e.turn_at, e.turn_until, u.full_name AS person_name FROM line_entries e JOIN users u ON u.id = e.user_id WHERE e.listing_id = ? AND e.status IN ('waiting', 'turn', 'availed') ORDER BY e.seq ASC",
@@ -690,6 +710,136 @@ class QueueProvider : ContentProvider() {
             lines.put(JSONObject().put("item", item).put("entries", entries))
         }
         return JSONObject().put("lines", lines)
+    }
+
+    private val collector_columns = """
+        u.id, u.full_name, u.created_at AS member_since,
+        (SELECT COUNT(*) FROM listings l WHERE l.seller_id = u.id AND l.status != 'sold') AS filled_cells,
+        (SELECT COUNT(*) FROM listings l WHERE l.seller_id = u.id AND l.status = 'collected') AS collected,
+        (SELECT COUNT(*) FROM listings l WHERE l.seller_id = u.id AND l.status = 'active') AS listed,
+        (SELECT COUNT(*) FROM listings l WHERE l.seller_id = u.id AND l.status = 'sold') AS sold,
+        (SELECT COUNT(*) FROM listings l WHERE l.seller_id = u.id AND l.status != 'sold' AND l.is_rare = 1) AS rare
+    """
+
+    private fun collector_json(c: Cursor, viewer_id: Long): JSONObject {
+        fun col(name: String) = c.getColumnIndexOrThrow(name)
+        val id = c.getLong(col("id"))
+        return JSONObject()
+            .put("id", id)
+            .put("full_name", c.getString(col("full_name")))
+            .put("is_me", id == viewer_id)
+            .put("filled_cells", c.getInt(col("filled_cells")))
+            .put("total_cells", slot_cells.sum())
+            .put("collected", c.getInt(col("collected")))
+            .put("listed", c.getInt(col("listed")))
+            .put("sold", c.getInt(col("sold")))
+            .put("rare", c.getInt(col("rare")))
+            .put("member_since", c.getLong(col("member_since")))
+    }
+
+    private fun slot_summary_json(slot_index: Int, filled: Int, listed: Int): JSONObject =
+        JSONObject()
+            .put("slot_index", slot_index)
+            .put("denomination", slot_labels[slot_index])
+            .put("cell_count", slot_cells[slot_index])
+            .put("filled", filled)
+            .put("listed", listed)
+
+    private fun list_collectors(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val viewer_id = authorize(db, text(request, "token"), true)
+        val limit = (if (request.has("limit") && !request.isNull("limit")) request.optInt("limit", 10) else 10)
+            .coerceIn(1, 50)
+        val offset = (if (request.has("offset") && !request.isNull("offset")) request.optInt("offset", 0) else 0)
+            .coerceAtLeast(0)
+        val query = text(request, "query").trim()
+        val args = ArrayList<String>()
+        val where = if (query.isNotEmpty()) {
+            args.add(like_pattern(query))
+            "WHERE LOWER(u.full_name) LIKE LOWER(?) ESCAPE '\\'"
+        } else {
+            ""
+        }
+        val arg_array = args.toTypedArray()
+        val total = db.rawQuery("SELECT COUNT(*) FROM users u $where", arg_array).use {
+            if (it.moveToFirst()) it.getLong(0) else 0L
+        }
+        val collectors = JSONArray()
+        db.rawQuery(
+            "SELECT $collector_columns FROM users u $where ORDER BY LOWER(u.full_name) ASC, u.id ASC LIMIT $limit OFFSET $offset",
+            arg_array,
+        ).use { while (it.moveToNext()) collectors.put(collector_json(it, viewer_id)) }
+        return JSONObject().put("collectors", collectors).put("total", total)
+    }
+
+    private fun get_collection(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val viewer_id = authorize(db, text(request, "token"), true)
+        val owner_id = number(request, "user_id")
+        val collector = db.rawQuery(
+            "SELECT $collector_columns FROM users u WHERE u.id = ?",
+            arrayOf(owner_id.toString()),
+        ).use {
+            if (!it.moveToFirst()) null else collector_json(it, viewer_id)
+        } ?: throw ApiError("not_found", "That collector was not found.")
+        val filled_counts = IntArray(slot_labels.size)
+        val listed_counts = IntArray(slot_labels.size)
+        db.rawQuery(
+            "SELECT slot_index, COUNT(*) AS filled, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS listed FROM listings WHERE seller_id = ? AND status != 'sold' GROUP BY slot_index",
+            arrayOf(owner_id.toString()),
+        ).use {
+            while (it.moveToNext()) {
+                val idx = it.getInt(0)
+                if (idx in slot_labels.indices) {
+                    filled_counts[idx] = it.getInt(1)
+                    listed_counts[idx] = it.getInt(2)
+                }
+            }
+        }
+        val slots = JSONArray()
+        for (i in slot_labels.indices) {
+            slots.put(slot_summary_json(i, filled_counts[i], listed_counts[i]))
+        }
+        return JSONObject().put("collector", collector).put("slots", slots)
+    }
+
+    private fun get_slot(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val viewer_id = authorize(db, text(request, "token"), true)
+        val owner_id = number(request, "user_id")
+        val raw_slot = number(request, "slot_index")
+        if (raw_slot < 0 || raw_slot >= slot_labels.size) {
+            throw ApiError("bad_request", "That slot does not exist.")
+        }
+        val slot_index = raw_slot.toInt()
+        if (scalar(db, "SELECT COUNT(*) FROM users WHERE id = ?", owner_id) == 0L) {
+            throw ApiError("not_found", "That collector was not found.")
+        }
+        advance_all(db)
+        val items_by_cell = HashMap<Int, JSONObject>()
+        var listed = 0
+        db.rawQuery(
+            "SELECT $item_columns FROM listings l JOIN users u ON u.id = l.seller_id WHERE l.seller_id = ? AND l.slot_index = ? AND l.status != 'sold' ORDER BY l.series_index ASC, l.id ASC",
+            arrayOf(owner_id.toString(), slot_index.toString()),
+        ).use {
+            while (it.moveToNext()) {
+                val item = item_json(it, viewer_id)
+                val cell = item.getInt("cell_index")
+                if (cell in 0 until slot_cells[slot_index] && !items_by_cell.containsKey(cell)) {
+                    items_by_cell[cell] = item
+                    if (item.getString("status") == "active") listed++
+                }
+            }
+        }
+        val cells = JSONArray()
+        for (c in 0 until slot_cells[slot_index]) {
+            val item = items_by_cell[c]
+            cells.put(
+                JSONObject()
+                    .put("cell_index", c)
+                    .put("label", item?.optString("series", "") ?: "")
+                    .put("item", item ?: JSONObject.NULL),
+            )
+        }
+        val slot = slot_summary_json(slot_index, items_by_cell.size, listed)
+        return JSONObject().put("slot", slot).put("cells", cells)
     }
 
     companion object {
