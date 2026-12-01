@@ -136,6 +136,18 @@ class _MapScreenState extends State<MapScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    if (state.route_request != null && state.tab_index == 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final id = state.take_route_request();
+        if (id == null || !mounted) return;
+        for (final seller in state.sellers) {
+          if (seller.owner_id == id) {
+            _plan([seller]);
+            return;
+          }
+        }
+      });
+    }
     final scheme = Theme.of(context).colorScheme;
     final sellers = state.sellers;
     final start = state.start_point;
