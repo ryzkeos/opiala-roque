@@ -20,6 +20,7 @@ class ShortestPaths {
     RoadGraph graph,
     int source, {
     Set<int>? targets,
+    double Function(int from, GraphEdge edge)? weight,
   }) {
     final dist = <int, double>{source: 0};
     final prev = <int, int>{};
@@ -38,7 +39,9 @@ class ShortestPaths {
       }
       for (final edge in graph.edges_from(current.node)) {
         if (settled.contains(edge.to)) continue;
-        final next = current.meters + edge.meters;
+        final next =
+            current.meters +
+            (weight == null ? edge.meters : weight(current.node, edge));
         if (next < (dist[edge.to] ?? double.infinity)) {
           dist[edge.to] = next;
           prev[edge.to] = current.node;

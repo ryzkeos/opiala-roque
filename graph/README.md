@@ -14,6 +14,7 @@ Features:
 
 - home tab with the nearest seller by road, a Find Path button and the three closest sellers
 - local road graph bundled in the app (`assets/roads/local_roads.json`): every seller is ranked by road distance in one Dijkstra run, offline and instant, with the online Overpass roads as the fallback outside the local map
+- up to three road options per seller from the local graph, the shortest chosen first, the others one tap away
 - sellers tab and profile show road distance and estimated time per seller
 - login and sign up with the Peso Collector account, the same email and password work in both apps
 - map with OpenStreetMap tiles, sellers shown as gold markers with their item count, and your start point
@@ -64,6 +65,10 @@ To build it yourself: install Flutter 3.27, run `bash scripts/setup_android.sh` 
 - Map data from OpenStreetMap contributors, roads through the Overpass API
 
 ## Version history
+
+### v0.3.1 (2026-12-02)
+
+- Added up to three road options on the route card, with the shortest path selected first.
 
 ### v0.3.0 (2026-12-02)
 

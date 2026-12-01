@@ -162,3 +162,4 @@ Needs Peso Collector with D1 merged and opened once, and Peso Graph, on one phon
 - 2026-12-01 D2 to D8 app project, structures, routing, provider client, auth, map, sellers and profile screens
 - 2026-12-01 D9 unit tests and README, pull request next
 - 2026-12-02 D10 local road graph asset with road ranking of every seller, home tab, profile page aligned with array, settings screen
+- 2026-12-02 D11 route options: penalty method on the local graph, up to three distinct roads, shortest selected first
