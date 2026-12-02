@@ -142,7 +142,7 @@ class QueueProvider : ContentProvider() {
     }
 
     private fun dispatch(method: String, request: JSONObject): JSONObject {
-        if (method == "ping") return JSONObject().put("version", 3)
+        if (method == "ping") return JSONObject().put("version", 4)
         val db = open_database()
         try {
             return when (method) {
@@ -158,6 +158,7 @@ class QueueProvider : ContentProvider() {
                 "owner_lines" -> owner_lines(db, request)
                 "approve_buyer" -> approve_buyer(db, request)
                 "reject_buyer" -> reject_buyer(db, request)
+                "send_message" -> send_message(db, request)
                 "list_collectors" -> list_collectors(db, request)
                 "get_collection" -> get_collection(db, request)
                 "get_slot" -> get_slot(db, request)
@@ -622,6 +623,14 @@ class QueueProvider : ContentProvider() {
     private fun join_line(db: SQLiteDatabase, request: JSONObject): JSONObject {
         val user_id = authorize(db, text(request, "token"), true)
         val item_id = number(request, "item_id")
+        val buyer_message = text(request, "message").trim()
+        if (buyer_message.length > 200) {
+            throw ApiError("bad_request", "Keep the message under 200 characters.")
+        }
+        val offer = if (request.isNull("offer")) 0L else request.optLong("offer", 0L)
+        if (offer < 0L || offer > 100000000L) {
+            throw ApiError("bad_request", "Enter a valid offer.")
+        }
         return transaction(db) {
             advance(db, item_id)
             val item = load_item(db, item_id, user_id) ?: throw ApiError("not_found", "That item was not found.")
@@ -652,11 +661,46 @@ class QueueProvider : ContentProvider() {
             if (block != null) throw ApiError("item_unavailable", block)
             val stamp = now()
             db.execSQL(
-                "INSERT INTO line_entries (listing_id, user_id, status, joined_at, updated_at) VALUES (?, ?, 'waiting', ?, ?)",
-                arrayOf<Any>(item_id, user_id, stamp, stamp),
+                "INSERT INTO line_entries (listing_id, user_id, status, joined_at, updated_at, message, offer) VALUES (?, ?, 'waiting', ?, ?, ?, ?)",
+                arrayOf<Any>(item_id, user_id, stamp, stamp, buyer_message, offer),
             )
+            val note = join_note(buyer_message, offer)
+            if (note.isNotEmpty()) {
+                val thread_id = ensure_thread(db, item_id, user_id, item.getLong("owner_id"))
+                add_system_message(db, thread_id, user_id, note)
+            }
             advance(db, item_id)
             JSONObject().put("line", line_info(db, item_id, user_id))
+        }
+    }
+
+    private fun join_note(message: String, offer: Long): String {
+        val parts = ArrayList<String>()
+        if (offer > 0L) parts.add("My offer: PHP $offer.")
+        if (message.isNotEmpty()) parts.add(message)
+        return parts.joinToString(" ")
+    }
+
+    private fun send_message(db: SQLiteDatabase, request: JSONObject): JSONObject {
+        val seller_id = authorize(db, text(request, "token"), true)
+        val item_id = number(request, "item_id")
+        val buyer_id = number(request, "buyer_id")
+        val message = text(request, "message").trim()
+        if (message.isEmpty()) throw ApiError("bad_request", "Write a message first.")
+        if (message.length > 200) throw ApiError("bad_request", "Keep the message under 200 characters.")
+        return transaction(db) {
+            val owner = scalar(db, "SELECT seller_id FROM listings WHERE id = ?", item_id)
+            if (owner != seller_id) throw ApiError("forbidden", "You are not the seller of this item.")
+            val live = scalar(
+                db,
+                "SELECT COUNT(*) FROM line_entries WHERE listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn', 'availed')",
+                item_id,
+                buyer_id,
+            )
+            if (live == 0L) throw ApiError("not_in_line", "That buyer is not in line anymore.")
+            val thread_id = ensure_thread(db, item_id, buyer_id, seller_id)
+            add_system_message(db, thread_id, seller_id, message)
+            line_info(db, item_id, seller_id)
         }
     }
 
@@ -857,11 +901,14 @@ class QueueProvider : ContentProvider() {
             val item = load_item(db, id, user_id) ?: continue
             val entries = JSONArray()
             db.rawQuery(
-                "SELECT e.seq, e.listing_id, e.status, e.joined_at, e.turn_at, e.turn_until, e.user_id, u.full_name AS person_name, u.avatar AS person_avatar FROM line_entries e JOIN users u ON u.id = e.user_id WHERE e.listing_id = ? AND e.status IN ('waiting', 'turn', 'availed') ORDER BY e.seq ASC",
+                "SELECT e.seq, e.listing_id, e.status, e.joined_at, e.turn_at, e.turn_until, e.message, e.offer, e.user_id, u.full_name AS person_name, u.avatar AS person_avatar FROM line_entries e JOIN users u ON u.id = e.user_id WHERE e.listing_id = ? AND e.status IN ('waiting', 'turn', 'availed') ORDER BY e.seq ASC",
                 arrayOf(id.toString()),
             ).use {
                 while (it.moveToNext()) {
-                    val entry = entry_json(it).put("person_name", it.getString(it.getColumnIndexOrThrow("person_name")))
+                    val entry = entry_json(it)
+                        .put("person_name", it.getString(it.getColumnIndexOrThrow("person_name")))
+                        .put("message", it.getString(it.getColumnIndexOrThrow("message")) ?: "")
+                        .put("offer", it.getLong(it.getColumnIndexOrThrow("offer")))
                     val person_avatar_index = it.getColumnIndexOrThrow("person_avatar")
                     val person_avatar = if (it.isNull(person_avatar_index)) null else it.getString(person_avatar_index)
                     entry.put("person_id", it.getLong(it.getColumnIndexOrThrow("user_id")))
