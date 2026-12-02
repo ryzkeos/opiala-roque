@@ -105,36 +105,33 @@ class _MeetingPointScreenState extends State<MeetingPointScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _field_label('Name'),
+                _field_label('Enter Meeting Point Name'),
                 TextFormField(
                   controller: _label,
                   maxLength: 60,
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
-                    hintText: 'e.g. Mall Entrance',
                     counterText: '',
                   ),
                 ),
                 const SizedBox(height: 16),
-                _field_label('Latitude'),
+                _field_label('Enter Latitude'),
                 TextFormField(
                   controller: _lat,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                     signed: true,
                   ),
-                  decoration: const InputDecoration(hintText: 'e.g. 14.7011'),
                   validator: (value) => _check(value, 90, 'latitude'),
                 ),
                 const SizedBox(height: 16),
-                _field_label('Longitude'),
+                _field_label('Enter Longitude'),
                 TextFormField(
                   controller: _lng,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                     signed: true,
                   ),
-                  decoration: const InputDecoration(hintText: 'e.g. 120.9830'),
                   validator: (value) => _check(value, 180, 'longitude'),
                 ),
                 const SizedBox(height: 12),

@@ -277,11 +277,10 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                 const SizedBox(height: 18),
                 if (_slot.has_series_options)
                   _labeled(
-                    'Series',
+                    'Choose Series',
                     DropdownButtonFormField<String>(
                       value: _series_value,
                       isExpanded: true,
-                      hint: const LabelText('Choose a Series'),
                       validator: _series_rule,
                       items: [
                         for (final value in {
@@ -298,13 +297,10 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                   )
                 else
                   _labeled(
-                    'Series or Issue',
+                    'Enter Series or Issue',
                     TextFormField(
                       controller: _series_text,
                       validator: _series_rule,
-                      decoration: const InputDecoration(
-                        hintText: 'Name of the issue',
-                      ),
                     ),
                   ),
                 Row(
@@ -313,12 +309,11 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                     Expanded(
                       flex: 4,
                       child: _labeled(
-                        'Year',
+                        'Enter Year',
                         TextFormField(
                           controller: _year,
                           keyboardType: TextInputType.number,
                           validator: _year_rule,
-                          decoration: const InputDecoration(hintText: '1987'),
                         ),
                       ),
                     ),
@@ -326,7 +321,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                     Expanded(
                       flex: 6,
                       child: _labeled(
-                        'Condition',
+                        'Choose Condition',
                         DropdownButtonFormField<String>(
                           value: _condition,
                           isExpanded: true,
@@ -346,22 +341,18 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                   ],
                 ),
                 _labeled(
-                  'Serial Number (optional)',
+                  'Enter Serial Number (Optional)',
                   TextFormField(
                     controller: _serial,
                     textCapitalization: TextCapitalization.characters,
-                    decoration: const InputDecoration(hintText: 'AB 123456'),
                   ),
                 ),
                 _labeled(
-                  'Details / Description',
+                  'Enter Details',
                   TextFormField(
                     controller: _details,
                     minLines: 3,
                     maxLines: 5,
-                    decoration: const InputDecoration(
-                      hintText: 'Flaws, why it is rare...',
-                    ),
                   ),
                 ),
                 CheckboxListTile(
@@ -406,13 +397,12 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                   ),
                 if (_mode == _Mode.sale)
                   _labeled(
-                    'Selling Price (PHP)',
+                    'Enter Selling Price (PHP)',
                     TextFormField(
                       controller: _price,
                       keyboardType: TextInputType.number,
                       validator: _price_rule,
                       decoration: const InputDecoration(
-                        hintText: '4500',
                         prefixText: 'PHP ',
                       ),
                     ),
