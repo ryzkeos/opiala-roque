@@ -38,7 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
     'Bills',
     'Coins',
     'Rare',
-    'Old series',
+    'Old Series',
     'Swap',
   ];
   int _filter_index = 0;
