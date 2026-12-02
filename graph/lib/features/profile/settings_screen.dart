@@ -86,7 +86,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text(
-            'Peso Graph 0.3.1. Map data from OpenStreetMap contributors.',
+            'Peso Graph 0.3.2.',
             textAlign: TextAlign.center,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
