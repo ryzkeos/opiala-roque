@@ -4,16 +4,15 @@ import '../../core/navigation/catalog_navigator.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/chip_row.dart';
 import '../../core/widgets/details_table.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/filter_pills.dart';
 import '../../core/widgets/label_text.dart';
 import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/section_header.dart';
-import '../../core/widgets/stat_tile.dart';
-import '../../core/widgets/status_chip.dart';
 import 'catalog_card.dart';
+import 'catalog_hero.dart';
+import 'catalog_row.dart';
 import 'catalog_stats.dart';
 import 'old_money_catalog.dart';
 import 'stack_bar.dart';
@@ -141,17 +140,18 @@ class _NodePage extends StatelessWidget {
         24,
       ),
       children: [
-        if (!is_root) ...[
-          _Crumbs(node: node, nav: nav),
-          const SizedBox(height: 12),
-        ],
-        _Header(node: node, facts: facts, ready: ready),
+        CatalogHero(
+          node: node,
+          facts: facts,
+          done: ids.contains(node.id),
+          ready: ready,
+        ),
         const SizedBox(height: 18),
-        if (is_root) ..._root_extras(context),
         if (node.is_leaf)
           ..._leaf_body(context, scheme)
         else
           ..._branch_body(context),
+        if (is_root) ..._root_extras(context),
       ],
     );
   }
@@ -160,6 +160,7 @@ class _NodePage extends StatelessWidget {
     final targets = next_to_find(ids);
     if (targets.isEmpty) return const [];
     return [
+      const SizedBox(height: 14),
       const SectionHeader(title: 'Next To Find'),
       const SizedBox(height: 8),
       for (final target in targets) ...[
@@ -182,22 +183,14 @@ class _NodePage extends StatelessWidget {
     ];
     final kind = child_kind(node);
     return [
-      SectionHeader(title: kind),
+      SectionHeader(title: '$kind (${node.children.length})'),
       const SizedBox(height: 10),
       FilterPills(
         labels: [for (final entry in CatalogFilter.values) entry.label],
         selected: filter.index,
         on_selected: (index) => on_filter(CatalogFilter.values[index]),
       ),
-      const SizedBox(height: 8),
-      LabelText(
-        'Showing ${shown.length} of ${node.children.length}',
-        style: TextStyle(
-          fontSize: 12,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 12),
       if (shown.isEmpty)
         EmptyState(
           icon: Icons.filter_alt_off_outlined,
@@ -208,7 +201,7 @@ class _NodePage extends StatelessWidget {
         )
       else
         for (final child in shown) ...[
-          CatalogCard(
+          CatalogRow(
             node: child,
             ids: ids,
             on_open: () => nav.open(child.id),
@@ -271,7 +264,7 @@ class _NodePage extends StatelessWidget {
         SectionHeader(title: 'Also In ${parent!.title}'),
         const SizedBox(height: 8),
         for (final sibling in siblings) ...[
-          CatalogCard(
+          CatalogRow(
             node: sibling,
             ids: ids,
             on_open: () => nav.open(sibling.id),
@@ -286,155 +279,4 @@ class _NodePage extends StatelessWidget {
   String _level_name(CatalogNode target) => target.depth < Catalog.level_names.length
       ? Catalog.level_names[target.depth]
       : 'Item';
-}
-
-class _Crumbs extends StatelessWidget {
-  const _Crumbs({required this.node, required this.nav});
-
-  final CatalogNode node;
-  final CatalogNavigator nav;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final chain = Catalog.path(node.id);
-    return ChipRow(
-      gap: 4,
-      children: [
-        for (var i = 0; i < chain.length; i++) ...[
-          if (i > 0)
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: scheme.onSurfaceVariant,
-            ),
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: i == chain.length - 1 ? null : () => nav.go_to(chain[i].id),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-              child: LabelText(
-                i == 0 ? 'Catalog' : chain[i].title,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: i == chain.length - 1
-                      ? FontWeight.w800
-                      : FontWeight.w600,
-                  color: i == chain.length - 1
-                      ? scheme.onSurface
-                      : scheme.primary,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.node, required this.facts, required this.ready});
-
-  final CatalogNode node;
-  final CatalogFacts facts;
-  final bool ready;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final is_root = node.id == Catalog.root_id;
-    final percent = (facts.progress * 100).round();
-    final info = <MapEntry<String, String>>[
-      if (facts.span.isNotEmpty) MapEntry('Years', facts.span),
-      if (facts.materials.isNotEmpty)
-        MapEntry('Material', facts.materials.take(3).join(', ')),
-      if (!node.is_leaf)
-        MapEntry(
-          child_kind(node),
-          '${node.children.length}',
-        ),
-    ];
-    return AppCard(
-      color: scheme.primaryContainer,
-      border_color: scheme.primary,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(node.icon, color: scheme.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: MarqueeText(
-                  is_root ? 'Old Philippine Money' : node.title,
-                  style: is_root ? text.titleLarge : text.titleMedium,
-                ),
-              ),
-              if (!is_root) ...[
-                const SizedBox(width: 8),
-                StatusChip(
-                  label: node.is_leaf ? node.rarity.label : facts.rarest.label,
-                  tone: rarity_tone(node.is_leaf ? node.rarity : facts.rarest),
-                ),
-              ],
-            ],
-          ),
-          if (node.blurb.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              node.blurb,
-              maxLines: is_root ? 4 : 3,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4),
-            ),
-          ],
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: StatTile(value: '${facts.collected}', label: 'Collected'),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: StatTile(value: '${facts.total}', label: 'Pieces'),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: StatTile(
-                  value: '${facts.hard_left}',
-                  label: 'Hard Left',
-                  highlight: true,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: ready ? facts.progress : 0,
-              minHeight: 8,
-            ),
-          ),
-          const SizedBox(height: 8),
-          LabelText(
-            ready ? '$percent% collected' : 'Loading your collection',
-            style: TextStyle(color: scheme.onSurfaceVariant),
-          ),
-          if (!node.is_leaf) ...[
-            const SizedBox(height: 14),
-            RarityBar(counts: facts.rarity),
-            const SizedBox(height: 8),
-            RarityLegend(counts: facts.rarity),
-          ],
-          if (info.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            DetailsTable(rows: info),
-          ],
-        ],
-      ),
-    );
-  }
 }
