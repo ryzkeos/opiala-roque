@@ -147,12 +147,17 @@ class _NearestCard extends StatelessWidget {
     final ordered = state.sellers_by_distance();
     if (ordered.isEmpty || state.start_point == null) {
       final no_start = state.start_point == null;
+      final issue = no_start ? state.location_issue : null;
       return AppCard(
-        on_tap: no_start ? () => state.locate() : () => state.refresh_sellers(),
+        on_tap: no_start ? state.fix_location : () => state.refresh_sellers(),
         child: Row(
           children: [
             Icon(
-              no_start ? Icons.my_location_rounded : Icons.storefront_outlined,
+              issue != null
+                  ? Icons.location_off_outlined
+                  : no_start
+                  ? Icons.my_location_rounded
+                  : Icons.storefront_outlined,
               color: scheme.primary,
             ),
             const SizedBox(width: 12),
@@ -161,7 +166,8 @@ class _NearestCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   LabelText(
-                    no_start ? 'Set A Start Point' : 'No Sellers Yet',
+                    issue?.title ??
+                        (no_start ? 'Set A Start Point' : 'No Sellers Yet'),
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -169,9 +175,10 @@ class _NearestCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   LabelText(
-                    no_start
-                        ? 'Tap To Use Your Location'
-                        : 'Pull Down To Refresh',
+                    issue?.hint ??
+                        (no_start
+                            ? 'Tap To Use Your Location'
+                            : 'Pull Down To Refresh'),
                     style: TextStyle(
                       fontSize: 12,
                       color: scheme.onSurfaceVariant,
