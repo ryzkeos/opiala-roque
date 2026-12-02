@@ -14,6 +14,7 @@ Features:
 - a Prev and Forward bar on every catalog page, backed by two stacks, with the stack size on the middle button
 - a stack sheet that lists the back stack and the forward stack, a page at a time, with tap to jump and a clear button
 - breadcrumbs and a home button that return to any level without losing the way forward
+- featured pages: every page opens with a featured 16:9 card for the level you are on, with its years, piece count and progress, and the next level is listed right below it, so the catalog reads top down: catalog and eras, an era and its series, a series and its classes, and so on down to the variants
 - information cards: every card shows its level, piece count, years, rarity mix bar, missing and hard left counts, the rarest rarity, a short description and a progress bar. piece cards carry years, material, rarity, status, a collector note and a quick collected mark
 - filters on every list: All, Missing, Collected and Hard Left
 - a Next To Find list on the catalog home and on the profile, and the other pieces of the same series on every piece page
@@ -41,6 +42,10 @@ Open Peso Stack and land on the Catalog. Pick an era, then a series, a class, a 
 - Built with: Flutter, Dart, Android, Kotlin
 
 ## Version history
+
+### v0.4.0 (2026-12-02)
+
+- Catalog pages now open with a featured 16:9 card and list the next level below it. The breadcrumb row and the long header card were replaced by the card and a compact list with a progress ring.
 
 ### v0.3.1 (2026-12-02)
 
