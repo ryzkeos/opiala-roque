@@ -85,7 +85,21 @@ class ChatRepository {
       throw const AppException('You cannot avail your own item.');
     }
     final line_block = await LineRepository.gate(_db, listing_id, buyer_id);
-    if (line_block != null) throw AppException(line_block);
+    if (line_block != null) {
+      if (line_block != LineRepository.line_block_message) {
+        throw AppException(line_block);
+      }
+      final slot_block = await ListingRepository.avail_block(
+        _db,
+        buyer_id,
+        as_int(rows.first['slot_index']),
+        as_text(rows.first['series']),
+        as_int(rows.first['year']),
+      );
+      if (slot_block != null) throw AppException(slot_block);
+      await LineRepository.join(_db, listing_id, buyer_id);
+      throw const AppException(LineRepository.joined_message);
+    }
     final block = await ListingRepository.avail_block(
       _db,
       buyer_id,
