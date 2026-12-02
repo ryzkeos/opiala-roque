@@ -79,6 +79,7 @@ To build it yourself: install Flutter 3.27, run `bash scripts/setup_android.sh` 
 ### v0.3.0 (2026-12-02)
 
 - Added the home tab, the local road graph with road ranking of sellers, and a profile page that follows the Peso Collector profile with a settings screen.
+- Added the Valenzuela road data and a new launcher icon, a gold path on deep green.
 
 ### v0.2.2 (2026-12-02)
 
