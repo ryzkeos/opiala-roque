@@ -258,6 +258,8 @@ class OwnerEntry {
     this.person_avatar,
     this.has_avatar = false,
     this.person_id = 0,
+    this.message = '',
+    this.offer = 0,
   });
 
   final Entry entry;
@@ -266,6 +268,8 @@ class OwnerEntry {
   final String? person_avatar;
   final bool has_avatar;
   final int person_id;
+  final String message;
+  final int offer;
 
   factory OwnerEntry.from_json(Map<String, dynamic> json) {
     final avatar = json['person_avatar'];
@@ -276,6 +280,8 @@ class OwnerEntry {
       person_avatar: avatar is String && avatar.isNotEmpty ? avatar : null,
       has_avatar: json['has_avatar'] == true,
       person_id: _int_or_null(json['person_id'] ?? json['user_id']) ?? 0,
+      message: _text(json['message']),
+      offer: _int_or_null(json['offer']) ?? 0,
     );
   }
 }

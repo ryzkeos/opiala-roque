@@ -14,7 +14,7 @@ class ProviderArrayClient implements ArrayClient {
 
   static const MethodChannel _channel = MethodChannel('peso_queue/array');
   static const String base_uri = 'content://com.ryzkeos.peso_collector.queue';
-  static const int required_version = 3;
+  static const int required_version = 4;
 
   final ArrayTransport _transport;
 
@@ -211,8 +211,34 @@ class ProviderArrayClient implements ArrayClient {
   }
 
   @override
-  Future<LineInfo> join_line(String token, int item_id) async {
-    final data = await _call('join_line', {'token': token, 'item_id': item_id});
+  Future<LineInfo> join_line(
+    String token,
+    int item_id, {
+    String message = '',
+    int offer = 0,
+  }) async {
+    final data = await _call('join_line', {
+      'token': token,
+      'item_id': item_id,
+      'message': message.trim(),
+      'offer': offer,
+    });
+    return LineInfo.from_json(_map(data['line'] ?? data));
+  }
+
+  @override
+  Future<LineInfo> send_message(
+    String token,
+    int item_id,
+    int buyer_id,
+    String message,
+  ) async {
+    final data = await _call('send_message', {
+      'token': token,
+      'item_id': item_id,
+      'buyer_id': buyer_id,
+      'message': message.trim(),
+    });
     return LineInfo.from_json(_map(data['line'] ?? data));
   }
 
