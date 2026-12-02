@@ -36,6 +36,7 @@ class _MapScreenState extends State<MapScreen> {
 
   RouteResult? get _route => _options.isEmpty ? null : _options[_pick];
   String? _error;
+  bool _await_fix = false;
 
   @override
   void initState() {
@@ -123,6 +124,11 @@ class _MapScreenState extends State<MapScreen> {
     if (route_it && mounted) await _plan([seller]);
   }
 
+  Future<void> _fix_location() async {
+    _await_fix = true;
+    await AppScope.read(context).fix_location();
+  }
+
   void _clear() => setState(() {
     _options = const [];
     _pick = 0;
@@ -166,22 +172,37 @@ class _MapScreenState extends State<MapScreen> {
     final start_text = start == null
         ? 'No Start Point'
         : (state.start_is_manual ? 'Manual Start' : 'My Location');
-    final problem = state.location_problem ?? _error ?? state.sellers_error;
-    final status_icon = problem != null
+    final issue = state.location_issue;
+    final problem = _error ?? state.sellers_error;
+    final has_problem = issue != null || problem != null;
+    if (_await_fix && start != null && !state.start_is_manual) {
+      _await_fix = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _move(start, MapDefaults.focus_zoom);
+      });
+    }
+    final status_icon = issue != null
+        ? Icons.location_off_outlined
+        : problem != null
         ? Icons.error_outline_rounded
         : sellers.isEmpty
         ? Icons.storefront_outlined
         : start == null
         ? Icons.person_pin_circle_outlined
         : Icons.touch_app_outlined;
-    final status_title = problem != null
-        ? 'Something Went Wrong'
+    final status_title = issue != null
+        ? issue.title
+        : _error != null
+        ? 'Path Not Found'
+        : state.sellers_error != null
+        ? 'Sellers Not Loaded'
         : sellers.isEmpty
         ? 'No Sellers Yet'
         : start == null
         ? 'Set A Start Point'
         : 'Tap A Seller';
     final status_body =
+        issue?.sentence ??
         problem ??
         (sellers.isEmpty
             ? 'Sellers appear after they set a meeting point.'
@@ -271,7 +292,6 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                     ],
                   ),
-                  const OsmAttribution(),
                 ],
               ),
               Positioned(
@@ -322,21 +342,24 @@ class _MapScreenState extends State<MapScreen> {
                       ),
                       const SizedBox(height: 12),
                     ] else ...[
-                      Row(
+                      InkWell(
+                        onTap: issue == null ? null : _fix_location,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Row(
                         children: [
                           Container(
                             width: 38,
                             height: 38,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: problem == null
+                              color: !has_problem
                                   ? scheme.primaryContainer
                                   : scheme.errorContainer,
                             ),
                             child: Icon(
                               status_icon,
                               size: 20,
-                              color: problem == null
+                              color: !has_problem
                                   ? scheme.primary
                                   : scheme.onErrorContainer,
                             ),
@@ -359,7 +382,7 @@ class _MapScreenState extends State<MapScreen> {
                                   max_lines: 2,
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: problem == null
+                                    color: !has_problem
                                         ? scheme.onSurfaceVariant
                                         : scheme.error,
                                   ),
@@ -367,7 +390,13 @@ class _MapScreenState extends State<MapScreen> {
                               ],
                             ),
                           ),
+                          if (issue != null)
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: scheme.onSurfaceVariant,
+                            ),
                         ],
+                      ),
                       ),
                       const SizedBox(height: 12),
                     ],

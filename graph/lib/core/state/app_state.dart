@@ -41,7 +41,7 @@ class AppState extends ChangeNotifier {
   LatLng? start_point;
   bool start_is_manual = false;
   bool locating = false;
-  String? location_problem;
+  LocationIssue? location_issue;
 
   bool get signed_in => gate == Gate.signed_in && user != null;
 
@@ -232,7 +232,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> locate() async {
     locating = true;
-    location_problem = null;
+    location_issue = null;
     notifyListeners();
     final result = await LocationService.current();
     if (result.point != null) {
@@ -240,16 +240,25 @@ class AppState extends ChangeNotifier {
       start_is_manual = false;
       rank_by_road();
     } else {
-      location_problem = result.problem;
+      location_issue = result.issue;
     }
     locating = false;
     notifyListeners();
   }
 
+  Future<void> fix_location() async {
+    final issue = location_issue;
+    if (issue == LocationIssue.off || issue == LocationIssue.blocked) {
+      await LocationService.open_settings(issue!);
+      return;
+    }
+    await locate();
+  }
+
   void set_manual_start(LatLng point) {
     start_point = point;
     start_is_manual = true;
-    location_problem = null;
+    location_issue = null;
     rank_by_road();
     notifyListeners();
   }
@@ -308,6 +317,14 @@ class AppState extends ChangeNotifier {
       return a.owner_name.toLowerCase().compareTo(b.owner_name.toLowerCase());
     });
     return list;
+  }
+
+  String get nearest_text {
+    final ordered = sellers_by_distance();
+    if (ordered.isEmpty) return '-';
+    final top = ordered.first;
+    final meters = road_ranks[top.owner_id]?.meters ?? straight_to(top);
+    return meters == null ? '-' : format_distance(meters);
   }
 
   void request_route(int owner_id) {
