@@ -24,6 +24,9 @@ class LineRepository {
   static const String line_block_message =
       'Someone is ahead of you in line. Join the line in Peso Queue.';
 
+  static const String joined_message =
+      'You are in line for this item. Follow your turn in Peso Queue.';
+
   static const String rejected_message =
       'The seller did not approve your turn. Try again after 24 hours.';
 
@@ -131,6 +134,32 @@ class LineRepository {
     return line_block_message;
   }
 
+  static Future<void> join(
+    DatabaseExecutor db,
+    int listing_id,
+    int user_id,
+  ) async {
+    final live = await db.query(
+      'line_entries',
+      columns: ['seq'],
+      where:
+          "listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn', 'availed')",
+      whereArgs: [listing_id, user_id],
+      limit: 1,
+    );
+    if (live.isEmpty) {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await db.insert('line_entries', {
+        'listing_id': listing_id,
+        'user_id': user_id,
+        'status': LineStatus.waiting.name,
+        'joined_at': now,
+        'updated_at': now,
+      });
+    }
+    await advance(db, listing_id);
+  }
+
   static Future<void> mark_availed(
     DatabaseExecutor db,
     int listing_id,
@@ -145,12 +174,12 @@ class LineRepository {
     final live = await db.query(
       'line_entries',
       columns: ['seq'],
-      where: "listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn', 'availed')",
+      where:
+          "listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn', 'availed')",
       whereArgs: [listing_id, user_id],
       limit: 1,
     );
     if (live.isNotEmpty) return;
-    // direct buy with no line: record the buyer so the seller sees them in Peso Queue
     await db.insert('line_entries', {
       'listing_id': listing_id,
       'user_id': user_id,

@@ -168,7 +168,9 @@ JOIN users u ON u.id = l.seller_id
 
   Future<String?> avail_block_for(int user_id, Listing listing) async {
     final line_block = await LineRepository.gate(_db, listing.id, user_id);
-    if (line_block != null) return line_block;
+    if (line_block != null && line_block != LineRepository.line_block_message) {
+      return line_block;
+    }
     return avail_block(
       _db,
       user_id,
