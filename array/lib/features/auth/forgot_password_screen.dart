@@ -92,25 +92,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                _label('Email'),
+                _label('Enter Email'),
                 TextFormField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
                   autocorrect: false,
-                  decoration: const InputDecoration(hintText: 'you@email.com'),
                   validator: (value) =>
                       (value == null || !value.contains('@'))
                       ? 'Enter a valid email'
                       : null,
                 ),
                 const SizedBox(height: 16),
-                _label('Mobile Number'),
+                _label('Enter Mobile Number'),
                 TextFormField(
                   controller: _mobile,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    hintText: 'Mobile number on your account',
-                  ),
                   validator: (value) {
                     final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
                     return digits.length < 10
@@ -119,12 +115,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   },
                 ),
                 const SizedBox(height: 16),
-                _label('New Password'),
+                _label('Enter New Password'),
                 TextFormField(
                   controller: _password,
                   obscureText: _hide_password,
                   decoration: InputDecoration(
-                    hintText: 'At least 8 characters',
                     suffixIcon: IconButton(
                       onPressed: () =>
                           setState(() => _hide_password = !_hide_password),
@@ -144,9 +139,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 TextFormField(
                   controller: _confirm,
                   obscureText: _hide_password,
-                  decoration: const InputDecoration(
-                    hintText: 'Repeat your new password',
-                  ),
                   validator: (value) => value != _password.text
                       ? 'Passwords do not match'
                       : null,

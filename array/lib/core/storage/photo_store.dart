@@ -35,6 +35,23 @@ class PhotoStore {
     return name;
   }
 
+  static int _bytes_count = 0;
+
+  static Future<String> save_bytes(
+    List<int> bytes, {
+    String extension = '.png',
+  }) async {
+    final dir = _dir;
+    if (dir == null) {
+      throw StateError('photo store is not ready');
+    }
+    _bytes_count++;
+    final name =
+        '${DateTime.now().microsecondsSinceEpoch}_b$_bytes_count$extension';
+    await File(p.join(dir.path, name)).writeAsBytes(bytes, flush: true);
+    return name;
+  }
+
   static int _copy_count = 0;
 
   static Future<String?> copy(String? name) async {

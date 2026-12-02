@@ -41,6 +41,7 @@ class AppUser {
     required this.email,
     required this.mobile,
     this.avatar,
+    this.role,
   });
 
   final int id;
@@ -48,6 +49,9 @@ class AppUser {
   final String email;
   final String mobile;
   final String? avatar;
+  final String? role;
+
+  bool get is_admin => role == 'admin';
 
   factory AppUser.fromMap(Map<String, Object?> map) {
     return AppUser(
@@ -56,6 +60,7 @@ class AppUser {
       email: as_text(map['email']),
       mobile: as_text(map['mobile']),
       avatar: as_text_or_null(map['avatar']),
+      role: as_text_or_null(map['role']),
     );
   }
 
@@ -66,6 +71,7 @@ class AppUser {
       email: email,
       mobile: mobile ?? this.mobile,
       avatar: avatar ?? this.avatar,
+      role: role,
     );
   }
 
@@ -76,6 +82,7 @@ class AppUser {
       email: email,
       mobile: mobile,
       avatar: avatar,
+      role: role,
     );
   }
 }

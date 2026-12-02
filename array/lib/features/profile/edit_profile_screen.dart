@@ -67,7 +67,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _label('Full Name'),
+                _label('Enter Full Name'),
                 TextFormField(
                   controller: _name,
                   textCapitalization: TextCapitalization.words,
@@ -76,7 +76,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       : null,
                 ),
                 const SizedBox(height: 16),
-                _label('Mobile Number'),
+                _label('Enter Mobile Number'),
                 TextFormField(
                   controller: _mobile,
                   keyboardType: TextInputType.phone,

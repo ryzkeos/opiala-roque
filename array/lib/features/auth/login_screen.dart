@@ -89,23 +89,19 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 32),
-                    _label('Email'),
+                    _label('Enter Email'),
                     TextField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       autocorrect: false,
-                      decoration: const InputDecoration(
-                        hintText: 'you@email.com',
-                      ),
                     ),
                     const SizedBox(height: 16),
-                    _label('Password'),
+                    _label('Enter Password'),
                     TextField(
                       controller: _password,
                       obscureText: _hide_password,
                       onSubmitted: (_) => _log_in(),
                       decoration: InputDecoration(
-                        hintText: 'Enter your password',
                         suffixIcon: IconButton(
                           onPressed: () => setState(
                             () => _hide_password = !_hide_password,

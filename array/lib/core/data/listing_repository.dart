@@ -49,7 +49,7 @@ JOIN users u ON u.id = l.seller_id
         where.add('l.slot_index BETWEEN 6 AND 10');
       case 'Rare':
         where.add('l.is_rare = 1');
-      case 'Old series':
+      case 'Old Series':
         where.add('l.year < 2000');
       case 'Swap':
         where.add("l.offer = 'swap'");
