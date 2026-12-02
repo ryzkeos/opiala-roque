@@ -148,7 +148,6 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                       ),
                   ],
                 ),
-                const OsmAttribution(),
               ],
             ),
           ),

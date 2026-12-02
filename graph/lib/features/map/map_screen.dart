@@ -292,7 +292,6 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                     ],
                   ),
-                  const OsmAttribution(),
                 ],
               ),
               Positioned(
