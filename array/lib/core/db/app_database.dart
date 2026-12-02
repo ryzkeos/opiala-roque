@@ -8,7 +8,7 @@ class AppDatabase {
 
   final Database db;
 
-  static const int _version = 5;
+  static const int _version = 6;
 
   static const String _cell_index =
       "CREATE UNIQUE INDEX idx_listings_cell ON listings(seller_id, slot_index, series_index) WHERE status != 'sold'";
@@ -107,7 +107,9 @@ CREATE TABLE line_entries (
   joined_at INTEGER NOT NULL,
   turn_at INTEGER,
   turn_until INTEGER,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  message TEXT NOT NULL DEFAULT '',
+  offer INTEGER NOT NULL DEFAULT 0
 )
 ''',
     "CREATE UNIQUE INDEX idx_line_live ON line_entries(listing_id, user_id) WHERE status IN ('waiting', 'turn', 'availed')",
@@ -179,9 +181,27 @@ CREATE TABLE places (
             'ALTER TABLE users ADD COLUMN avatar TEXT',
           );
         }
+        if (old_version < 6) {
+          await _add_line_columns(db);
+        }
       },
     );
     return AppDatabase._(db);
+  }
+
+  static Future<void> _add_line_columns(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(line_entries)');
+    final names = columns.map((row) => row['name']).toSet();
+    if (!names.contains('message')) {
+      await db.execute(
+        "ALTER TABLE line_entries ADD COLUMN message TEXT NOT NULL DEFAULT ''",
+      );
+    }
+    if (!names.contains('offer')) {
+      await db.execute(
+        'ALTER TABLE line_entries ADD COLUMN offer INTEGER NOT NULL DEFAULT 0',
+      );
+    }
   }
 
   static Future<void> _upgrade_to_cells(Database db) async {
