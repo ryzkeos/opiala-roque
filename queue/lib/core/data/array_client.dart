@@ -30,7 +30,19 @@ abstract class ArrayClient {
 
   Future<ItemDetail> get_item(String token, int item_id);
 
-  Future<LineInfo> join_line(String token, int item_id);
+  Future<LineInfo> join_line(
+    String token,
+    int item_id, {
+    String message = '',
+    int offer = 0,
+  });
+
+  Future<LineInfo> send_message(
+    String token,
+    int item_id,
+    int buyer_id,
+    String message,
+  );
 
   Future<LineInfo> approve_buyer(
     String token,
