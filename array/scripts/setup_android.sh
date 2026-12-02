@@ -13,6 +13,8 @@ sed -i 's/android:label="[^"]*"/android:label="Peso Collector"/' "$manifest"
 mkdir -p "$kotlin_dir"
 cp android_overlay/*.kt "$kotlin_dir/"
 
+cp -r android_overlay/res/. android/app/src/main/res/
+
 if ! grep -q 'com.ryzkeos.peso_collector.queue' "$manifest"; then
   sed -i 's#</application>#    <provider android:name=".QueueProvider" android:authorities="com.ryzkeos.peso_collector.queue" android:exported="true" />\n    </application>#' "$manifest"
 fi

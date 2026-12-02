@@ -22,6 +22,7 @@ Features:
 - sign up and log in with a Peso Collector account. one sign up works in every Peso app
 - clear screens when Peso Collector is missing, not opened yet or too old
 - text rules: labels are title case, titles stay on one line and slide back and forth when too long, long descriptions stop at three lines with an ellipsis, rows fill the parent width, and a button shows only its icon when its cell is too short for the label
+- its own launcher icon, a dark green tile with a stack of gold coins
 - light and dark theme, deep green and gold palette
 
 Peso Stack needs Peso Collector 0.6.0 or newer.
@@ -40,6 +41,10 @@ Open Peso Stack and land on the Catalog. Pick an era, then a series, a class, a 
 - Built with: Flutter, Dart, Android, Kotlin
 
 ## Version history
+
+### v0.3.1 (2026-12-02)
+
+- Added a launcher icon for the phone home screen: a dark green tile with a stack of gold coins.
 
 ### v0.3.0 (2026-12-02)
 
