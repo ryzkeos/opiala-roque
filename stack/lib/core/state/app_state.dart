@@ -4,8 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/array_client.dart';
 import '../data/array_exception.dart';
 import '../data/models.dart';
-import '../data/stack_repository.dart';
-import '../navigation/stack_navigator.dart';
 
 enum AppStatus {
   loading,
@@ -19,15 +17,12 @@ enum AppStatus {
 class AppState extends ChangeNotifier {
   AppState() {
     client = ArrayClient();
-    repository = StackRepository(client);
   }
 
   static const String _theme_key = 'theme_mode';
   static const String _token_key = 'session_token';
 
   late final ArrayClient client;
-  late final StackRepository repository;
-  final StackNavigator nav = StackNavigator();
 
   SharedPreferences? _prefs;
   AppStatus status = AppStatus.loading;
@@ -91,8 +86,6 @@ class AppState extends ChangeNotifier {
   }
 
   void _enter() {
-    repository.clear();
-    nav.reset();
     tab_index = 0;
     _set(AppStatus.signed_in);
   }
@@ -100,7 +93,6 @@ class AppState extends ChangeNotifier {
   Future<void> _forget() async {
     client.token = null;
     user = null;
-    repository.clear();
     await _prefs?.remove(_token_key);
   }
 
@@ -150,7 +142,6 @@ class AppState extends ChangeNotifier {
 
   void resumed() {
     if (status != AppStatus.signed_in) return;
-    repository.clear();
     refresh_user();
   }
 
