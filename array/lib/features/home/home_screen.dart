@@ -14,7 +14,6 @@ import '../../core/widgets/photo_box.dart';
 import '../../core/widgets/reserved_chip.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/status_chip.dart';
-import '../collection/collection_screen.dart';
 import '../listing/item_details_screen.dart';
 import '../profile/wishlist_screen.dart';
 
@@ -78,13 +77,6 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Home'),
         actions: [
-          IconButton(
-            tooltip: 'Browse by Slot',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CollectionScreen()),
-            ),
-            icon: const Icon(Icons.grid_view_rounded),
-          ),
           IconButton(
             tooltip: 'Wishlist',
             onPressed: () => Navigator.of(context).push(
