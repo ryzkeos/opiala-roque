@@ -31,8 +31,12 @@ class _MapScreenState extends State<MapScreen> {
   final RoutePlanner _planner = RoutePlanner();
   bool _ready = false;
   bool _planning = false;
-  RouteResult? _route;
+  List<RouteResult> _options = const [];
+  int _pick = 0;
+
+  RouteResult? get _route => _options.isEmpty ? null : _options[_pick];
   String? _error;
+  bool _await_fix = false;
 
   @override
   void initState() {
@@ -81,10 +85,11 @@ class _MapScreenState extends State<MapScreen> {
     setState(() {
       _planning = true;
       _error = null;
-      _route = null;
+      _options = const [];
+      _pick = 0;
     });
     try {
-      final result = await _planner.plan(from, [
+      final result = await _planner.plan_options(from, [
         for (final seller in sellers)
           RouteTarget(
             owner_id: seller.owner_id,
@@ -93,8 +98,8 @@ class _MapScreenState extends State<MapScreen> {
           ),
       ]);
       if (!mounted) return;
-      setState(() => _route = result);
-      _fit(result.points);
+      setState(() => _options = result);
+      _fit(result.first.points);
     } on RouteException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
@@ -119,8 +124,14 @@ class _MapScreenState extends State<MapScreen> {
     if (route_it && mounted) await _plan([seller]);
   }
 
+  Future<void> _fix_location() async {
+    _await_fix = true;
+    await AppScope.read(context).fix_location();
+  }
+
   void _clear() => setState(() {
-    _route = null;
+    _options = const [];
+    _pick = 0;
     _error = null;
   });
 
@@ -136,6 +147,18 @@ class _MapScreenState extends State<MapScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    if (state.route_request != null && state.tab_index == 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final id = state.take_route_request();
+        if (id == null || !mounted) return;
+        for (final seller in state.sellers) {
+          if (seller.owner_id == id) {
+            _plan([seller]);
+            return;
+          }
+        }
+      });
+    }
     final scheme = Theme.of(context).colorScheme;
     final sellers = state.sellers;
     final start = state.start_point;
@@ -149,22 +172,37 @@ class _MapScreenState extends State<MapScreen> {
     final start_text = start == null
         ? 'No Start Point'
         : (state.start_is_manual ? 'Manual Start' : 'My Location');
-    final problem = state.location_problem ?? _error ?? state.sellers_error;
-    final status_icon = problem != null
+    final issue = state.location_issue;
+    final problem = _error ?? state.sellers_error;
+    final has_problem = issue != null || problem != null;
+    if (_await_fix && start != null && !state.start_is_manual) {
+      _await_fix = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _move(start, MapDefaults.focus_zoom);
+      });
+    }
+    final status_icon = issue != null
+        ? Icons.location_off_outlined
+        : problem != null
         ? Icons.error_outline_rounded
         : sellers.isEmpty
         ? Icons.storefront_outlined
         : start == null
         ? Icons.person_pin_circle_outlined
         : Icons.touch_app_outlined;
-    final status_title = problem != null
-        ? 'Something Went Wrong'
+    final status_title = issue != null
+        ? issue.title
+        : _error != null
+        ? 'Path Not Found'
+        : state.sellers_error != null
+        ? 'Sellers Not Loaded'
         : sellers.isEmpty
         ? 'No Sellers Yet'
         : start == null
         ? 'Set A Start Point'
         : 'Tap A Seller';
     final status_body =
+        issue?.sentence ??
         problem ??
         (sellers.isEmpty
             ? 'Sellers appear after they set a meeting point.'
@@ -191,7 +229,10 @@ class _MapScreenState extends State<MapScreen> {
                   onMapReady: () => _ready = true,
                   onLongPress: (_, point) {
                     state.set_manual_start(point);
-                    setState(() => _route = null);
+                    setState(() {
+                      _options = const [];
+                      _pick = 0;
+                    });
                   },
                 ),
                 children: [
@@ -199,6 +240,13 @@ class _MapScreenState extends State<MapScreen> {
                   if (route != null)
                     PolylineLayer(
                       polylines: [
+                        for (var i = 0; i < _options.length; i++)
+                          if (i != _pick)
+                            Polyline(
+                              points: _options[i].points,
+                              strokeWidth: 4,
+                              color: AppColors.accent.withAlpha(110),
+                            ),
                         Polyline(
                           points: route.points,
                           strokeWidth: 6,
@@ -244,7 +292,6 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                     ],
                   ),
-                  const OsmAttribution(),
                 ],
               ),
               Positioned(
@@ -288,25 +335,31 @@ class _MapScreenState extends State<MapScreen> {
                         place_text: route_seller.place_text,
                         item_count: route_seller.item_count,
                         route: route,
+                        options: _options,
+                        picked: _pick,
+                        on_pick: (index) => setState(() => _pick = index),
                         on_clear: _clear,
                       ),
                       const SizedBox(height: 12),
                     ] else ...[
-                      Row(
+                      InkWell(
+                        onTap: issue == null ? null : _fix_location,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Row(
                         children: [
                           Container(
                             width: 38,
                             height: 38,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: problem == null
+                              color: !has_problem
                                   ? scheme.primaryContainer
                                   : scheme.errorContainer,
                             ),
                             child: Icon(
                               status_icon,
                               size: 20,
-                              color: problem == null
+                              color: !has_problem
                                   ? scheme.primary
                                   : scheme.onErrorContainer,
                             ),
@@ -329,7 +382,7 @@ class _MapScreenState extends State<MapScreen> {
                                   max_lines: 2,
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: problem == null
+                                    color: !has_problem
                                         ? scheme.onSurfaceVariant
                                         : scheme.error,
                                   ),
@@ -337,7 +390,13 @@ class _MapScreenState extends State<MapScreen> {
                               ],
                             ),
                           ),
+                          if (issue != null)
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: scheme.onSurfaceVariant,
+                            ),
                         ],
+                      ),
                       ),
                       const SizedBox(height: 12),
                     ],

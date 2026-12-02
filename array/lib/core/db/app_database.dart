@@ -2,13 +2,19 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../data/slots.dart';
+import '../security/password_hasher.dart';
 
 class AppDatabase {
   AppDatabase._(this.db);
 
   final Database db;
 
-  static const int _version = 5;
+  static const int _version = 7;
+
+  static const String admin_email = 'admin@local.com';
+  static const String admin_password = 'admin777';
+  static const String admin_name = 'John Ruenz';
+  static const String admin_mobile = '09000000000';
 
   static const String _cell_index =
       "CREATE UNIQUE INDEX idx_listings_cell ON listings(seller_id, slot_index, series_index) WHERE status != 'sold'";
@@ -46,6 +52,7 @@ CREATE TABLE listings (
   views INTEGER NOT NULL DEFAULT 0,
   front_photo TEXT,
   back_photo TEXT,
+  is_mock INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 )
@@ -107,7 +114,9 @@ CREATE TABLE line_entries (
   joined_at INTEGER NOT NULL,
   turn_at INTEGER,
   turn_until INTEGER,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  message TEXT NOT NULL DEFAULT '',
+  offer INTEGER NOT NULL DEFAULT 0
 )
 ''',
     "CREATE UNIQUE INDEX idx_line_live ON line_entries(listing_id, user_id) WHERE status IN ('waiting', 'turn', 'availed')",
@@ -179,9 +188,70 @@ CREATE TABLE places (
             'ALTER TABLE users ADD COLUMN avatar TEXT',
           );
         }
+        if (old_version < 6) {
+          await _add_line_columns(db);
+        }
+        if (old_version < 7) {
+          await _add_mock_column(db);
+        }
       },
     );
+    await _ensure_admin(db);
     return AppDatabase._(db);
+  }
+
+  static Future<void> _add_mock_column(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(listings)');
+    final names = columns.map((row) => row['name']).toSet();
+    if (!names.contains('is_mock')) {
+      await db.execute(
+        'ALTER TABLE listings ADD COLUMN is_mock INTEGER NOT NULL DEFAULT 0',
+      );
+    }
+  }
+
+  static Future<void> _ensure_admin(Database db) async {
+    final rows = await db.query(
+      'users',
+      columns: ['id', 'role'],
+      where: 'email = ?',
+      whereArgs: [admin_email],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      final salt = PasswordHasher.new_salt();
+      await db.insert('users', {
+        'full_name': admin_name,
+        'email': admin_email,
+        'mobile': admin_mobile,
+        'salt': salt,
+        'password_hash': PasswordHasher.hash(admin_password, salt),
+        'role': 'admin',
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+    } else if (rows.first['role'] != 'admin') {
+      await db.update(
+        'users',
+        {'role': 'admin'},
+        where: 'id = ?',
+        whereArgs: [rows.first['id']],
+      );
+    }
+  }
+
+  static Future<void> _add_line_columns(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(line_entries)');
+    final names = columns.map((row) => row['name']).toSet();
+    if (!names.contains('message')) {
+      await db.execute(
+        "ALTER TABLE line_entries ADD COLUMN message TEXT NOT NULL DEFAULT ''",
+      );
+    }
+    if (!names.contains('offer')) {
+      await db.execute(
+        'ALTER TABLE line_entries ADD COLUMN offer INTEGER NOT NULL DEFAULT 0',
+      );
+    }
   }
 
   static Future<void> _upgrade_to_cells(Database db) async {

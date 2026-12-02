@@ -487,7 +487,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   onSubmitted: (_) => _send(),
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
-                    hintText: 'Type a message...',
+                    hintText: 'Type a Message',
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 18,
                       vertical: 12,

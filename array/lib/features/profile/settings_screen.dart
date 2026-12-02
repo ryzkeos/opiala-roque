@@ -4,6 +4,7 @@ import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/label_text.dart';
 import '../../core/widgets/menu_row.dart';
+import '../admin/mockup_screen.dart';
 import 'edit_profile_screen.dart';
 import 'profile_screen.dart';
 import 'wishlist_screen.dart';
@@ -55,6 +56,16 @@ class SettingsScreen extends StatelessWidget {
             icon: Icons.receipt_long_outlined,
             on_tap: () => _push(context, const PurchasesScreen()),
           ),
+          if (state.is_admin) ...[
+            const SizedBox(height: 22),
+            LabelText('Admin', style: text.titleMedium),
+            const SizedBox(height: 10),
+            MenuRow(
+              label: 'Mockup Data',
+              icon: Icons.science_outlined,
+              on_tap: () => _push(context, const MockupScreen()),
+            ),
+          ],
           const SizedBox(height: 22),
           LabelText('Appearance', style: text.titleMedium),
           const SizedBox(height: 10),
@@ -90,7 +101,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           Text(
-            'Peso Collector 0.5.0. All data stays on this phone.',
+            'Peso Collector 0.9.0. All data stays on this phone.',
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: scheme.onSurfaceVariant),

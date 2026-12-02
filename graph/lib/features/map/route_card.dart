@@ -15,6 +15,9 @@ class RouteCard extends StatelessWidget {
     required this.place_text,
     required this.item_count,
     required this.route,
+    required this.options,
+    required this.picked,
+    required this.on_pick,
     required this.on_clear,
   });
 
@@ -22,6 +25,9 @@ class RouteCard extends StatelessWidget {
   final String place_text;
   final int item_count;
   final RouteResult route;
+  final List<RouteResult> options;
+  final int picked;
+  final ValueChanged<int> on_pick;
   final VoidCallback on_clear;
 
   @override
@@ -71,6 +77,31 @@ class RouteCard extends StatelessWidget {
               ],
             ),
           ),
+          if (options.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 10, right: 8),
+              child: Row(
+                children: [
+                  for (var i = 0; i < options.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: ChoiceChip(
+                        showCheckmark: false,
+                        selected: i == picked,
+                        onSelected: (_) => on_pick(i),
+                        label: SizedBox(
+                          width: double.infinity,
+                          child: LabelText(
+                            format_distance(options[i].meters),
+                            text_align: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           if (route.via.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8, right: 8),

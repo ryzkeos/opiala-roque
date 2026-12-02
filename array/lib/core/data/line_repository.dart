@@ -24,6 +24,9 @@ class LineRepository {
   static const String line_block_message =
       'Someone is ahead of you in line. Join the line in Peso Queue.';
 
+  static const String joined_message =
+      'You are in line for this item. Follow your turn in Peso Queue.';
+
   static const String rejected_message =
       'The seller did not approve your turn. Try again after 24 hours.';
 
@@ -131,15 +134,59 @@ class LineRepository {
     return line_block_message;
   }
 
+  static Future<void> join(
+    DatabaseExecutor db,
+    int listing_id,
+    int user_id,
+  ) async {
+    final live = await db.query(
+      'line_entries',
+      columns: ['seq'],
+      where:
+          "listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn', 'availed')",
+      whereArgs: [listing_id, user_id],
+      limit: 1,
+    );
+    if (live.isEmpty) {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await db.insert('line_entries', {
+        'listing_id': listing_id,
+        'user_id': user_id,
+        'status': LineStatus.waiting.name,
+        'joined_at': now,
+        'updated_at': now,
+      });
+    }
+    await advance(db, listing_id);
+  }
+
   static Future<void> mark_availed(
     DatabaseExecutor db,
     int listing_id,
     int user_id,
   ) async {
-    await db.rawUpdate(
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final changed = await db.rawUpdate(
       "UPDATE line_entries SET status = 'availed', updated_at = ? WHERE listing_id = ? AND user_id = ? AND status = 'turn'",
-      [DateTime.now().millisecondsSinceEpoch, listing_id, user_id],
+      [now, listing_id, user_id],
     );
+    if (changed > 0) return;
+    final live = await db.query(
+      'line_entries',
+      columns: ['seq'],
+      where:
+          "listing_id = ? AND user_id = ? AND status IN ('waiting', 'turn', 'availed')",
+      whereArgs: [listing_id, user_id],
+      limit: 1,
+    );
+    if (live.isNotEmpty) return;
+    await db.insert('line_entries', {
+      'listing_id': listing_id,
+      'user_id': user_id,
+      'status': LineStatus.availed.name,
+      'joined_at': now,
+      'updated_at': now,
+    });
   }
 
   static Future<void> finish_availed(

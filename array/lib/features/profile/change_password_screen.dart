@@ -72,7 +72,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _label('Current Password'),
+                _label('Enter Current Password'),
                 TextFormField(
                   controller: _current,
                   obscureText: _hide_password,
@@ -91,13 +91,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       (value == null || value.isEmpty) ? 'Required' : null,
                 ),
                 const SizedBox(height: 16),
-                _label('New Password'),
+                _label('Enter New Password'),
                 TextFormField(
                   controller: _password,
                   obscureText: _hide_password,
-                  decoration: const InputDecoration(
-                    hintText: 'At least 8 characters',
-                  ),
                   validator: (value) => (value == null || value.length < 8)
                       ? 'At least 8 characters'
                       : null,

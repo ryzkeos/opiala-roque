@@ -1,11 +1,28 @@
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+enum LocationIssue {
+  off('Location Is Off', 'Turn It On'),
+  denied('Location Not Allowed', 'Allow It'),
+  blocked('Location Not Allowed', 'Open Settings'),
+  unreadable('Location Not Found', 'Try Again');
+
+  const LocationIssue(this.title, this.action);
+
+  final String title;
+  final String action;
+
+  String get hint => 'Tap To $action';
+
+  String get sentence =>
+      'Tap to ${action.toLowerCase()}, or long press the map.';
+}
+
 class LocationResult {
-  const LocationResult({this.point, this.problem});
+  const LocationResult({this.point, this.issue});
 
   final LatLng? point;
-  final String? problem;
+  final LocationIssue? issue;
 }
 
 class LocationService {
@@ -14,19 +31,17 @@ class LocationService {
   static Future<LocationResult> current() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        return const LocationResult(
-          problem: 'Location is off. Turn it on, or long press the map to set a start point.',
-        );
+        return const LocationResult(issue: LocationIssue.off);
       }
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        return const LocationResult(
-          problem: 'Location is not allowed. Allow it in settings, or long press the map to set a start point.',
-        );
+      if (permission == LocationPermission.deniedForever) {
+        return const LocationResult(issue: LocationIssue.blocked);
+      }
+      if (permission == LocationPermission.denied) {
+        return const LocationResult(issue: LocationIssue.denied);
       }
       try {
         final position = await Geolocator.getCurrentPosition(
@@ -43,14 +58,22 @@ class LocationService {
         if (last != null) {
           return LocationResult(point: LatLng(last.latitude, last.longitude));
         }
-        return const LocationResult(
-          problem: 'The phone location could not be read. Try again, or long press the map to set a start point.',
-        );
+        return const LocationResult(issue: LocationIssue.unreadable);
       }
     } catch (_) {
-      return const LocationResult(
-        problem: 'The phone location could not be read.',
-      );
+      return const LocationResult(issue: LocationIssue.unreadable);
+    }
+  }
+
+  static Future<void> open_settings(LocationIssue issue) async {
+    try {
+      if (issue == LocationIssue.off) {
+        await Geolocator.openLocationSettings();
+      } else if (issue == LocationIssue.blocked) {
+        await Geolocator.openAppSettings();
+      }
+    } catch (_) {
+      return;
     }
   }
 }
