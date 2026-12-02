@@ -15,7 +15,7 @@ The chat is per item, with photo messages, unread dots, the mark as paid and the
 ## Sister Apps
 
 - Peso Queue (`queue`): a first in, first out line per item for sale. Buyers join the line and take their turn. Sellers see who is lined up.
-- Peso Stack (`stack`): the management information system of peso collections, a catalog of old Philippine money with collected marks and progress.
+- Peso Stack (`stack`): the management information system of peso collections, an old Philippine money catalog with collected marks and progress, walked through with a back stack and a forward stack.
 - Peso Graph (`graph`): sellers and buyers on an OpenStreetMap map, with the shortest road path from a buyer to a seller.
 
 They share the Peso Collector accounts and data through its content providers. The plan for all of them is in `plan.md`, and the notes for the next agent are in `finished.md`.

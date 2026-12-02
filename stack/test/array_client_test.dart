@@ -38,20 +38,28 @@ void main() {
     expect(requests.single.containsKey('token'), isFalse);
   });
 
-  test('authorized calls add the token', () async {
-    final client = client_for(
-      '{"ok":true,"data":{"user":{"id":4,"full_name":"Juan","email":"j@m.com","mobile":"09171234567"}}}',
-    )..token = 'tok';
-    final user = await client.me();
-    expect(user.id, 4);
-    expect(methods.single, 'me');
+  test('authorized calls add the token and the request fields', () async {
+    final client = client_for('{"ok":true,"data":{"collectors":[],"total":0}}')
+      ..token = 'tok';
+    await client.list_collectors(query: ' mar ', limit: 10, offset: 20);
+    expect(methods.single, 'list_collectors');
     expect(requests.single['token'], 'tok');
+    expect(requests.single['query'], 'mar');
+    expect(requests.single['limit'], 10);
+    expect(requests.single['offset'], 20);
+  });
+
+  test('an empty query is left out of the request', () async {
+    final client = client_for('{"ok":true,"data":{"collectors":[],"total":0}}')
+      ..token = 'tok';
+    await client.list_collectors();
+    expect(requests.single.containsKey('query'), isFalse);
   });
 
   test('an authorized call without a token fails before any request', () async {
     final client = client_for('{"ok":true,"data":{}}');
     await expectLater(
-      client.me(),
+      client.get_collection(1),
       throwsA(
         isA<ArrayException>().having((error) => error.code, 'code', 'unauthorized'),
       ),
@@ -64,7 +72,7 @@ void main() {
       '{"ok":false,"error":{"code":"not_found","message":"No such collector."}}',
     )..token = 'tok';
     await expectLater(
-      client.me(),
+      client.get_collection(9),
       throwsA(
         isA<ArrayException>()
             .having((error) => error.code, 'code', 'not_found')
@@ -81,6 +89,16 @@ void main() {
         isA<ArrayException>().having((error) => error.code, 'code', 'bad_response'),
       ),
     );
+  });
+
+  test('get_slot sends the owner and the slot index', () async {
+    final client = client_for(
+      '{"ok":true,"data":{"slot":{"slot_index":2,"denomination":"PHP 200","cell_count":6,"filled":0,"listed":0},"cells":[]}}',
+    )..token = 'tok';
+    final view = await client.get_slot(3, 2);
+    expect(requests.single['user_id'], 3);
+    expect(requests.single['slot_index'], 2);
+    expect(view.slot.denomination, 'PHP 200');
   });
 
   test('sign out clears the token even when the call fails', () async {
