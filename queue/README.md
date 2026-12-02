@@ -34,6 +34,13 @@ Open Peso Collector once and sign up or log in. Open Peso Queue and log in with 
 
 ## Version history
 
+### v0.3.0 (2026-12-02)
+
+- Joining a line opens a sheet for a message and an offer in pesos, or a swap description for swap items.
+- The seller card shows the item photo, price, each buyer with their message and offer, and how the offer compares with the asking price.
+- Sellers can approve, reject or send a message to the first buyer, and message anyone else in line.
+- Requires Peso Collector 0.8.0.
+
 ### v0.2.1 (2026-12-02)
 
 - Selling shows who a reserved item is for instead of serving the next buyer.

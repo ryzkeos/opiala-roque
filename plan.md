@@ -92,10 +92,11 @@ Error codes: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`
 | `me` | `token` | `{"user"}` |
 | `list_items` | `token`, optional `query`, `slot_index`, `limit` (default 30, max 100), `offset` | `{"items": [Item]}` |
 | `get_item` | `token`, `item_id` | `{"item": Item, "line": LineInfo}` |
-| `join_line` | `token`, `item_id` | `{"line": LineInfo}` |
+| `join_line` | `token`, `item_id`, optional `message` (up to 200 characters) and `offer` (pesos) | `{"line": LineInfo}` |
+| `send_message` | `token`, `item_id`, `buyer_id`, `message` (1 to 200 characters) | `{"line": LineInfo}`. Added in version 4. Seller only, the buyer needs a live entry. Posts the message to the chat thread |
 | `leave_line` | `token`, `item_id` | `{"line": LineInfo}` |
 | `my_lines` | `token` | `{"entries": [MyLine]}` |
-| `owner_lines` | `token` | `{"lines": [{"item": Item, "entries": [OwnerEntry]}]}`. Additive, added by Peso Queue. `OwnerEntry` is an entry plus `person_name` and `position` (null when availed). Only the caller's active items, entries waiting, on turn or availed |
+| `owner_lines` | `token` | `{"lines": [{"item": Item, "entries": [OwnerEntry]}]}`. Additive, added by Peso Queue. `OwnerEntry` is an entry plus `person_name`, `position` (null when availed), `message` and `offer` (pesos, 0 when none). Only the caller's active items, entries waiting, on turn or availed |
 
 Rules for the methods:
 
@@ -415,3 +416,4 @@ Each track appends one line per finished task: date, task ID, short note, commit
 - 2026-12-01 B0 to B9 queue app finished: provider client, state, auth, market, item, lines, selling, profile, shell, tests, readme. The fake client was removed. Added `owner_lines` to `QueueProvider.kt` (additive, ping stays 1). Rows for queue, stack and graph added to the root README and INSTALLATION. Phone checkpoint not run yet, notes in finished.md
 - 2026-12-01 Track C request to Track B (stack rows in the root README and INSTALLATION) done
 - 2026-12-01 A8 Contract v2 implemented in `QueueProvider.kt` (`ping` v2, `list_collectors`, `get_collection`, `get_slot`, `total` and `owner_id` on `list_items`, `status` and `cell_index` on items, `get_item` and photos for collected items), `CollectionCounts` unit test added, `array` bumped to 0.6.0 with README updated for queue, stack and graph
+- 2026-12-02 S1 to S7 (see steps_plan.md): array availing creates the queue entry, `line_entries` gets `message` and `offer` (database 6), `join_line` takes optional `message` and `offer`, new `send_message`, `ping` returns 4, queue join sheet and seller card redesign. `array` 0.8.0, `queue` 0.3.0

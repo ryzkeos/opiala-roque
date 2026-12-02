@@ -38,6 +38,12 @@ The code sits in `lib/core` for the data, the database, the security, the storag
 
 ## Version history
 
+### v0.8.0 (2026-12-02)
+
+- Availing an item in Peso Collector now puts the buyer in the seller's queue. A buyer who avails while others wait joins the line, and a direct avail shows as availed in Peso Queue.
+- Line entries store a buyer message and offer (database version 6). The provider reads them on join and returns them to the seller.
+- New provider method `send_message` lets a seller message any buyer in line. `ping` returns 4.
+
 ### v0.7.1 (2026-12-02)
 
 - A buyer whose turn is rejected cannot join the line or avail that item for 24 hours.

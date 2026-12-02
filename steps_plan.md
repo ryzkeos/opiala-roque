@@ -9,4 +9,4 @@ rule: one step per commit on develop, commit message starts with the step id (s1
 - [x] s4 queue client and models: `OwnerEntry` gets message and offer, `join_line` and `send_message` calls. files: queue/lib/core/data/*
 - [x] s5 queue buyer: join sheet with message and offer (sale items). files: queue/lib/features/item/*
 - [x] s6 queue seller: redesigned card (photo, price, buyer, message, offer) with Approve, Reject, Send Message. file: queue/lib/features/selling/selling_screen.dart
-- [ ] s7 docs: plan.md contract v3 rows, versions and readmes for array and queue, tick everything
+- [x] s7 docs: plan.md contract v3 rows, versions and readmes for array and queue, tick everything
