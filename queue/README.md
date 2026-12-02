@@ -17,6 +17,7 @@ Features:
 - Selling tab: for every item you sell, who is lined up, in order, with their status
 - clear screens when Peso Collector is missing, not opened yet or too old
 - text rules: labels are title case, titles stay on one line and slide back and forth when too long, long descriptions stop at three lines with an ellipsis, rows fill the parent width, and a button shows only its icon when its cell is too short for the label
+- its own launcher icon, a cream tile with a line of coins and a gold coin at the front
 - light and dark theme, deep green and gold palette
 
 The code sits in `lib/core` for the data, the structures, the state, the theme and the shared widgets, in `lib/features` for the auth, market, item, lines, selling and profile screens, and in `lib/shell` for the bottom navigation. The unit tests are in `test` and the Android setup script and the provider channel are in `scripts` and `android_overlay`.
@@ -33,6 +34,10 @@ Open Peso Collector once and sign up or log in. Open Peso Queue and log in with 
 - Built with: Flutter, Dart, Android, Kotlin
 
 ## Version history
+
+### v0.3.1 (2026-12-02)
+
+- Added a launcher icon for the phone home screen: a cream tile with a line of coins and a gold coin at the front.
 
 ### v0.3.0 (2026-12-02)
 

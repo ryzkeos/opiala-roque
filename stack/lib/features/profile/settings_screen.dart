@@ -88,7 +88,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           Text(
-            'Peso Stack 0.3.0. Your catalog marks stay on this phone and your account stays in Peso Collector.',
+            'Peso Stack 0.3.1. Your catalog marks stay on this phone and your account stays in Peso Collector.',
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: scheme.onSurfaceVariant),

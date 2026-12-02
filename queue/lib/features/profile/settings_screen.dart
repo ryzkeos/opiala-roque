@@ -63,7 +63,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           Text(
-            'Peso Queue 0.2.1. Your lines and account stay in Peso Collector.',
+            'Peso Queue 0.3.1. Your lines and account stay in Peso Collector.',
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: scheme.onSurfaceVariant),

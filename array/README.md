@@ -24,6 +24,7 @@ Features:
 - settings screen holds edit profile, wishlist, manage purchases, appearance and log out
 - profile has a meeting point card where a seller sets a name, latitude and longitude. Peso Graph shows it on its map
 - text rules: labels are title case, titles stay on one line and slide back and forth when too long, long descriptions and chat messages stop at three lines with an ellipsis, button and filter rows fill the parent width and scroll sideways when too narrow
+- its own launcher icon, a gold tile with a grid of coin slots
 - light and dark theme, deep green and gold palette
 - admin role: the admin signs in and finds Mockup Data in Settings. Generate fills the database with ten collectors, items with generated photos, chats, pending, paid and completed orders, queues with a buyer on turn, wishlists and meeting points around Valenzuela, and gives the admin a collection with orders of their own. Reset removes only the generated data. every mock account uses the password shown on that screen
 
@@ -38,6 +39,10 @@ The code sits in `lib/core` for the data, the database, the security, the storag
 - Built with: Flutter, Dart, Android, SQLite
 
 ## Version history
+
+### v0.9.1 (2026-12-02)
+
+- Added a launcher icon for the phone home screen: a gold tile with a grid of coin slots.
 
 ### v0.9.0 (2026-12-02)
 
