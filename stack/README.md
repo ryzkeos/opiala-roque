@@ -4,26 +4,33 @@ The management information system of peso collections.
 
 ## About
 
-Peso Stack is a local management system for old Philippine money to collect: eras, series, classes, denominations and variants, six levels deep, with the years, material, rarity and status of every piece and a collected mark for each one. The collection marks live on the phone in shared preferences, so the catalog keeps its data on the device. The app is a sister app of Peso Collector: it runs on the same phone and signs in with the same Peso Collector account, and Peso Collector keeps the account.
+Peso Stack is a local management system for old Philippine money to collect: eras, series, classes, denominations and variants, six levels deep, with the years, material, rarity and status of every piece and a collected mark for each one. The marks live on the phone in shared preferences. It is a sister app of Peso Collector: it runs on the same phone and signs in with the same Peso Collector account, and your profile, photo and shelf counts come from there. Peso Stack never writes anything to Peso Collector.
+
+The catalog is built on a stack, a last in, first out structure. Every page you open is pushed on top of the back stack. Prev pops the top page and puts it on a second stack, the forward stack, and Forward pops it from there and puts it back. Opening a new page clears the forward stack, the same way a browser does. The layers button opens the live stack, drawn from the top down, and tapping a page pops down to it.
 
 Features:
 
 - the old money catalog: six levels from era to variant, covering the Spanish colonial, American colonial, postwar republic and modern republic issues
-- every catalog piece carries its years, material, rarity, status and a collector note, and every era and series shows how much of it is already collected
-- collected marks saved on the phone, a catalog progress bar and a hard left count for the rare and very rare pieces
-- a profile in the Peso Collector style: avatar, catalog stats, account rows, appearance switch and log out
+- a Prev and Forward bar on every catalog page, backed by two stacks, with the stack size on the middle button
+- a stack sheet that lists the back stack and the forward stack, a page at a time, with tap to jump and a clear button
+- breadcrumbs and a home button that return to any level without losing the way forward
+- information cards: every card shows its level, piece count, years, rarity mix bar, missing and hard left counts, the rarest rarity, a short description and a progress bar. piece cards carry years, material, rarity, status, a collector note and a quick collected mark
+- filters on every list: All, Missing, Collected and Hard Left
+- a Next To Find list on the catalog home and on the profile, and the other pieces of the same series on every piece page
+- a profile in the Peso Collector style: avatar, catalog progress, collected, listed and sold counts from Peso Collector, hard pieces left, next to find, open pages and a settings screen
+- settings with the account rows, the appearance switch and log out
 - sign up and log in with a Peso Collector account. one sign up works in every Peso app
 - clear screens when Peso Collector is missing, not opened yet or too old
 - text rules: labels are title case, titles stay on one line and slide back and forth when too long, long descriptions stop at three lines with an ellipsis, rows fill the parent width, and a button shows only its icon when its cell is too short for the label
 - light and dark theme, deep green and gold palette
 
-Peso Stack needs Peso Collector 0.6.0 or newer for the sign in.
+Peso Stack needs Peso Collector 0.6.0 or newer.
 
-The code sits in `lib/core` for the data, the state, the theme and the shared widgets, in `lib/features` for the catalog, the auth and profile screens, and in `lib/shell` for the bottom navigation. The unit tests are in `test` and the Android project setup script and the provider channel are in `scripts` and `android_overlay`.
+The code sits in `lib/core` for the data, the navigation, the state, the structures, the theme and the shared widgets, in `lib/features` for the catalog, the auth and profile screens, and in `lib/shell` for the bottom navigation. The Android project setup script and the provider channel are in `scripts` and `android_overlay`.
 
 ## Usage
 
-Open Peso Stack, log in with your Peso Collector account and land on the Catalog. Pick an era, then a series, a class, a denomination and a variant, and mark the pieces you own. Open the Profile tab to see how much of the catalog is collected.
+Open Peso Stack and land on the Catalog. Pick an era, then a series, a class, a denomination and a variant, and mark the pieces you own. Use Prev to go up one page and Forward to come back down. Tap the layers button to see the whole stack and jump to any page. Open the Profile tab to see how much of the catalog is collected, and the gear for settings. Log in with the account you made in Peso Collector.
 
 ## Credits
 
@@ -36,7 +43,10 @@ Open Peso Stack, log in with your Peso Collector account and land on the Catalog
 
 ### v0.3.0 (2026-12-02)
 
-- Removed the Browse and Stack tabs and the code behind them. The app is now the catalog and the profile.
+- The catalog now runs on a back stack and a forward stack, with a Prev and Forward bar, a stack sheet, breadcrumbs and a home button.
+- Richer catalog cards with rarity mix, years, counts, progress and filters.
+- Profile rebuilt to match Peso Collector, with a settings screen.
+- Removed the Browse and Stack tabs. The app now has Catalog and Profile.
 
 ### v0.2.2 (2026-12-02)
 

@@ -139,11 +139,49 @@ class ArrayClient {
 
   Future<AppUser> me() async => AppUser.from_json((await _call('me'))['user']);
 
+  Future<CollectorsPage> list_collectors({
+    String query = '',
+    int limit = 10,
+    int offset = 0,
+  }) async {
+    final data = await _call('list_collectors', {
+      if (query.trim().isNotEmpty) 'query': query.trim(),
+      'limit': limit,
+      'offset': offset,
+    });
+    return CollectorsPage.from_json(data);
+  }
+
+  Future<Collection> get_collection(int user_id) async =>
+      Collection.from_json(await _call('get_collection', {'user_id': user_id}));
+
+  Future<SlotView> get_slot(int user_id, int slot_index) async =>
+      SlotView.from_json(
+        await _call('get_slot', {'user_id': user_id, 'slot_index': slot_index}),
+      );
+
+  Future<Item> get_item(int item_id) async =>
+      Item.from_json((await _call('get_item', {'item_id': item_id}))['item']);
+
   Future<String?> avatar_path(int user_id, [String? version]) async {
     final current = token;
     if (current == null || current.isEmpty) return null;
     final uri =
         '$base_uri/avatar/$user_id?token=${Uri.encodeQueryComponent(current)}&v=${Uri.encodeQueryComponent(version ?? '')}';
+    try {
+      return await _channel.invokeMethod<String>('read_photo', {'uri': uri});
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  Future<String?> photo_path(int item_id, PhotoSide side) async {
+    final current = token;
+    if (current == null || current.isEmpty) return null;
+    final uri =
+        '$base_uri/photo/$item_id/${side == PhotoSide.front ? 'front' : 'back'}?token=${Uri.encodeQueryComponent(current)}';
     try {
       return await _channel.invokeMethod<String>('read_photo', {'uri': uri});
     } on PlatformException {
