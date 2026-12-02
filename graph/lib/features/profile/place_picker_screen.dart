@@ -55,7 +55,8 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
       if (point != null && !state.start_is_manual) {
         _pin = point;
       } else {
-        _error = state.location_problem ?? 'The phone location is not available.';
+        _error = state.location_issue?.title ??
+            'The phone location is not available.';
       }
     });
     if (_pin != null && _ready) _map.move(_pin!, MapDefaults.focus_zoom);
@@ -147,7 +148,6 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                       ),
                   ],
                 ),
-                const OsmAttribution(),
               ],
             ),
           ),

@@ -15,35 +15,3 @@ class OsmTileLayer extends StatelessWidget {
     );
   }
 }
-
-class OsmAttribution extends StatelessWidget {
-  const OsmAttribution({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Align(
-      alignment: Alignment.bottomLeft,
-      child: IgnorePointer(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: scheme.surface.withAlpha(210),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              child: Text(
-                '© OpenStreetMap',
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

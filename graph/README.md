@@ -12,6 +12,10 @@ The graph data structure is part of the app. Roads from OpenStreetMap become a `
 
 Features:
 
+- home tab with the nearest seller by road, a Find Path button, the three closest sellers and sellers, items and nearest distance cards
+- local road graph bundled in the app (`assets/roads/local_roads.json`): every seller is ranked by road distance in one Dijkstra run, offline and instant, with the online Overpass roads as the fallback outside the local map
+- up to three road options per seller from the local graph, the shortest chosen first, the others one tap away
+- sellers tab and profile show road distance and estimated time per seller
 - login and sign up with the Peso Collector account, the same email and password work in both apps
 - map with OpenStreetMap tiles, sellers shown as gold markers with their item count, and your start point
 - start point from the phone location, or by a long press on the map when location is off
@@ -26,6 +30,16 @@ Features:
 
 The code sits in `lib/core` for the structures, routing, data, state and theme, in `lib/features` for the auth, map, sellers and profile screens, and in `lib/shell` for the bottom navigation. The unit tests are in `test`, the Android setup script is in `scripts` and the Kotlin channel is in `android_overlay`. The plan, the places contract and the task split are in `plan.md`.
 
+## Local Roads
+
+The local road graph comes from one Overpass query, saved in `scripts/local_roads_query.txt` and covering Valenzuela City with a margin. Run it from the repository root, then rebuild the app:
+
+```
+curl -o graph/assets/roads/local_roads.json --data-urlencode data@graph/scripts/local_roads_query.txt https://overpass-api.de/api/interpreter
+```
+
+The file has the same format as the online road download, so the same parser reads both. An empty file turns the local map off and the app uses the online roads.
+
 ## Installation
 
 Needs Peso Collector 0.5.0 or newer from the same repository, opened once, on the same phone. Peso Graph needs internet for the map and the roads.
@@ -38,7 +52,7 @@ To build it yourself: install Flutter 3.27, run `bash scripts/setup_android.sh` 
 
 ## Usage
 
-- Map: tap a seller marker for details and Find Path, or Nearest to route to the closest seller by road. Long press to move your start point. Locate reads the phone location again, Refresh reloads the sellers.
+- Map: tap a seller marker for details and Find Path, or Nearest to route to the closest seller by road. Long press to move your start point. Locate reads the phone location again, Refresh reloads the sellers. When location is off or not allowed, tap the status card to open the phone settings.
 - Sellers: every seller with a meeting point and an item for sale, nearest first.
 - Profile, Meeting Point: tap the map to place the pin, name it, then Save. Locate puts the pin at the phone location. Clear removes you from the map.
 
@@ -51,6 +65,20 @@ To build it yourself: install Flutter 3.27, run `bash scripts/setup_android.sh` 
 - Map data from OpenStreetMap contributors, roads through the Overpass API
 
 ## Version history
+
+### v0.3.2 (2026-12-02)
+
+- Home shows a Nearest distance card instead of the Road Data card.
+- Location problems have short labels, and tapping the card opens the phone location or app settings. The app locates again when you return.
+- Removed the OpenStreetMap labels from the map screens and settings.
+
+### v0.3.1 (2026-12-02)
+
+- Added up to three road options on the route card, with the shortest path selected first.
+
+### v0.3.0 (2026-12-02)
+
+- Added the home tab, the local road graph with road ranking of sellers, and a profile page that follows the Peso Collector profile with a settings screen.
 
 ### v0.2.2 (2026-12-02)
 

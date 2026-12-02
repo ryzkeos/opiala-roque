@@ -12,6 +12,7 @@ import '../../core/widgets/fit_row.dart';
 import '../../core/widgets/item_photo.dart';
 import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/status_chip.dart';
+import 'join_sheet.dart';
 import 'line_panel.dart';
 
 class ItemScreen extends StatefulWidget {
@@ -161,9 +162,18 @@ class _ItemScreenState extends State<ItemScreen> {
                         label: 'Join Line',
                         icon: Icons.group_add_outlined,
                         busy: _busy,
-                        on_pressed: () => _act(
-                          (token) => state.client.join_line(token, item.id),
-                        ),
+                        on_pressed: () async {
+                          final request = await show_join_sheet(context, item);
+                          if (request == null || !mounted) return;
+                          await _act(
+                            (token) => state.client.join_line(
+                              token,
+                              item.id,
+                              message: request.message,
+                              offer: request.offer,
+                            ),
+                          );
+                        },
                       ),
                     if (line.has_turn)
                       FitButton(

@@ -10,7 +10,7 @@ The app is built with Flutter and targets Android. It runs fully on the device: 
 
 Features:
 
-- sign up and log in with a local account, salted and hashed password, session kept between launches. there are no roles: everyone collects and anyone can sell
+- sign up and log in with a local account, salted and hashed password, session kept between launches. everyone collects and anyone can sell. one admin account (admin@local.com) is created on the first launch
 - the collection array: 12 slots (PHP 1000, 500, 200, 100, 50 and 20 bills, 20, 10, 5 and 1 peso coins, commemorative and error / misprint) with fixed empty cells inside each slot, 6 per denomination and 12 for the two special slots. a cell shows nothing until you add an item, and the series comes from the item itself
 - one item per cell: a filled cell never takes a second item, and you cannot keep the same series and year twice in a slot. each slot shows how full it is, like 3/6
 - items start as collected and are not for sale. each item can be kept, listed for sale with a price, or listed for swap. only listed items show on the market, and a collector's profile shows their collection with empty states for what they do not have yet
@@ -25,6 +25,7 @@ Features:
 - profile has a meeting point card where a seller sets a name, latitude and longitude. Peso Graph shows it on its map
 - text rules: labels are title case, titles stay on one line and slide back and forth when too long, long descriptions and chat messages stop at three lines with an ellipsis, button and filter rows fill the parent width and scroll sideways when too narrow
 - light and dark theme, deep green and gold palette
+- admin role: the admin signs in and finds Mockup Data in Settings. Generate fills the database with ten collectors, items with generated photos, chats, pending, paid and completed orders, queues with a buyer on turn, wishlists and meeting points around Valenzuela, and gives the admin a collection with orders of their own. Reset removes only the generated data. every mock account uses the password shown on that screen
 
 The code sits in `lib/core` for the data, the database, the security, the storage, the state and the theme, in `lib/features` for the auth, home, collection, listing, chat, profile and shop screens, and in `lib/shell` for the bottom navigation. The unit tests are in `test` and the Android project setup script is in `scripts`.
 
@@ -37,6 +38,17 @@ The code sits in `lib/core` for the data, the database, the security, the storag
 - Built with: Flutter, Dart, Android, SQLite
 
 ## Version history
+
+### v0.9.0 (2026-12-02)
+
+- Added the admin role with a seeded admin account and a Mockup Data screen with Generate and Reset buttons for demonstrations (database version 7, `is_mock` on listings).
+- Field labels are title case and read like Enter Email. Example hints were removed from every input.
+
+### v0.8.0 (2026-12-02)
+
+- Availing an item in Peso Collector now puts the buyer in the seller's queue. A buyer who avails while others wait joins the line, and a direct avail shows as availed in Peso Queue.
+- Line entries store a buyer message and offer (database version 6). The provider reads them on join and returns them to the seller.
+- New provider method `send_message` lets a seller message any buyer in line. `ping` returns 4.
 
 ### v0.7.1 (2026-12-02)
 

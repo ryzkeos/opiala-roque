@@ -9,7 +9,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/chip_row.dart';
 import '../../core/widgets/details_table.dart';
-import '../../core/widgets/justify_row.dart';
 import '../../core/widgets/label_text.dart';
 import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/data_loader.dart';
@@ -94,7 +93,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
         title: Text(listing.is_swap ? 'Request This Swap?' : 'Avail This Item?'),
         content: Text(
           listing.is_swap
-              ? '${title_case(listing.denomination)} - ${listing.year}. The owner is notified and you agree on the swap in chat.'
+              ? '${title_case(listing.denomination)} - ${listing.year}. The owner is notified. Offer what you want to swap in chat.'
               : '${title_case(listing.denomination)} - ${listing.year} for ${listing.price_text}. The seller is notified and you arrange payment in chat.',
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
@@ -107,7 +106,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(110, 44)),
             onPressed: () => Navigator.of(dialog_context).pop(true),
-            child: Text(listing.is_swap ? 'Request' : 'Avail'),
+            child: Text(listing.is_swap ? 'Send Request' : 'Avail'),
           ),
         ],
       ),
@@ -124,7 +123,11 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
       );
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Availed. ${short_name(listing.seller_name)} is notified.'),
+          content: Text(
+            listing.is_swap
+                ? 'Swap requested. ${short_name(listing.seller_name)} is notified.'
+                : 'Availed. ${short_name(listing.seller_name)} is notified.',
+          ),
         ),
       );
       await navigator.push(
@@ -359,45 +362,54 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                   icon: const Icon(Icons.storefront_outlined),
                   label: const LabelText('Manage Item'),
                 )
-              else
-                JustifyRow(
-                  gap: 12,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: (_busy || reserved_other) ? null : _chat_seller,
-                      icon: const Icon(Icons.chat_bubble_outline_rounded),
-                      label: const LabelText('Chat Owner'),
-                    ),
-                    FilledButton.icon(
-                      onPressed: (_busy || !available)
-                          ? null
-                          : (mine ? _chat_seller : () => _buy_now(listing)),
-                      icon: Icon(
-                        mine
-                            ? Icons.receipt_long_outlined
-                            : Icons.shopping_cart_outlined,
-                      ),
-                      label: LabelText(
-                        mine
-                            ? 'View Order'
-                            : (listing.status == ListingStatus.sold
-                                  ? 'Sold'
-                                  : (reserved_other
-                                        ? 'Reserved'
-                                        : (cell_blocked
-                                              ? 'Not Available'
-                                              : (listing.is_swap
-                                                    ? 'Request Swap'
-                                                    : 'Buy Now')))),
-                      ),
-                    ),
-                  ],
+              else ...[
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 54)),
+                  onPressed: (_busy || !available)
+                      ? null
+                      : (mine ? _chat_seller : () => _buy_now(listing)),
+                  icon: Icon(_action_icon(listing, mine)),
+                  label: LabelText(
+                    _action_label(listing, mine, reserved_other, cell_blocked),
+                  ),
                 ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                  onPressed: (_busy || reserved_other) ? null : _chat_seller,
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  label: const LabelText('Chat Owner'),
+                ),
+              ],
             ],
           ),
         );
       },
     );
+  }
+
+  IconData _action_icon(Listing listing, bool mine) {
+    if (mine) return Icons.receipt_long_outlined;
+    return listing.is_swap
+        ? Icons.swap_horiz_rounded
+        : Icons.shopping_cart_outlined;
+  }
+
+  String _action_label(
+    Listing listing,
+    bool mine,
+    bool reserved_other,
+    bool cell_blocked,
+  ) {
+    if (mine) return listing.is_swap ? 'View Swap Request' : 'View Order';
+    if (listing.status == ListingStatus.sold) {
+      return listing.is_swap ? 'Swapped' : 'Sold';
+    }
+    if (reserved_other) return 'Reserved';
+    if (cell_blocked) return 'Not Available';
+    return listing.is_swap ? 'Request Swap' : 'Buy Now';
   }
 
   Widget _details_table(Listing listing) {

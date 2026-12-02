@@ -1,6 +1,6 @@
 # Peso Stack
 
-Browse the old money of the Philippines page by page, on a stack with Prev and Forward.
+The management information system of peso collections.
 
 ## About
 
