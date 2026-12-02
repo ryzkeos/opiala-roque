@@ -310,6 +310,14 @@ class AppState extends ChangeNotifier {
     return list;
   }
 
+  String get nearest_text {
+    final ordered = sellers_by_distance();
+    if (ordered.isEmpty) return '-';
+    final top = ordered.first;
+    final meters = road_ranks[top.owner_id]?.meters ?? straight_to(top);
+    return meters == null ? '-' : format_distance(meters);
+  }
+
   void request_route(int owner_id) {
     route_request = owner_id;
     tab_index = 1;

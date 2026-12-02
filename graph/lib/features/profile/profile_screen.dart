@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/geo/geo.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
@@ -147,13 +146,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ordered = state.sellers_by_distance();
     final items = ordered.fold<int>(0, (sum, s) => sum + s.item_count);
     final roads = state.roads;
-    String nearest = '-';
-    if (ordered.isNotEmpty) {
-      final top = ordered.first;
-      final meters = state.road_ranks[top.owner_id]?.meters ??
-          state.straight_to(top);
-      if (meters != null) nearest = format_distance(meters);
-    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profile'),
@@ -226,7 +218,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: StatTile(
-                  value: nearest,
+                  value: state.nearest_text,
                   label: 'Nearest',
                   highlight: true,
                   on_tap: () => state.go_to_tab(1),

@@ -82,9 +82,10 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: StatTile(
-                    value: roads != null ? 'Local' : 'Online',
-                    label: 'Road Data',
-                    highlight: roads != null,
+                    value: state.nearest_text,
+                    label: 'Nearest',
+                    highlight: true,
+                    on_tap: () => state.go_to_tab(1),
                   ),
                 ),
               ],
