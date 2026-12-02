@@ -14,7 +14,7 @@ Features:
 - Market tab: search, All, Bills and Coins filters, every item with the length of its line
 - item screen: front and back photos, details, the line with your position, people ahead and behind, join and leave line
 - Lines tab: every line you are in, with your turn and the time left, and a button to open Peso Collector to avail
-- Selling tab: for every item you sell, who is lined up, in order, with their status
+- Selling tab: the items you sell, each with a Serve Queue button. An item opens its own queue page with the buyers in order, and a buyer opens a details modal with message, offer, Approve, Reject and Message
 - clear screens when Peso Collector is missing, not opened yet or too old
 - text rules: labels are title case, titles stay on one line and slide back and forth when too long, long descriptions stop at three lines with an ellipsis, rows fill the parent width, and a button shows only its icon when its cell is too short for the label
 - its own launcher icon, a cream tile with a line of coins and a gold coin at the front
@@ -34,6 +34,12 @@ Open Peso Collector once and sign up or log in. Open Peso Queue and log in with 
 - Built with: Flutter, Dart, Android, Kotlin
 
 ## Version history
+
+### v0.3.1 (2026-12-03)
+
+- Selling is now a list of your items. Each item has a Serve Queue button that opens a page with its queue.
+- Serve First In Line opens a modal with the buyer's details, message and offer, and Approve, Reject and Message buttons. Approve and Reject ask for confirmation.
+- Tap any buyer in the queue to see the same details.
 
 ### v0.3.1 (2026-12-02)
 
