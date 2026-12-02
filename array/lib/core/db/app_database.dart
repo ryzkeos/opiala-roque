@@ -1,10 +1,17 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../data/slots.dart';
+
 class AppDatabase {
   AppDatabase._(this.db);
 
   final Database db;
+
+  static const int _version = 5;
+
+  static const String _cell_index =
+      "CREATE UNIQUE INDEX idx_listings_cell ON listings(seller_id, slot_index, series_index) WHERE status != 'sold'";
 
   static const List<String> _schema = [
     '''
@@ -16,6 +23,7 @@ CREATE TABLE users (
   salt TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   role TEXT,
+  avatar TEXT,
   created_at INTEGER NOT NULL
 )
 ''',
@@ -25,10 +33,12 @@ CREATE TABLE listings (
   seller_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   denomination TEXT NOT NULL,
   slot_index INTEGER NOT NULL,
+  series_index INTEGER NOT NULL DEFAULT 0,
   year INTEGER NOT NULL,
   series TEXT NOT NULL,
   item_condition TEXT NOT NULL,
   price INTEGER NOT NULL,
+  offer TEXT NOT NULL DEFAULT 'sale',
   serial TEXT NOT NULL DEFAULT '',
   notes TEXT NOT NULL DEFAULT '',
   is_rare INTEGER NOT NULL DEFAULT 0,
@@ -84,13 +94,58 @@ CREATE TABLE orders (
 ''',
     'CREATE INDEX idx_listings_slot ON listings(slot_index, status)',
     'CREATE INDEX idx_messages_thread ON messages(thread_id, created_at)',
+    _cell_index,
+  ];
+
+  static const List<String> _line_schema = [
+    '''
+CREATE TABLE line_entries (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL,
+  joined_at INTEGER NOT NULL,
+  turn_at INTEGER,
+  turn_until INTEGER,
+  updated_at INTEGER NOT NULL
+)
+''',
+    "CREATE UNIQUE INDEX idx_line_live ON line_entries(listing_id, user_id) WHERE status IN ('waiting', 'turn', 'availed')",
+    'CREATE INDEX idx_line_listing ON line_entries(listing_id, status, seq)',
+    '''
+CREATE TABLE sessions (
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  last_used_at INTEGER NOT NULL
+)
+''',
+    '''
+CREATE TABLE auth_attempts (
+  email TEXT PRIMARY KEY,
+  fails INTEGER NOT NULL,
+  locked_until INTEGER NOT NULL DEFAULT 0
+)
+''',
+  ];
+
+  static const List<String> _place_schema = [
+    '''
+CREATE TABLE places (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL
+)
+''',
   ];
 
   static Future<AppDatabase> open() async {
     final path = p.join(await getDatabasesPath(), 'peso_collector.db');
     final db = await openDatabase(
       path,
-      version: 1,
+      version: _version,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -98,8 +153,95 @@ CREATE TABLE orders (
         for (final statement in _schema) {
           await db.execute(statement);
         }
+        for (final statement in _line_schema) {
+          await db.execute(statement);
+        }
+        for (final statement in _place_schema) {
+          await db.execute(statement);
+        }
+      },
+      onUpgrade: (db, old_version, new_version) async {
+        if (old_version < 2) {
+          await _upgrade_to_cells(db);
+        }
+        if (old_version < 3) {
+          for (final statement in _line_schema) {
+            await db.execute(statement);
+          }
+        }
+        if (old_version < 4) {
+          for (final statement in _place_schema) {
+            await db.execute(statement);
+          }
+        }
+        if (old_version < 5) {
+          await db.execute(
+            'ALTER TABLE users ADD COLUMN avatar TEXT',
+          );
+        }
       },
     );
     return AppDatabase._(db);
+  }
+
+  static Future<void> _upgrade_to_cells(Database db) async {
+    await db.execute(
+      'ALTER TABLE listings ADD COLUMN series_index INTEGER NOT NULL DEFAULT 0',
+    );
+    await db.execute(
+      "ALTER TABLE listings ADD COLUMN offer TEXT NOT NULL DEFAULT 'sale'",
+    );
+    await db.execute(
+      "UPDATE listings SET status = 'collected', price = 0 WHERE status = 'draft'",
+    );
+    final rows = await db.query(
+      'listings',
+      columns: ['id', 'seller_id', 'slot_index', 'series', 'status'],
+      orderBy: 'id ASC',
+    );
+    final taken = <String>{};
+    for (final row in rows) {
+      final id = row['id'] as int;
+      if (row['status'] == 'sold') continue;
+      final owner = row['seller_id'] as int;
+      final slot = row['slot_index'] as int;
+      if (slot < 0 || slot >= Slots.all.length) {
+        await db.update(
+          'listings',
+          {'status': 'sold'},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        continue;
+      }
+      final count = Slots.all[slot].cell_count;
+      var cell = Slots.series_match(slot, (row['series'] as String?) ?? '');
+      if (cell < 0 || taken.contains('$owner:$slot:$cell')) {
+        cell = -1;
+        for (var i = 0; i < count; i++) {
+          if (!taken.contains('$owner:$slot:$i')) {
+            cell = i;
+            break;
+          }
+        }
+      }
+      if (cell < 0) {
+        await db.update(
+          'listings',
+          {'status': 'sold'},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        continue;
+      }
+      taken.add('$owner:$slot:$cell');
+      await db.update(
+        'listings',
+        {'series_index': cell},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    }
+    await db.execute(_cell_index);
   }
 }

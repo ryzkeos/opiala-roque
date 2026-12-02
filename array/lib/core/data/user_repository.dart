@@ -44,11 +44,21 @@ class UserRepository {
       'mobile': mobile.trim(),
       'salt': salt,
       'password_hash': PasswordHasher.hash(password, salt),
-      'role': null,
       'created_at': DateTime.now().millisecondsSinceEpoch,
     });
     final created = await by_id(id);
     return created!;
+  }
+
+  Future<AppUser> set_avatar(int id, String? avatar) async {
+    await _db.update(
+      'users',
+      {'avatar': avatar},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    final updated = await by_id(id);
+    return updated!;
   }
 
   Future<AppUser> sign_in(String email, String password) async {
@@ -71,15 +81,6 @@ class UserRepository {
       throw const AppException('Wrong email or password.');
     }
     return AppUser.fromMap(row);
-  }
-
-  Future<void> set_role(int id, UserRole role) async {
-    await _db.update(
-      'users',
-      {'role': role.name},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
   }
 
   Future<void> update_profile(
@@ -146,6 +147,7 @@ class UserRepository {
       where: 'id = ?',
       whereArgs: [id],
     );
+    await _db.delete('sessions', where: 'user_id = ?', whereArgs: [id]);
   }
 
   String _digits(String value) {

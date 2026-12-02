@@ -1,7 +1,11 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../errors/app_exception.dart';
+import '../storage/photo_store.dart';
+import 'line_repository.dart';
+import 'listing_repository.dart';
 import 'models.dart';
+import 'slots.dart';
 
 class ChatRepository {
   ChatRepository(this._db, this._notify);
@@ -68,7 +72,7 @@ class ChatRepository {
 
   Future<int> avail({required int listing_id, required int buyer_id}) async {
     final rows = await _db.rawQuery(
-      'SELECT denomination, year, series, status FROM listings WHERE id = ?',
+      'SELECT denomination, year, series, status, slot_index, series_index, offer, seller_id FROM listings WHERE id = ?',
       [listing_id],
     );
     if (rows.isEmpty) {
@@ -77,6 +81,20 @@ class ChatRepository {
     if (rows.first['status'] != 'active') {
       throw const AppException('This item is no longer available.');
     }
+    if (as_int(rows.first['seller_id']) == buyer_id) {
+      throw const AppException('You cannot avail your own item.');
+    }
+    final line_block = await LineRepository.gate(_db, listing_id, buyer_id);
+    if (line_block != null) throw AppException(line_block);
+    final block = await ListingRepository.avail_block(
+      _db,
+      buyer_id,
+      as_int(rows.first['slot_index']),
+      as_text(rows.first['series']),
+      as_int(rows.first['year']),
+    );
+    if (block != null) throw AppException(block);
+    final swap = rows.first['offer'] == ListingOffer.swap.name;
     final label =
         '${as_text(rows.first['denomination'])} (${as_int(rows.first['year'])})';
     await _assert_not_reserved_by_other(listing_id, buyer_id);
@@ -110,11 +128,14 @@ class ChatRepository {
     } else {
       return thread_id;
     }
+    await LineRepository.mark_availed(_db, listing_id, buyer_id);
     await _add_message(
       _db,
       thread_id,
       buyer_id,
-      'Hi! I would like to avail the $label.',
+      swap
+          ? 'Hi! I would like to swap for the $label.'
+          : 'Hi! I would like to avail the $label.',
       null,
     );
     _notify();
@@ -190,8 +211,9 @@ WHERE id = ? AND ((buyer_id = ? AND buyer_unread > 0) OR (seller_id = ? AND sell
     final rows = await _db.rawQuery(
       '''
 SELECT t.id, t.listing_id, t.buyer_id, t.seller_id,
-  l.denomination, l.year, l.series, l.price, l.front_photo, l.status AS listing_status,
-  ub.full_name AS buyer_name, us.full_name AS seller_name, o.status AS order_status
+  l.denomination, l.year, l.series, l.price, l.offer, l.front_photo, l.status AS listing_status,
+  ub.full_name AS buyer_name, us.full_name AS seller_name, o.status AS order_status,
+  ub.avatar AS buyer_avatar, us.avatar AS seller_avatar
 FROM threads t
 JOIN listings l ON l.id = t.listing_id
 JOIN users ub ON ub.id = t.buyer_id
@@ -219,27 +241,29 @@ WHERE t.id = ?
         as_text(row['listing_status']),
       ),
       order_status: as_order_status(row['order_status']),
+      offer: ListingOffer.values.byName(as_text(row['offer'])),
+      buyer_avatar: as_text_or_null(row['buyer_avatar']),
+      seller_avatar: as_text_or_null(row['seller_avatar']),
     );
   }
 
-  Future<List<ChatThread>> threads_for(int user_id, bool as_seller) async {
-    final me = as_seller ? 'seller_id' : 'buyer_id';
-    final other = as_seller ? 'buyer_id' : 'seller_id';
-    final unread = as_seller ? 'seller_unread' : 'buyer_unread';
+  Future<List<ChatThread>> threads_for(int user_id) async {
     final rows = await _db.rawQuery(
       '''
-SELECT t.id, t.listing_id, t.last_message, t.last_at, t.$unread AS unread,
-  u.full_name AS other_name,
+SELECT t.id, t.listing_id, t.last_message, t.last_at,
+  CASE WHEN t.seller_id = ? THEN t.seller_unread ELSE t.buyer_unread END AS unread,
+  CASE WHEN t.seller_id = ? THEN 1 ELSE 0 END AS as_seller,
+  u.full_name AS other_name, u.avatar AS other_avatar,
   l.denomination, l.year, l.series, l.front_photo, l.status AS listing_status,
   o.status AS order_status
 FROM threads t
 JOIN listings l ON l.id = t.listing_id
-JOIN users u ON u.id = t.$other
+JOIN users u ON u.id = CASE WHEN t.seller_id = ? THEN t.buyer_id ELSE t.seller_id END
 LEFT JOIN orders o ON o.listing_id = t.listing_id AND o.buyer_id = t.buyer_id
-WHERE t.$me = ?
+WHERE t.seller_id = ? OR t.buyer_id = ?
 ORDER BY t.last_at DESC
 ''',
-      [user_id],
+      [user_id, user_id, user_id, user_id, user_id],
     );
     return rows.map((row) {
       final order = as_order_status(row['order_status']);
@@ -265,6 +289,8 @@ ORDER BY t.last_at DESC
         last_at: as_int(row['last_at']),
         unread: as_int(row['unread']) > 0,
         tag: tag,
+        as_seller: as_int(row['as_seller']) == 1,
+        other_avatar: as_text_or_null(row['other_avatar']),
       );
     }).toList();
   }
@@ -327,6 +353,8 @@ ORDER BY t.last_at DESC
         where: 'listing_id = ? AND buyer_id = ?',
         whereArgs: [info.listing_id, info.buyer_id],
       );
+      await LineRepository.finish_availed(txn, info.listing_id, info.buyer_id);
+      await LineRepository.advance(txn, info.listing_id);
       await _add_message(
         txn,
         thread_id,
@@ -345,39 +373,105 @@ ORDER BY t.last_at DESC
     if (info == null || info.order_status == null) {
       throw const AppException('The buyer has not availed this item yet.');
     }
+    if (info.order_status == OrderStatus.cancelled) {
+      throw const AppException('This order was cancelled.');
+    }
+    final item_rows = await _db.query(
+      'listings',
+      where: 'id = ?',
+      whereArgs: [info.listing_id],
+      limit: 1,
+    );
+    if (item_rows.isEmpty) {
+      throw const AppException('This listing no longer exists.');
+    }
+    final item = item_rows.first;
+    if (item['status'] == ListingStatus.sold.name) {
+      throw const AppException('This item is already sold.');
+    }
+    final slot = as_int(item['slot_index']);
+    final block = await ListingRepository.avail_block(
+      _db,
+      info.buyer_id,
+      slot,
+      as_text(item['series']),
+      as_int(item['year']),
+    );
+    if (block != null) {
+      throw AppException(
+        'The buyer cannot receive this item. $block Cancel the order instead.',
+      );
+    }
+    final series_index = await ListingRepository.free_cell(
+      _db,
+      info.buyer_id,
+      slot,
+    );
+    final front = await PhotoStore.copy(item['front_photo'] as String?);
+    final back = await PhotoStore.copy(item['back_photo'] as String?);
+    final swap = info.offer == ListingOffer.swap;
     final now = DateTime.now().millisecondsSinceEpoch;
-    await _db.transaction((txn) async {
-      await txn.update(
-        'listings',
-        {'status': ListingStatus.sold.name, 'updated_at': now},
-        where: 'id = ?',
-        whereArgs: [info.listing_id],
-      );
-      await txn.update(
-        'orders',
-        {'status': OrderStatus.completed.name, 'updated_at': now},
-        where: 'listing_id = ? AND buyer_id = ?',
-        whereArgs: [info.listing_id, info.buyer_id],
-      );
-      await txn.rawUpdate(
-        "UPDATE orders SET status = 'cancelled', updated_at = ? WHERE listing_id = ? AND buyer_id != ? AND status IN ('pending', 'paid')",
-        [now, info.listing_id, info.buyer_id],
-      );
-      await _add_message(
-        txn,
-        thread_id,
-        info.seller_id,
-        'Marked as sold. Thank you!',
-        null,
-      );
-    });
+    try {
+      await _db.transaction((txn) async {
+        await txn.update(
+          'listings',
+          {'status': ListingStatus.sold.name, 'updated_at': now},
+          where: 'id = ?',
+          whereArgs: [info.listing_id],
+        );
+        await txn.update(
+          'orders',
+          {'status': OrderStatus.completed.name, 'updated_at': now},
+          where: 'listing_id = ? AND buyer_id = ?',
+          whereArgs: [info.listing_id, info.buyer_id],
+        );
+        await txn.rawUpdate(
+          "UPDATE orders SET status = 'cancelled', updated_at = ? WHERE listing_id = ? AND buyer_id != ? AND status IN ('pending', 'paid')",
+          [now, info.listing_id, info.buyer_id],
+        );
+        await LineRepository.advance(txn, info.listing_id);
+        await txn.insert('listings', {
+          'seller_id': info.buyer_id,
+          'denomination': item['denomination'],
+          'slot_index': slot,
+          'series_index': series_index,
+          'year': item['year'],
+          'series': item['series'],
+          'item_condition': item['item_condition'],
+          'price': 0,
+          'offer': ListingOffer.sale.name,
+          'serial': item['serial'],
+          'notes': item['notes'],
+          'is_rare': item['is_rare'],
+          'status': ListingStatus.collected.name,
+          'views': 0,
+          'front_photo': front,
+          'back_photo': back,
+          'created_at': now,
+          'updated_at': now,
+        });
+        await _add_message(
+          txn,
+          thread_id,
+          info.seller_id,
+          swap
+              ? 'Marked as swapped. It is now in the buyer\'s collection.'
+              : 'Marked as sold. It is now in the buyer\'s collection. Thank you!',
+          null,
+        );
+      });
+    } catch (_) {
+      await PhotoStore.delete(front);
+      await PhotoStore.delete(back);
+      rethrow;
+    }
     _notify();
   }
 
   Future<List<BuyerEntry>> buyers_for_listing(int listing_id) async {
     final rows = await _db.rawQuery(
       '''
-SELECT t.id AS thread_id, u.id AS buyer_id, u.full_name, t.created_at, o.status AS order_status
+SELECT t.id AS thread_id, u.id AS buyer_id, u.full_name, u.avatar, t.created_at, o.status AS order_status
 FROM threads t
 JOIN users u ON u.id = t.buyer_id
 LEFT JOIN orders o ON o.listing_id = t.listing_id AND o.buyer_id = t.buyer_id
@@ -394,6 +488,7 @@ ORDER BY t.created_at DESC
             name: as_text(row['full_name']),
             created_at: as_int(row['created_at']),
             order_status: as_order_status(row['order_status']),
+            avatar: as_text_or_null(row['avatar']),
           ),
         )
         .toList();
@@ -423,7 +518,7 @@ ORDER BY t.created_at DESC
     final rows = await _db.rawQuery('''
 SELECT o.id AS order_id, o.listing_id, o.status, o.created_at,
   l.denomination, l.year, l.series, l.price, l.front_photo,
-  u.full_name AS person_name,
+  u.full_name AS person_name, u.avatar AS person_avatar,
   (SELECT t.id FROM threads t WHERE t.listing_id = o.listing_id AND t.buyer_id = o.buyer_id) AS thread_id
 FROM orders o
 JOIN listings l ON l.id = o.listing_id
@@ -447,6 +542,7 @@ ORDER BY o.created_at DESC
             status: OrderStatus.values.byName(as_text(row['status'])),
             person_name: as_text(row['person_name']),
             created_at: as_int(row['created_at']),
+            person_avatar: as_text_or_null(row['person_avatar']),
           ),
         )
         .toList();

@@ -85,7 +85,7 @@ class WishlistScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             MarqueeText(
-                              format_php(listing.price),
+                              listing.price_text,
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 16,

@@ -114,9 +114,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog_context) => AlertDialog(
-        title: const Text('Mark as Sold?'),
+        title: Text(_info?.offer == ListingOffer.swap ? 'Mark as Swapped?' : 'Mark as Sold?'),
         content: const Text(
-          'This closes the listing for this buyer and cancels other open offers.',
+          'The item moves into the buyer\'s collection and other open offers are cancelled.',
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
         ),
@@ -128,7 +128,7 @@ class _ChatScreenState extends State<ChatScreen> {
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(100, 44)),
             onPressed: () => Navigator.of(dialog_context).pop(true),
-            child: const Text('Mark Sold'),
+            child: Text(_info?.offer == ListingOffer.swap ? 'Mark Swapped' : 'Mark Sold'),
           ),
         ],
       ),
@@ -230,7 +230,11 @@ class _ChatScreenState extends State<ChatScreen> {
         titleSpacing: 0,
         title: Row(
           children: [
-            UserAvatar(name: other_name, size: 40),
+            UserAvatar(
+              name: other_name,
+              size: 40,
+              photo: me_seller ? info.buyer_avatar : info.seller_avatar,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -288,19 +292,20 @@ class _ChatScreenState extends State<ChatScreen> {
                   JustifyRow(
                     gap: 12,
                     children: [
-                      OutlinedButton.icon(
-                        onPressed: (_busy || order != OrderStatus.pending)
-                            ? null
-                            : () => _run(
-                                () => state.chats.mark_paid(widget.thread_id),
-                              ),
-                        icon: const Icon(Icons.check_circle_outline_rounded),
-                        label: LabelText(
-                          order == OrderStatus.pending
-                              ? 'Mark as Paid'
-                              : 'Paid',
+                      if (info.offer == ListingOffer.sale)
+                        OutlinedButton.icon(
+                          onPressed: (_busy || order != OrderStatus.pending)
+                              ? null
+                              : () => _run(
+                                  () => state.chats.mark_paid(widget.thread_id),
+                                ),
+                          icon: const Icon(Icons.check_circle_outline_rounded),
+                          label: LabelText(
+                            order == OrderStatus.pending
+                                ? 'Mark as Paid'
+                                : 'Paid',
+                          ),
                         ),
-                      ),
                       OutlinedButton.icon(
                         onPressed:
                             (_busy || info.listing_status == ListingStatus.sold)
@@ -309,8 +314,10 @@ class _ChatScreenState extends State<ChatScreen> {
                         icon: const Icon(Icons.verified_outlined),
                         label: LabelText(
                           info.listing_status == ListingStatus.sold
-                              ? 'Sold'
-                              : 'Mark as Sold',
+                              ? (info.offer == ListingOffer.swap ? 'Swapped' : 'Sold')
+                              : (info.offer == ListingOffer.swap
+                                    ? 'Mark as Swapped'
+                                    : 'Mark as Sold'),
                         ),
                       ),
                     ],
@@ -372,8 +379,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 const SizedBox(height: 2),
                 MarqueeText(
                   me_seller && info.order_status != null
-                      ? '${format_php(info.price)} - Availed by ${short_name(info.buyer_name).split(' ').first}'
-                      : format_php(info.price),
+                      ? '${format_price(info.price)} - Availed by ${short_name(info.buyer_name).split(' ').first}'
+                      : format_price(info.price),
                   style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                 ),
               ],

@@ -1,0 +1,53 @@
+# Peso Queue
+
+Line up for the pesos you want.
+
+## About
+
+Peso Queue is a sister app of Peso Collector. It runs on the same phone, signs in with the same Peso Collector account and keeps no data of its own, only the theme choice and the login session. Peso Collector owns the data and serves it through its content provider.
+
+The app is built on a queue, a first in, first out structure. Every item for sale or swap has its own line. A buyer joins the line and waits. The person at the front gets the turn, which lasts 24 hours. During the turn only that buyer can avail the item in Peso Collector. If the turn passes, the next person moves up. The people ahead and behind are counted by `LineView`, which walks a linked `LineQueue`.
+
+Features:
+
+- sign up and log in with a Peso Collector account. one sign up works in every Peso app
+- Market tab: search, All, Bills and Coins filters, every item with the length of its line
+- item screen: front and back photos, details, the line with your position, people ahead and behind, join and leave line
+- Lines tab: every line you are in, with your turn and the time left, and a button to open Peso Collector to avail
+- Selling tab: for every item you sell, who is lined up, in order, with their status
+- clear screens when Peso Collector is missing, not opened yet or too old
+- text rules: labels are title case, titles stay on one line and slide back and forth when too long, long descriptions stop at three lines with an ellipsis, rows fill the parent width, and a button shows only its icon when its cell is too short for the label
+- light and dark theme, deep green and gold palette
+
+The code sits in `lib/core` for the data, the structures, the state, the theme and the shared widgets, in `lib/features` for the auth, market, item, lines, selling and profile screens, and in `lib/shell` for the bottom navigation. The unit tests are in `test` and the Android setup script and the provider channel are in `scripts` and `android_overlay`.
+
+## Usage
+
+Open Peso Collector once and sign up or log in. Open Peso Queue and log in with the same account. Pick an item in the Market and tap Join Line. When the Lines tab says Your Turn, open Peso Collector and avail the item before the time runs out.
+
+## Credits
+
+- Author: ryzkeos
+- Published: December 1, 2026
+- Part of the Arkeos ecosystem
+- Built with: Flutter, Dart, Android, Kotlin
+
+## Version history
+
+### v0.2.1 (2026-12-02)
+
+- Selling shows who a reserved item is for instead of serving the next buyer.
+- Profile photos refresh when the app resumes.
+- Requires Peso Collector 0.7.1.
+
+### v0.2.0 (2026-12-02)
+
+- Selling tab shows a serve panel: only the first buyer in line, with an optional message and Approve or Reject buttons. Approve confirms the buyer and opens payment, Reject sends a message and moves the line on.
+- Centered profile header matching Peso Collector, with the photo avatar, edit badge and photo upload wired into Peso Collector.
+- Requires Peso Collector 0.7.0.
+
+### v0.1.0 (2026-12-01)
+
+- Added the first in, first out line per item with the join, leave and turn flow.
+- Added the market, item, lines and selling screens.
+- Added the sign in with the Peso Collector accounts through the content provider.

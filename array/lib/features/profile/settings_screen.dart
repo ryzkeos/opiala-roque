@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/data/models.dart';
 import '../../core/state/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/label_text.dart';
@@ -27,7 +26,6 @@ class SettingsScreen extends StatelessWidget {
     final state = AppScope.of(context);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final seller = state.user?.role == UserRole.seller;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
@@ -46,14 +44,12 @@ class SettingsScreen extends StatelessWidget {
             on_tap: () => _push(context, const EditProfileScreen()),
           ),
           const SizedBox(height: 10),
-          if (!seller) ...[
-            MenuRow(
-              label: 'Wishlist',
-              icon: Icons.favorite_border_rounded,
-              on_tap: () => _push(context, const WishlistScreen()),
-            ),
-            const SizedBox(height: 10),
-          ],
+          MenuRow(
+            label: 'Wishlist',
+            icon: Icons.favorite_border_rounded,
+            on_tap: () => _push(context, const WishlistScreen()),
+          ),
+          const SizedBox(height: 10),
           MenuRow(
             label: 'Manage Purchases',
             icon: Icons.receipt_long_outlined,
@@ -94,7 +90,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           Text(
-            'Peso Collector 0.3.1. All data stays on this phone.',
+            'Peso Collector 0.5.0. All data stays on this phone.',
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: scheme.onSurfaceVariant),

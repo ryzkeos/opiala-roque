@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/chat_repository.dart';
+import '../data/line_repository.dart';
 import '../data/listing_repository.dart';
 import '../data/models.dart';
+import '../data/place_repository.dart';
 import '../data/user_repository.dart';
 import '../db/app_database.dart';
 import '../storage/photo_store.dart';
@@ -15,6 +17,8 @@ class AppState extends ChangeNotifier {
   late UserRepository users;
   late ListingRepository listings;
   late ChatRepository chats;
+  late LineRepository lines;
+  late PlaceRepository places;
   SharedPreferences? _prefs;
 
   bool ready = false;
@@ -25,8 +29,6 @@ class AppState extends ChangeNotifier {
   ThemeMode theme_mode = ThemeMode.system;
 
   bool get signed_in => user != null;
-  bool get needs_role => user != null && user!.role == null;
-  bool get is_seller => user?.role == UserRole.seller;
   int get user_id => user!.id;
 
   Future<void> init() async {
@@ -38,6 +40,8 @@ class AppState extends ChangeNotifier {
       users = UserRepository(database.db);
       listings = ListingRepository(database.db, _changed);
       chats = ChatRepository(database.db, _changed);
+      lines = LineRepository(database.db);
+      places = PlaceRepository(database.db, _changed);
       final saved_theme = prefs.getString(_theme_key);
       theme_mode = ThemeMode.values.firstWhere(
         (mode) => mode.name == saved_theme,
@@ -87,14 +91,6 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
-  Future<void> set_role(UserRole role) async {
-    final current = user;
-    if (current == null) return;
-    await users.set_role(current.id, role);
-    user = current.copy_with(role: role);
-    _changed();
-  }
-
   Future<void> update_profile({
     required String full_name,
     required String mobile,
@@ -106,8 +102,21 @@ class AppState extends ChangeNotifier {
       full_name: full_name,
       mobile: mobile,
     );
-    user = current.copy_with(full_name: full_name.trim(), mobile: mobile.trim());
+    user =
+        current.copy_with(full_name: full_name.trim(), mobile: mobile.trim());
     _changed();
+  }
+
+  Future<void> set_avatar(String? name) async {
+    final current = user;
+    if (current == null) return;
+    final old = current.avatar;
+    final updated = await users.set_avatar(current.id, name);
+    user = updated;
+    _changed();
+    if (old != null && old != name) {
+      await PhotoStore.delete(old);
+    }
   }
 
   Future<void> change_password({
@@ -135,6 +144,8 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void refresh() => _changed();
+
   void _changed() {
     revision++;
     notifyListeners();
@@ -143,7 +154,7 @@ class AppState extends ChangeNotifier {
 
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child})
-    : super(notifier: state);
+      : super(notifier: state);
 
   static AppState of(BuildContext context) {
     return context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;

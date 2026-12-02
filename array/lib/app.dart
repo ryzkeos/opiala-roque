@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'core/state/app_state.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/login_screen.dart';
-import 'features/auth/role_select_screen.dart';
 import 'shell/main_shell.dart';
 
 class PesoCollectorApp extends StatefulWidget {
@@ -13,17 +12,27 @@ class PesoCollectorApp extends StatefulWidget {
   State<PesoCollectorApp> createState() => _PesoCollectorAppState();
 }
 
-class _PesoCollectorAppState extends State<PesoCollectorApp> {
+class _PesoCollectorAppState extends State<PesoCollectorApp>
+    with WidgetsBindingObserver {
   final AppState _state = AppState();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _state.init();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
+    if (lifecycle == AppLifecycleState.resumed && _state.ready) {
+      _state.refresh();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _state.dispose();
     super.dispose();
   }
@@ -69,7 +78,6 @@ class _AppGate extends StatelessWidget {
       );
     }
     if (!state.signed_in) return const LoginScreen();
-    if (state.needs_role) return const RoleSelectScreen();
     return const MainShell();
   }
 }

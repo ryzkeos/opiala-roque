@@ -1,8 +1,20 @@
 import '../format/format_utils.dart';
+import 'slots.dart';
 
-enum UserRole { buyer, seller }
+enum ListingStatus { collected, active, sold }
 
-enum ListingStatus { active, sold, draft }
+enum ListingOffer { sale, swap }
+
+enum LineStatus {
+  waiting,
+  turn,
+  availed,
+  done,
+  left,
+  expired,
+  closed,
+  rejected
+}
 
 enum OrderStatus { pending, paid, completed, cancelled }
 
@@ -11,6 +23,11 @@ enum ChatTag { inquiry, availed, paid, sold }
 int as_int(Object? value) => (value as num?)?.toInt() ?? 0;
 
 String as_text(Object? value) => (value as String?) ?? '';
+
+String? as_text_or_null(Object? value) {
+  final text = value as String?;
+  return (text == null || text.isEmpty) ? null : text;
+}
 
 OrderStatus? as_order_status(Object? value) {
   if (value == null) return null;
@@ -23,33 +40,42 @@ class AppUser {
     required this.full_name,
     required this.email,
     required this.mobile,
-    required this.role,
+    this.avatar,
   });
 
   final int id;
   final String full_name;
   final String email;
   final String mobile;
-  final UserRole? role;
+  final String? avatar;
 
   factory AppUser.fromMap(Map<String, Object?> map) {
-    final role = map['role'] as String?;
     return AppUser(
       id: as_int(map['id']),
       full_name: as_text(map['full_name']),
       email: as_text(map['email']),
       mobile: as_text(map['mobile']),
-      role: role == null ? null : UserRole.values.byName(role),
+      avatar: as_text_or_null(map['avatar']),
     );
   }
 
-  AppUser copy_with({String? full_name, String? mobile, UserRole? role}) {
+  AppUser copy_with({String? full_name, String? mobile, String? avatar}) {
     return AppUser(
       id: id,
       full_name: full_name ?? this.full_name,
       email: email,
       mobile: mobile ?? this.mobile,
-      role: role ?? this.role,
+      avatar: avatar ?? this.avatar,
+    );
+  }
+
+  AppUser copy_with_avatar(String? avatar) {
+    return AppUser(
+      id: id,
+      full_name: full_name,
+      email: email,
+      mobile: mobile,
+      avatar: avatar,
     );
   }
 }
@@ -58,10 +84,12 @@ class ListingInput {
   const ListingInput({
     required this.denomination,
     required this.slot_index,
+    required this.series_index,
     required this.year,
     required this.series,
     required this.condition,
     required this.price,
+    required this.offer,
     required this.serial,
     required this.notes,
     required this.is_rare,
@@ -72,10 +100,12 @@ class ListingInput {
 
   final String denomination;
   final int slot_index;
+  final int series_index;
   final int year;
   final String series;
   final String condition;
   final int price;
+  final ListingOffer offer;
   final String serial;
   final String notes;
   final bool is_rare;
@@ -92,10 +122,12 @@ class Listing {
     required this.seller_sales,
     required this.denomination,
     required this.slot_index,
+    required this.series_index,
     required this.year,
     required this.series,
     required this.condition,
     required this.price,
+    required this.offer,
     required this.serial,
     required this.notes,
     required this.is_rare,
@@ -106,6 +138,7 @@ class Listing {
     required this.front_photo,
     required this.back_photo,
     required this.reserved_by,
+    this.seller_avatar,
   });
 
   final int id;
@@ -114,10 +147,12 @@ class Listing {
   final int seller_sales;
   final String denomination;
   final int slot_index;
+  final int series_index;
   final int year;
   final String series;
   final String condition;
   final int price;
+  final ListingOffer offer;
   final String serial;
   final String notes;
   final bool is_rare;
@@ -128,15 +163,20 @@ class Listing {
   final String? front_photo;
   final String? back_photo;
   final int? reserved_by;
+  final String? seller_avatar;
 
   bool get is_reserved => reserved_by != null;
 
   bool reserved_for_other(int user_id) =>
       reserved_by != null && reserved_by != user_id;
 
+  bool get is_swap => offer == ListingOffer.swap;
+
   String get title => '$year $series';
 
   String get headline => '${title_case(denomination)} - $year $series';
+
+  String get price_text => is_swap ? 'For Swap' : format_php(price);
 
   factory Listing.fromMap(Map<String, Object?> map) {
     return Listing(
@@ -146,10 +186,12 @@ class Listing {
       seller_sales: as_int(map['seller_sales']),
       denomination: as_text(map['denomination']),
       slot_index: as_int(map['slot_index']),
+      series_index: as_int(map['series_index']),
       year: as_int(map['year']),
       series: as_text(map['series']),
       condition: as_text(map['item_condition']),
       price: as_int(map['price']),
+      offer: ListingOffer.values.byName(as_text(map['offer'])),
       serial: as_text(map['serial']),
       notes: as_text(map['notes']),
       is_rare: as_int(map['is_rare']) == 1,
@@ -159,13 +201,16 @@ class Listing {
       buyer_count: as_int(map['buyer_count']),
       front_photo: map['front_photo'] as String?,
       back_photo: map['back_photo'] as String?,
-      reserved_by: map['reserved_by'] == null ? null : as_int(map['reserved_by']),
+      reserved_by:
+          map['reserved_by'] == null ? null : as_int(map['reserved_by']),
+      seller_avatar: as_text_or_null(map['seller_avatar']),
     );
   }
 }
 
 class ShopStats {
   const ShopStats({
+    required this.collected,
     required this.active,
     required this.sold,
     required this.interested,
@@ -173,6 +218,7 @@ class ShopStats {
     required this.pending_orders,
   });
 
+  final int collected;
   final int active;
   final int sold;
   final int interested;
@@ -192,6 +238,8 @@ class ChatThread {
     required this.last_at,
     required this.unread,
     required this.tag,
+    required this.as_seller,
+    this.other_avatar,
   });
 
   final int id;
@@ -204,6 +252,8 @@ class ChatThread {
   final int last_at;
   final bool unread;
   final ChatTag tag;
+  final bool as_seller;
+  final String? other_avatar;
 }
 
 class ChatMessage {
@@ -246,6 +296,9 @@ class ThreadInfo {
     required this.photo,
     required this.listing_status,
     required this.order_status,
+    required this.offer,
+    this.buyer_avatar,
+    this.seller_avatar,
   });
 
   final int id;
@@ -260,6 +313,9 @@ class ThreadInfo {
   final String? photo;
   final ListingStatus listing_status;
   final OrderStatus? order_status;
+  final ListingOffer offer;
+  final String? buyer_avatar;
+  final String? seller_avatar;
 }
 
 class BuyerEntry {
@@ -269,6 +325,7 @@ class BuyerEntry {
     required this.name,
     required this.created_at,
     required this.order_status,
+    this.avatar,
   });
 
   final int thread_id;
@@ -276,6 +333,7 @@ class BuyerEntry {
   final String name;
   final int created_at;
   final OrderStatus? order_status;
+  final String? avatar;
 }
 
 class OrderEntry {
@@ -290,6 +348,7 @@ class OrderEntry {
     required this.status,
     required this.person_name,
     required this.created_at,
+    this.person_avatar,
   });
 
   final int order_id;
@@ -302,4 +361,122 @@ class OrderEntry {
   final OrderStatus status;
   final String person_name;
   final int created_at;
+  final String? person_avatar;
+}
+
+class LineEntry {
+  const LineEntry({
+    required this.seq,
+    required this.listing_id,
+    required this.user_id,
+    required this.status,
+    required this.joined_at,
+    required this.turn_at,
+    required this.turn_until,
+  });
+
+  final int seq;
+  final int listing_id;
+  final int user_id;
+  final LineStatus status;
+  final int joined_at;
+  final int? turn_at;
+  final int? turn_until;
+
+  bool get is_live => status == LineStatus.waiting || status == LineStatus.turn;
+
+  factory LineEntry.fromMap(Map<String, Object?> map) {
+    return LineEntry(
+      seq: as_int(map['seq']),
+      listing_id: as_int(map['listing_id']),
+      user_id: as_int(map['user_id']),
+      status: LineStatus.values.byName(as_text(map['status'])),
+      joined_at: as_int(map['joined_at']),
+      turn_at: map['turn_at'] == null ? null : as_int(map['turn_at']),
+      turn_until: map['turn_until'] == null ? null : as_int(map['turn_until']),
+    );
+  }
+}
+
+class SlotCount {
+  const SlotCount({
+    required this.slot_index,
+    required this.denomination,
+    required this.cell_count,
+    required this.filled,
+    required this.listed,
+  });
+
+  final int slot_index;
+  final String denomination;
+  final int cell_count;
+  final int filled;
+  final int listed;
+}
+
+class CollectionCounts {
+  const CollectionCounts({
+    required this.filled_cells,
+    required this.total_cells,
+    required this.collected,
+    required this.listed,
+    required this.sold,
+    required this.rare,
+    required this.slots,
+  });
+
+  final int filled_cells;
+  final int total_cells;
+  final int collected;
+  final int listed;
+  final int sold;
+  final int rare;
+  final List<SlotCount> slots;
+
+  factory CollectionCounts.from_listings(List<Listing> listings) {
+    final filled_per_slot = List<int>.filled(Slots.all.length, 0);
+    final listed_per_slot = List<int>.filled(Slots.all.length, 0);
+    var filled_cells = 0;
+    var collected = 0;
+    var listed = 0;
+    var sold = 0;
+    var rare = 0;
+    for (final item in listings) {
+      if (item.status == ListingStatus.sold) {
+        sold++;
+        continue;
+      }
+      filled_cells++;
+      if (item.is_rare) rare++;
+      if (item.status == ListingStatus.active) {
+        listed++;
+      } else {
+        collected++;
+      }
+      if (item.slot_index >= 0 && item.slot_index < Slots.all.length) {
+        filled_per_slot[item.slot_index]++;
+        if (item.status == ListingStatus.active) {
+          listed_per_slot[item.slot_index]++;
+        }
+      }
+    }
+    return CollectionCounts(
+      filled_cells: filled_cells,
+      total_cells: Slots.total_cells,
+      collected: collected,
+      listed: listed,
+      sold: sold,
+      rare: rare,
+      slots: [
+        for (final slot in Slots.all)
+          SlotCount(
+            slot_index: slot.index,
+            denomination: slot.label,
+            cell_count: slot.cell_count,
+            filled: filled_per_slot[slot.index],
+            listed: listed_per_slot[slot.index],
+          ),
+      ],
+    );
+  }
 }

@@ -1,0 +1,5 @@
+[out:json][timeout:300][maxsize:1073741824];
+(
+  way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|road|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"]["access"!~"^(private|no)$"]["motor_vehicle"!~"^(private|no)$"](14.640,120.920,14.790,121.030);
+);
+out geom qt;
