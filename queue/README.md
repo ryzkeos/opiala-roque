@@ -35,7 +35,7 @@ Open Peso Collector once and sign up or log in. Open Peso Queue and log in with 
 
 ## Version history
 
-### v0.3.1 (2026-12-03)
+### v0.3.2 (2026-12-03)
 
 - Selling is now a list of your items. Each item has a Serve Queue button that opens a page with its queue.
 - Serve First In Line opens a modal with the buyer's details, message and offer, and Approve, Reject and Message buttons. Approve and Reject ask for confirmation.

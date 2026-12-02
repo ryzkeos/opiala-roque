@@ -10,3 +10,4 @@ rule: one step per commit on develop, commit message starts with the step id (s1
 - [x] s5 queue buyer: join sheet with message and offer (sale items). files: queue/lib/features/item/*
 - [x] s6 queue seller: redesigned card (photo, price, buyer, message, offer) with Approve, Reject, Send Message. file: queue/lib/features/selling/selling_screen.dart
 - [x] s7 docs: plan.md contract v3 rows, versions and readmes for array and queue, tick everything
+- [x] s8 queue selling: items list with Serve Queue, per-item queue page, buyer details modal (approve, reject, message). files: queue/lib/features/selling/*
