@@ -17,6 +17,26 @@ import '../../core/widgets/marquee_text.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/user_avatar.dart';
 
+int _line_rank(OwnerLine line) {
+  if (line.reserved_name != null) return 2;
+  final live = line.entries.where(
+    (e) =>
+        e.entry.status == EntryStatus.waiting ||
+        e.entry.status == EntryStatus.turn,
+  );
+  if (live.isEmpty) return 3;
+  return live.any((e) => e.entry.status == EntryStatus.turn) ? 0 : 1;
+}
+
+List<OwnerLine> _by_priority(List<OwnerLine> lines) {
+  final ordered = List<OwnerLine>.of(lines);
+  ordered.sort((a, b) {
+    final rank = _line_rank(a).compareTo(_line_rank(b));
+    return rank != 0 ? rank : lines.indexOf(a).compareTo(lines.indexOf(b));
+  });
+  return ordered;
+}
+
 class SellingScreen extends StatelessWidget {
   const SellingScreen({super.key});
 
@@ -28,7 +48,8 @@ class SellingScreen extends StatelessWidget {
       body: AsyncView<List<OwnerLine>>(
         reload_key: state.refresh_tick,
         load: (_) => state.run((token) => state.client.owner_lines(token)),
-        builder: (context, lines, refresh) {
+        builder: (context, raw_lines, refresh) {
+          final lines = _by_priority(raw_lines);
           return RefreshIndicator(
             onRefresh: refresh,
             child: lines.isEmpty
@@ -79,14 +100,7 @@ class _OwnerCard extends StatefulWidget {
 }
 
 class _OwnerCardState extends State<_OwnerCard> {
-  final TextEditingController _message = TextEditingController();
   bool _busy = false;
-
-  @override
-  void dispose() {
-    _message.dispose();
-    super.dispose();
-  }
 
   List<OwnerEntry> get _live => widget.line.entries
       .where(
@@ -120,16 +134,15 @@ class _OwnerCardState extends State<_OwnerCard> {
                 token,
                 widget.line.item.id,
                 entry.person_id,
-                message: _message.text.trim(),
+                message: '',
               )
             : state.client.reject_buyer(
                 token,
                 widget.line.item.id,
                 entry.person_id,
-                message: _message.text.trim(),
+                message: '',
               ),
       );
-      _message.clear();
       state.refresh();
       await widget.on_served();
     } on Exception catch (error) {
@@ -263,6 +276,11 @@ class _OwnerCardState extends State<_OwnerCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: StatusChip(label: 'Now Serving', tone: ChipTone.success),
+          ),
+          const SizedBox(height: 10),
           Row(
             children: [
               _person(front),
@@ -280,9 +298,9 @@ class _OwnerCardState extends State<_OwnerCard> {
                     ),
                     const SizedBox(height: 2),
                     LabelText(
-                      on_turn && until != null
-                          ? time_left(until)
-                          : 'First In Line',
+                      on_turn
+                          ? (until != null ? time_left(until) : 'Ready To Decide')
+                          : 'Waiting To Confirm',
                       style: TextStyle(
                         fontSize: 12,
                         color: scheme.onSurfaceVariant,
@@ -291,28 +309,20 @@ class _OwnerCardState extends State<_OwnerCard> {
                   ],
                 ),
               ),
-              const StatusChip(label: 'Now Serving', tone: ChipTone.success),
+              IconButton(
+                tooltip: 'Send Message',
+                onPressed: _busy ? null : () => _message_buyer(front),
+                icon: Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  color: scheme.primary,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
           _note(context, front),
-          const SizedBox(height: 12),
           if (on_turn) ...[
-            TextField(
-              controller: _message,
-              maxLength: 200,
-              minLines: 1,
-              maxLines: 3,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                hintText: 'Write A Reply',
-                labelText: 'Reply To Buyer',
-                counterText: '',
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-            ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             FitRow(
               children: [
                 FitButton(
@@ -331,39 +341,17 @@ class _OwnerCardState extends State<_OwnerCard> {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            FitButton(
-              label: 'Send Message',
-              icon: Icons.send_rounded,
-              outlined: true,
-              busy: _busy,
-              on_pressed: _busy
-                  ? null
-                  : () async {
-                      final sent = await _send(front, _message.text);
-                      if (sent) _message.clear();
-                    },
-            ),
-          ] else ...[
-            LabelText(
-              'Waiting for the first buyer to confirm.',
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 10),
-            FitButton(
-              label: 'Send Message',
-              icon: Icons.send_rounded,
-              outlined: true,
-              busy: _busy,
-              on_pressed: _busy ? null : () => _message_buyer(front),
-            ),
           ],
         ],
       ),
     );
   }
 
-  Widget _entry_row(BuildContext context, OwnerEntry entry) {
+  Widget _entry_row(
+    BuildContext context,
+    OwnerEntry entry, {
+    bool reserved = false,
+  }) {
     final scheme = Theme.of(context).colorScheme;
     final item = widget.line.item;
     final detail = <String>[
@@ -380,10 +368,16 @@ class _OwnerCardState extends State<_OwnerCard> {
         children: [
           SizedBox(
             width: 24,
-            child: LabelText(
-              entry.position == null ? '-' : '${entry.position}',
-              style: const TextStyle(fontWeight: FontWeight.w900),
-            ),
+            child: reserved
+                ? Icon(
+                    Icons.check_circle_rounded,
+                    size: 20,
+                    color: scheme.primary,
+                  )
+                : LabelText(
+                    entry.position == null ? '-' : '${entry.position}',
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
           ),
           UserAvatar(name: entry.person_name, size: 34),
           const SizedBox(width: 10),
@@ -406,15 +400,10 @@ class _OwnerCardState extends State<_OwnerCard> {
               ],
             ),
           ),
-          const SizedBox(width: 6),
-          StatusChip(
-            label: status_label(entry.entry.status),
-            tone: entry.entry.status == EntryStatus.turn
-                ? ChipTone.success
-                : entry.entry.status == EntryStatus.availed
-                ? ChipTone.info
-                : ChipTone.neutral,
-          ),
+          if (reserved) ...[
+            const SizedBox(width: 6),
+            const StatusChip(label: 'Reserved', tone: ChipTone.success),
+          ],
           IconButton(
             tooltip: 'Send Message',
             onPressed: _busy ? null : () => _message_buyer(entry),
@@ -430,7 +419,7 @@ class _OwnerCardState extends State<_OwnerCard> {
     final scheme = Theme.of(context).colorScheme;
     final item = widget.line.item;
     final front = _front;
-    final live = _live;
+    final waiting = _live.skip(front == null ? 0 : 1).toList();
     final availed = _availed;
     final reserved_name = widget.line.reserved_name;
     return AppCard(
@@ -440,13 +429,13 @@ class _OwnerCardState extends State<_OwnerCard> {
           Row(
             children: [
               SizedBox(
-                width: 76,
+                width: 64,
                 child: ItemPhoto(
                   item: item,
                   side: PhotoSide.front,
-                  height: 76,
-                  width: 76,
-                  radius: 14,
+                  height: 64,
+                  width: 64,
+                  radius: 12,
                   show_label: false,
                 ),
               ),
@@ -471,10 +460,6 @@ class _OwnerCardState extends State<_OwnerCard> {
                     ChipRow(
                       children: [
                         StatusChip(
-                          label: item.is_swap ? 'Swap' : 'Sale',
-                          tone: ChipTone.info,
-                        ),
-                        StatusChip(
                           label: line_count_label(widget.line.live_count),
                           tone: widget.line.live_count == 0
                               ? ChipTone.neutral
@@ -487,8 +472,19 @@ class _OwnerCardState extends State<_OwnerCard> {
               ),
             ],
           ),
-          if (reserved_name != null) ...[
-            const SizedBox(height: 10),
+          if (front != null) ...[
+            const SizedBox(height: 12),
+            _front_panel(context, front),
+          ],
+          if (availed.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            LabelText('Reserved', style: Theme.of(context).textTheme.titleSmall),
+            for (final entry in availed) ...[
+              const SizedBox(height: 8),
+              _entry_row(context, entry, reserved: true),
+            ],
+          ] else if (reserved_name != null) ...[
+            const SizedBox(height: 12),
             LabelText(
               'Reserved For ${short_name(reserved_name)}',
               style: TextStyle(
@@ -497,31 +493,13 @@ class _OwnerCardState extends State<_OwnerCard> {
               ),
             ),
           ],
-          if (front != null) ...[
+          if (waiting.isNotEmpty) ...[
             const SizedBox(height: 12),
-            _front_panel(context, front),
-          ],
-          if (live.skip(front == null ? 0 : 1).isNotEmpty) ...[
-            const SizedBox(height: 12),
-            LabelText(
-              'Up Next',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-          ],
-          for (final entry in live.skip(front == null ? 0 : 1)) ...[
-            const SizedBox(height: 8),
-            _entry_row(context, entry),
-          ],
-          if (availed.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            LabelText(
-              'Approved Or Availed',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-          ],
-          for (final entry in availed) ...[
-            const SizedBox(height: 8),
-            _entry_row(context, entry),
+            LabelText('Up Next', style: Theme.of(context).textTheme.titleSmall),
+            for (final entry in waiting) ...[
+              const SizedBox(height: 8),
+              _entry_row(context, entry),
+            ],
           ],
         ],
       ),
