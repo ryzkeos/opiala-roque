@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/chat_repository.dart';
 import '../data/line_repository.dart';
 import '../data/listing_repository.dart';
+import '../data/mock_data.dart';
 import '../data/models.dart';
 import '../data/place_repository.dart';
 import '../data/user_repository.dart';
@@ -19,6 +20,7 @@ class AppState extends ChangeNotifier {
   late ChatRepository chats;
   late LineRepository lines;
   late PlaceRepository places;
+  late MockData mock;
   SharedPreferences? _prefs;
 
   bool ready = false;
@@ -29,6 +31,7 @@ class AppState extends ChangeNotifier {
   ThemeMode theme_mode = ThemeMode.system;
 
   bool get signed_in => user != null;
+  bool get is_admin => user?.is_admin ?? false;
   int get user_id => user!.id;
 
   Future<void> init() async {
@@ -42,6 +45,7 @@ class AppState extends ChangeNotifier {
       chats = ChatRepository(database.db, _changed);
       lines = LineRepository(database.db);
       places = PlaceRepository(database.db, _changed);
+      mock = MockData(database.db, _changed);
       final saved_theme = prefs.getString(_theme_key);
       theme_mode = ThemeMode.values.firstWhere(
         (mode) => mode.name == saved_theme,

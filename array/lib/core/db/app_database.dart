@@ -2,13 +2,19 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../data/slots.dart';
+import '../security/password_hasher.dart';
 
 class AppDatabase {
   AppDatabase._(this.db);
 
   final Database db;
 
-  static const int _version = 6;
+  static const int _version = 7;
+
+  static const String admin_email = 'admin@local.com';
+  static const String admin_password = 'admin777';
+  static const String admin_name = 'John Ruenz';
+  static const String admin_mobile = '09000000000';
 
   static const String _cell_index =
       "CREATE UNIQUE INDEX idx_listings_cell ON listings(seller_id, slot_index, series_index) WHERE status != 'sold'";
@@ -46,6 +52,7 @@ CREATE TABLE listings (
   views INTEGER NOT NULL DEFAULT 0,
   front_photo TEXT,
   back_photo TEXT,
+  is_mock INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 )
@@ -184,9 +191,52 @@ CREATE TABLE places (
         if (old_version < 6) {
           await _add_line_columns(db);
         }
+        if (old_version < 7) {
+          await _add_mock_column(db);
+        }
       },
     );
+    await _ensure_admin(db);
     return AppDatabase._(db);
+  }
+
+  static Future<void> _add_mock_column(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(listings)');
+    final names = columns.map((row) => row['name']).toSet();
+    if (!names.contains('is_mock')) {
+      await db.execute(
+        'ALTER TABLE listings ADD COLUMN is_mock INTEGER NOT NULL DEFAULT 0',
+      );
+    }
+  }
+
+  static Future<void> _ensure_admin(Database db) async {
+    final rows = await db.query(
+      'users',
+      columns: ['id', 'role'],
+      where: 'email = ?',
+      whereArgs: [admin_email],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      final salt = PasswordHasher.new_salt();
+      await db.insert('users', {
+        'full_name': admin_name,
+        'email': admin_email,
+        'mobile': admin_mobile,
+        'salt': salt,
+        'password_hash': PasswordHasher.hash(admin_password, salt),
+        'role': 'admin',
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+    } else if (rows.first['role'] != 'admin') {
+      await db.update(
+        'users',
+        {'role': 'admin'},
+        where: 'id = ?',
+        whereArgs: [rows.first['id']],
+      );
+    }
   }
 
   static Future<void> _add_line_columns(Database db) async {
